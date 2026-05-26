@@ -119,19 +119,19 @@ class SWSEActor extends Actor {
 
         if (this.id) {
             if (this.type === "npc") {
-                this.safeUpdate({"type": "character", "system.isNPC": true}, {updateChanges: false});
+                this.safeUpdate({"type": "character", "system.settings.isNPC": true}, {updateChanges: false});
             } else if (this.type === "npc-vehicle") {
                 this.safeUpdate({
                     "type": "vehicle",
-                    "system.isNPC": true
+                    "system.settings.isNPC": true
                 }, {updateChanges: false});
 
-            } else if (system.isNPC && this.prototypeToken.actorLink) {
+            } else if (system.settings?.isNPC && this.prototypeToken.actorLink) {
                 const documents = canvas.tokens?.placeables
                     ?.filter(t => t.actor?.id === this.id)
                     .map(t => t.document) ?? [];
                 this.setActorLinkOnActorAndTokens(documents, false);
-            } else if (!system.isNPC && !this.prototypeToken.actorLink) {
+            } else if (!system.settings?.isNPC && !this.prototypeToken.actorLink) {
                 const documents = canvas.tokens?.placeables
                     ?.filter(t => t.actor?.id === this.id)
                     .map(t => t.document) ?? [];
@@ -296,6 +296,16 @@ class SWSEActor extends Actor {
                 console.warn("failed update", e)
             }
         }
+    }
+
+    async _preUpdate(changed, options, user) {
+        // Foundry v13 requires recursive:false when type changes alongside any system field.
+        // The static updateDocuments override sets it on the operation, but the DB backend
+        // creates fresh options for _preUpdate, losing that flag. Set it here as well.
+        if (changed.type !== undefined && this.type !== changed.type) {
+            options.recursive = false;
+        }
+        await super._preUpdate(changed, options, user);
     }
 
     static async updateDocuments(updates=[], operation={}) {
