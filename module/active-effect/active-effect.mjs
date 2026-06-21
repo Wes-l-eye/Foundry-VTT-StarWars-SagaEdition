@@ -9,6 +9,19 @@ import {generateAction} from "../action/generate-action.mjs";
  */
 export class SWSEActiveEffect extends ActiveEffect {
 
+    /** @inheritdoc */
+    static migrateData(source) {
+        // v14 makes ActiveEffect.duration.value an integer NumberField (nullable, min 0).
+        // Legacy SWSE level effects carry a non-integer value, which fails validation and
+        // blocks item (e.g. class) creation. Coerce to a valid non-negative integer or null.
+        const d = source?.duration;
+        if (d && d.value != null && !(Number.isInteger(d.value) && d.value >= 0)) {
+            const n = Math.trunc(Number(d.value));
+            d.value = (Number.isFinite(n) && n >= 0) ? n : null;
+        }
+        return super.migrateData(source);
+    }
+
     async safeUpdate(data={}, context={}) {
         if(this.canUserModify(game.user, 'update')){
             await this.update(data, context);
@@ -137,7 +150,7 @@ export class SWSEActiveEffect extends ActiveEffect {
         }
 
 
-        await this.safeUpdate({disabled, "system.disabled": disabled}, {recursive: false});
+        await this.safeUpdate({disabled, "system.disabled": disabled});
     }
 
     get isDisabled(){
@@ -187,8 +200,8 @@ export class SWSEActiveEffect extends ActiveEffect {
         super._onCreateOperation(documents, context).then(
             game.items.directory.render())
     }
-    static async _onDeleteDocuments(documents, context) {
-        super._onDeleteDocuments(documents, context).then(
+    static async _onDeleteOperation(documents, context) {
+        super._onDeleteOperation(documents, context).then(
             game.items.directory.render())
     }
 

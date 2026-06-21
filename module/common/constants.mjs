@@ -1,3 +1,21 @@
+// Change modes for SWSE's *internal* system.changes mechanism (NOT Foundry ActiveEffect.changes).
+// These values are matched against modes stored in pack/world data (the classic 0-5 numeric scheme)
+// and iterated in attribute resolution, so we own them as a stable uppercase-keyed enum.
+//
+// We deliberately do NOT derive this from Foundry's CONST: in v14 CONST.ACTIVE_EFFECT_CHANGE_TYPES
+// is keyed in lowercase ({add, multiply, ...}) with different values ({add:20, ...}), so
+// `ACTIVE_EFFECT_MODES.ADD` silently became `undefined` — collapsing every mode bucket together and
+// producing 5x-inflated attribute totals. Accessing the deprecated CONST.ACTIVE_EFFECT_MODES also
+// warns on v14. A self-owned literal avoids both.
+export const ACTIVE_EFFECT_MODES = Object.freeze({
+    CUSTOM: 0,
+    MULTIPLY: 1,
+    ADD: 2,
+    DOWNGRADE: 3,
+    UPGRADE: 4,
+    OVERRIDE: 5,
+});
+
 export const PHYSICAL_SKILLS = ["strength", "dexterity", "constitution"];
 export const dieSize = ["1", "1d2", "1d3", "1d4", "1d6", "1d8", "2d6", "2d8", "3d6", "3d8"];
 export const dieSize_vanilla = ["1", "1d2", "1d3", "1d4", "1d6", "1d8", "1d10", "1d12"];
@@ -5,107 +23,107 @@ export const dieType = ["1", "2", "3", "4", "6", "8", "10", "12"];
 export const sizeArray = ["Fine", "Diminutive", "Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan", "Colossal", "Colossal (Frigate)", "Colossal (Cruiser)", "Colossal (Station)"];
 export const SIZE_CHANGES = {
     "Fine" : [
-        {"key" : "reflexDefenseBonus","value" : "10","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "10","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:20","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Diminutive" : [
-        {"key" : "reflexDefenseBonus","value" : "5","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "5","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:15","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:15","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Tiny" : [
-        {"key" : "reflexDefenseBonus","value" : "2","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "2","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1d2","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:10","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "2","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "2","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Small" : [
-        {"key" : "reflexDefenseBonus","value" : "1","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "1","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1d3","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:5","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Medium" : [
-        {"key" : "reflexDefenseBonus","value" : "0","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "0","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1d4","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:0","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:0","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Large" : [
-        {"key" : "reflexDefenseBonus","value" : "-1","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "4 squares","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "-1","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1d6","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-5","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "5","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "5","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "-1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "-1","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Huge" : [
-        {"key" : "reflexDefenseBonus","value" : "-2","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "9 squares","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "-2","mode" : 2},
-        {"key" : "unarmedDamage","value" : "1d8","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-10","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "10","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "10","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "-2","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "9 squares","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "-2","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Gargantuan" : [
-        {"key" : "reflexDefenseBonus","value" : "-5","mode" : 2},
-        {"key" : "characterFightingSpace","value" : "16 squares","mode" : 2},
-        {"key" : "shipSkillModifier","value" : "-5","mode" : 2},
-        {"key" : "unarmedDamage","value" : "2d6","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-15","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "20","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "15","mode" : 2},
+        {"key" : "reflexDefenseBonus","value" : "-5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "characterFightingSpace","value" : "16 squares","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "shipSkillModifier","value" : "-5","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-15","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "15","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Colossal" : [
-        {"key" : "shipSkillModifier","value" : "-10","mode" : 2},
-        {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2},
-        {"key" : "unarmedDamage","value" : "2d8","mode" : 2},
-        {"key" : "vehicleFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-20","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "50","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "20","mode" : 2},
+        {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "vehicleFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "50","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "20","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Colossal (Frigate)" : [
-        {"key" : "shipSkillModifier","value" : "-10","mode" : 2},
-        {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2},
-        {"key" : "unarmedDamage","value" : "2d8","mode" : 2},
-        {"key" : "vehicleFightingSpace","value" : "1 square","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-20","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "100","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "25","mode" : 2},
+        {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "vehicleFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "100","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "25","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Colossal (Cruiser)" : [
-        {"key" : "shipSkillModifier","value" : "-10","mode" : 2},
-        {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2},
-        {"key" : "unarmedDamage","value" : "2d8","mode" : 2},
-        {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-20","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "200","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "30","mode" : 2},
+        {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "200","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "30","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
     "Colossal (Station)" : [
-        {"key" : "shipSkillModifier","value" : "-10","mode" : 2},
-        {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2},
-        {"key" : "unarmedDamage","value" : "2d8","mode" : 2},
-        {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : 2},
-        {"key" : "skillBonus","value" : "stealth:-20","mode" : 2},
-        {"key" : "damageThresholdSizeModifier","value" : "500","mode" : 2},
-        {"key" : "grappleSizeModifier","value" : "35","mode" : 2},
+        {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "damageThresholdSizeModifier","value" : "500","mode" : ACTIVE_EFFECT_MODES.ADD},
+        {"key" : "grappleSizeModifier","value" : "35","mode" : ACTIVE_EFFECT_MODES.ADD},
     ],
 }
 
@@ -116,168 +134,168 @@ export const SCALABLE_CHANGES = {
     "damageScalable" : {
         "1d4":{
             "Fine": [
-                {"key" : "damage","value" : "1","mode" : 2}
+                {"key" : "damage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "damage","value" : "1","mode" : 2}
+                {"key" : "damage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "damage","value" : "1d2","mode" : 2}
+                {"key" : "damage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "damage","value" : "1d3","mode" : 2}
+                {"key" : "damage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "damage","value" : "1d4","mode" : 2}
+                {"key" : "damage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "damage","value" : "1d6","mode" : 2}
+                {"key" : "damage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "damage","value" : "1d8","mode" : 2}
+                {"key" : "damage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "damage","value" : "2d6","mode" : 2}
+                {"key" : "damage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "damage","value" : "3d6","mode" : 2}
+                {"key" : "damage","value" : "3d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         },
         "1d6":{
             "Fine": [
-                {"key" : "damage","value" : "1","mode" : 2}
+                {"key" : "damage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "damage","value" : "1d2","mode" : 2}
+                {"key" : "damage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "damage","value" : "1d3","mode" : 2}
+                {"key" : "damage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "damage","value" : "1d4","mode" : 2}
+                {"key" : "damage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "damage","value" : "1d6","mode" : 2}
+                {"key" : "damage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "damage","value" : "1d8","mode" : 2}
+                {"key" : "damage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "damage","value" : "2d6","mode" : 2}
+                {"key" : "damage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "damage","value" : "3d6","mode" : 2}
+                {"key" : "damage","value" : "3d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "damage","value" : "4d6","mode" : 2}
+                {"key" : "damage","value" : "4d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         }
     },
     "shipSkillModifierScalable": {
         "0": {
             "Fine" : [
-                {"key" : "shipSkillModifier","value" : "10","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "shipSkillModifier","value" : "5","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny" : [
-                {"key" : "shipSkillModifier","value" : "2","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "shipSkillModifier","value" : "1","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "shipSkillModifier","value" : "0","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "shipSkillModifier","value" : "-1","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "shipSkillModifier","value" : "-2","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "shipSkillModifier","value" : "-5","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "shipSkillModifier","value" : "-10","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "shipSkillModifier","value" : "-10","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "shipSkillModifier","value" : "-10","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "shipSkillModifier","value" : "-10","mode" : 2}
+                {"key" : "shipSkillModifier","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
     "reflexDefenseBonusScalable": {
         "0": {
             "Fine" : [
-                {"key" : "reflexDefenseBonus","value" : "10","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "reflexDefenseBonus","value" : "5","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny" : [
-                {"key" : "reflexDefenseBonus","value" : "2","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "reflexDefenseBonus","value" : "1","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "reflexDefenseBonus","value" : "0","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "reflexDefenseBonus","value" : "-1","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "reflexDefenseBonus","value" : "-2","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "reflexDefenseBonus","value" : "-5","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "reflexDefenseBonus","value" : "-10","mode" : 2}
+                {"key" : "reflexDefenseBonus","value" : "-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
     "characterFightingSpaceScalable": {
         "1 square": {
             "Fine" : [
-                {"key" : "characterFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "characterFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny" : [
-                {"key" : "characterFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "characterFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "characterFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "characterFightingSpace","value" : "4 squares","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "characterFightingSpace","value" : "9 squares","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "9 squares","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "characterFightingSpace","value" : "16 squares","mode" : 2}
+                {"key" : "characterFightingSpace","value" : "16 squares","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [],
             "Colossal (Frigate)" : [],
@@ -288,40 +306,40 @@ export const SCALABLE_CHANGES = {
     "unarmedDamageScalable": {
         "1d4": {
             "Fine" : [
-                {"key" : "unarmedDamage","value" : "1","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "unarmedDamage","value" : "1","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny" : [
-                {"key" : "unarmedDamage","value" : "1d2","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "unarmedDamage","value" : "1d3","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "unarmedDamage","value" : "1d4","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "unarmedDamage","value" : "1d6","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "unarmedDamage","value" : "1d8","mode" : 2}
+                {"key" : "unarmedDamage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "unarmedDamage","value" : "2d6","mode" : 2}
+                {"key" : "unarmedDamage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "unarmedDamage","value" : "2d8","mode" : 2}
+                {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "unarmedDamage","value" : "2d8","mode" : 2}
+                {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "unarmedDamage","value" : "2d8","mode" : 2}
+                {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "unarmedDamage","value" : "2d8","mode" : 2}
+                {"key" : "unarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
@@ -336,96 +354,96 @@ export const SCALABLE_CHANGES = {
             "Huge" : [],
             "Gargantuan" : [],
             "Colossal" : [
-                {"key" : "vehicleFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "vehicleFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "vehicleFightingSpace","value" : "1 square","mode" : 2}
+                {"key" : "vehicleFightingSpace","value" : "1 square","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : 2}
+                {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : 2}
+                {"key" : "vehicleFightingSpace","value" : "4 squares","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
     "skillBonusScalable": {
         "stealth:0": {
             "Fine" : [
-                {"key" : "skillBonus","value" : "stealth:20","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "skillBonus","value" : "stealth:15","mode" : 2},
+                {"key" : "skillBonus","value" : "stealth:15","mode" : ACTIVE_EFFECT_MODES.ADD},
             ],
             "Tiny" : [
-                {"key" : "skillBonus","value" : "stealth:10","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "skillBonus","value" : "stealth:5","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "skillBonus","value" : "stealth:0","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "skillBonus","value" : "stealth:-5","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "skillBonus","value" : "stealth:-10","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "skillBonus","value" : "stealth:-15","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-15","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "skillBonus","value" : "stealth:-20","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "skillBonus","value" : "stealth:-20","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "skillBonus","value" : "stealth:-20","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "skillBonus","value" : "stealth:-20","mode" : 2}
+                {"key" : "skillBonus","value" : "stealth:-20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
     "damageThresholdSizeModifierScalable": {
         "0":{
             "Fine" : [
-                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive" : [
-                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny" : [
-                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small" : [
-                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium" : [
-                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large" : [
-                {"key" : "damageThresholdSizeModifier","value" : "5","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "damageThresholdSizeModifier","value" : "10","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "damageThresholdSizeModifier","value" : "20","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "damageThresholdSizeModifier","value" : "50","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "50","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "damageThresholdSizeModifier","value" : "100","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "100","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "damageThresholdSizeModifier","value" : "200","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "200","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "damageThresholdSizeModifier","value" : "500","mode" : 2}
+                {"key" : "damageThresholdSizeModifier","value" : "500","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
@@ -437,143 +455,143 @@ export const SCALABLE_CHANGES = {
             "Small" : [],
             "Medium" : [],
             "Large" : [
-                {"key" : "grappleSizeModifier","value" : "5","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "5","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge" : [
-                {"key" : "grappleSizeModifier","value" : "10","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "10","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan" : [
-                {"key" : "grappleSizeModifier","value" : "15","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "15","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal" : [
-                {"key" : "grappleSizeModifier","value" : "20","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "20","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Frigate)" : [
-                {"key" : "grappleSizeModifier","value" : "25","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "25","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Cruiser)" : [
-                {"key" : "grappleSizeModifier","value" : "30","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "30","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal (Station)" : [
-                {"key" : "grappleSizeModifier","value" : "35","mode" : 2}
+                {"key" : "grappleSizeModifier","value" : "35","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
         }
     },
     "droidUnarmedDamageScalable":{
         "1":{
             "Fine": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "droidUnarmedDamage","value" : "1","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         },
         "1d2":{
             "Fine": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "droidUnarmedDamage","value" : "1","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         },
         "1d3":{
             "Fine": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "droidUnarmedDamage","value" : "1","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "droidUnarmedDamage","value" : "2d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         },
         "1d4":{
             "Fine": [
-                {"key" : "droidUnarmedDamage","value" : "0","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "0","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Diminutive": [
-                {"key" : "droidUnarmedDamage","value" : "1","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Tiny": [
-                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d2","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Small": [
-                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d3","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Medium": [
-                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d4","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Large": [
-                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Huge": [
-                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "1d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Gargantuan": [
-                {"key" : "droidUnarmedDamage","value" : "2d6","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "2d6","mode" : ACTIVE_EFFECT_MODES.ADD}
             ],
             "Colossal": [
-                {"key" : "droidUnarmedDamage","value" : "2d8","mode" : 2}
+                {"key" : "droidUnarmedDamage","value" : "2d8","mode" : ACTIVE_EFFECT_MODES.ADD}
             ]
         },
     }
@@ -1027,9 +1045,6 @@ export const CLASSES_BY_STARTING_FEAT = {
     "Weapon Proficiency (Advanced Melee Weapons)": ["Nonheroic"]
 }
 
-export const KNOWN_WEIRD_UNITS = [
-    "Eldewn and Elsae Sarvool"
-]
 export const HOMEBREW_DARTHAUTHOR_SKILLS = new Map([
     [
         "Athletics",

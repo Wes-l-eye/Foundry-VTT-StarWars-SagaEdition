@@ -4,7 +4,9 @@ import {toNumber} from "../common/util.mjs";
 
 export const crewPositions = ['Pilot', 'Copilot', 'Gunner', 'Commander', 'System Operator', 'Engineer'];
 export const crewSlotResolution = {
-    'Pilot': (crew) => (crew > 0) ? 1 : 0,
+    // Every operated vehicle needs a pilot, so always surface at least one Pilot station
+    // (even at crew 0) so there's a drop target for assigning a pilot.
+    'Pilot': (crew) => 1,
     'Copilot': (crew) => (crew > 1) ? 1 : 0,
     'Commander': (crew) => (crew > 2) ? 1 : 0,
     'System Operator': (crew) => (crew > 2) ? 1 : 0,

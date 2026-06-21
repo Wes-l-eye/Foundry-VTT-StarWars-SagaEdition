@@ -4,6 +4,25 @@
     <div class="flex flex-col">
         <div class="flex flex-row">
             <div><h3 class="entry-name"><a>{{item.name}}</a></h3></div>
+            {{#if item._eligibility.owned}}
+                <div><span class="entry-eligibility owned" data-tooltip="You already have this."
+                           style="color:#1565c0;font-weight:bold;white-space:nowrap;"><i class="fas fa-circle-user"></i> Owned</span></div>
+            {{else}}
+                {{#if item._eligibility.show}}
+                    {{#if item._eligibility.eligible}}
+                        {{#if item._eligibility.hasSlot}}
+                            <div><span class="entry-eligibility qualified" data-tooltip="{{{item._eligibility.tooltip}}}"
+                                       style="color:#2e7d32;font-weight:bold;white-space:nowrap;"><i class="fas fa-circle-check"></i> Qualified</span></div>
+                        {{else}}
+                            <div><span class="entry-eligibility no-slot" data-tooltip="{{{item._eligibility.tooltip}}}"
+                                       style="color:#e65100;font-weight:bold;white-space:nowrap;"><i class="fas fa-ban"></i> No slot</span></div>
+                        {{/if}}
+                    {{else}}
+                        <div><span class="entry-eligibility not-qualified" data-tooltip="{{{item._eligibility.tooltip}}}"
+                                   style="color:#b71c1c;font-weight:bold;white-space:nowrap;"><i class="fas fa-circle-xmark"></i> Missing prereqs</span></div>
+                    {{/if}}
+                {{/if}}
+            {{/if}}
             <div><span class="entry-source">Type: {{item.type}}</span></div>
 
             {{#if item.subType}}<div><span class="entry-source">SubType: {{item.subType}}</span></div>{{/if}}

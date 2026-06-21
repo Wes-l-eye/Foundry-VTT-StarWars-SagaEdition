@@ -1,5 +1,5 @@
 import {SimpleCache} from "../../common/simple-cache.mjs";
-import {Attack} from "./attack.mjs";
+import {Attack, TemplatePlacementCancelled} from "./attack.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {equippedItems, getBonusString, handleAttackSelect} from "../../common/util.mjs";
 import {createAttackMacro} from "../../swse.mjs";
@@ -161,7 +161,7 @@ export class AttackDelegate {
 
     async getAttackDialogueContent(attackCount, doubleAttack, tripleAttack) {
 
-        let template = await getTemplate("systems/swse/templates/actor/parts/attack/attack-dialogue.hbs")
+        let template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-dialogue.hbs")
 
         const resolvedAttacks = this.attackOptions(doubleAttack, tripleAttack)
 
@@ -187,28 +187,28 @@ export class AttackDelegate {
     async getAttacksFromUserSelection() {
         const {doubleAttack, tripleAttack, attackCount} = this.getAttackDetails()
 
-        return await Dialog.wait({        //     title: getAttackWindowTitle(context),
+        return await foundry.applications.api.DialogV2.wait({
+                window: {title: "Attack"},
                 content: await this.getAttackDialogueContent(attackCount, doubleAttack, tripleAttack),
-                buttons: {
-                    attack: {
+                buttons: [
+                    {
+                        action: "attack",
                         label: "Attack",
-                        callback: async (html) => {
-
-                            let selects = html.find("select.attack-id");
-
+                        default: true,
+                        callback: (event, button, dialog) => {
+                            let selects = dialog.element.querySelectorAll("select.attack-id");
                             let attackKeys = [];
                             for (const select of selects) {
                                 attackKeys.push(select.value)
                             }
-                          //  const map = selects.map(select => select.value);
                             return attackKeys
                         }
                     },
-                    saveMacro: {
+                    {
+                        action: "saveMacro",
                         label: "Save Macro",
-                        callback: async (html) => {
-                            let selects = html.find("select.attack-id");
-
+                        callback: async (event, button, dialog) => {
+                            let selects = dialog.element.querySelectorAll("select.attack-id");
                             let attackKeys = [];
                             let attackNames = [];
                             for (const select of selects) {
@@ -226,14 +226,11 @@ export class AttackDelegate {
                             await createAttackMacro(data)
                         }
                     }
-                },
-                default: "attack",
-                render: (html) => {
-                    let selects = html.find("select.attack-id");
-                    handleAttackSelect(selects)
-                    selects.on("change", () => {
-                        handleAttackSelect(selects)
-                    })
+                ],
+                render: (event, dialog) => {
+                    let selects = dialog.element.querySelectorAll("select.attack-id");
+                    handleAttackSelect(selects);
+                    selects.forEach(s => s.addEventListener("change", () => handleAttackSelect(selects)));
                 }
         })
     }
@@ -253,8 +250,8 @@ function getAttackWindowTitle(context) {
 
 function getActiveAttacks(html, dualWeaponModifier, multipleAttackModifiers) {
     let attacks = [];
-    let attackBlocks = html.find(".attack.panel");
-    let selects = html.find("select.attack-id");
+    let attackBlocks = html.querySelectorAll(".attack.panel");
+    let selects = html.querySelectorAll("select.attack-id");
     let attackMods = getAttackMods(selects, dualWeaponModifier, multipleAttackModifiers);
     let damageMods = [];
     for (let attackBlock of attackBlocks) {
@@ -366,7 +363,7 @@ function getAttackMods(selects, dualWeaponModifier, multipleAttackModifiers) {
 }
 function getHandMods(html) {
     let handsMods = []
-    const hands = html.find(".hands-modifier");
+    const hands = html.querySelectorAll(".hands-modifier");
     for(const hand of hands){
         if(hand.checked){
             handsMods.push({value: hand.value, source: hand.name, type: "hands"});
@@ -381,23 +378,22 @@ function hasValidValue(modifier) {
 
 function getModifiersFromContextAndInputs(options, inputCriteria, modifiers) {
     let bonuses = [];
-    options.find(inputCriteria).each((i, modifier) => {
-            if (hasValidValue(modifier)) {
-                let bonus
-                try {
-                    const value = JSON.parse(modifier.value);
-                    if (Number.isInteger(value)) {
-                        bonus = value;
-                    } else {
-                        bonus = ".damage-modifier" === inputCriteria ? value["damage"] : value["attack"];
-                    }
-                } catch (e) {
-                        bonus = modifier.value;
+    options.querySelectorAll(inputCriteria).forEach(modifier => {
+        if (hasValidValue(modifier)) {
+            let bonus;
+            try {
+                const value = JSON.parse(modifier.value);
+                if (Number.isInteger(value)) {
+                    bonus = value;
+                } else {
+                    bonus = ".damage-modifier" === inputCriteria ? value["damage"] : value["attack"];
                 }
-                bonuses.push({source: $(modifier).data("source"), value: getBonusString(bonus)});
+            } catch (e) {
+                bonus = modifier.value;
             }
+            bonuses.push({source: modifier.dataset.source, value: getBonusString(bonus)});
         }
-    )
+    });
     for (let attackMod of modifiers || []) {
         bonuses.push({source: attackMod.source, value: getBonusString(attackMod.value)});
     }
@@ -406,47 +402,52 @@ function getModifiersFromContextAndInputs(options, inputCriteria, modifiers) {
 
 function getHandsFromAttackOptions(options) {
     let hands = 0;
-    options.find(".hands-modifier").each((i, option) => {
+    options.querySelectorAll(".hands-modifier").forEach(option => {
         if ((option.type === "radio" || option.type === "checkbox") && option.checked) {
             hands += parseInt(option.value);
         }
-    })
+    });
     return hands;
 }
 
 function setAttackPreviewValues(preview, attack, options, context) {
 
-    populateHandsIndicator(context.dialog, context.availableHands)
+    populateHandsIndicator(context.dialog, context.availableHands);
 
-    preview.empty();
+    preview.innerHTML = '';
     attack.hands = getHandsFromAttackOptions(options);
     let damageRoll = `${attack.damageRoll?.formattedFormula}` + getModifiersFromContextAndInputs(options, ".damage-modifier", context.damageMods).map(bonus => `<span title="${bonus.source}">${bonus.value}</span>`).join('');
     let attackRoll = `${attack.attackRoll?.formattedFormula}` + getModifiersFromContextAndInputs(options, ".attack-modifier", context.attackMods).map(bonus => `<span title="${bonus.source}">${bonus.value}</span>`).join('');
-    preview.append(`<div class="flex flex-col"><div>Attack Roll: <div class="attack-roll flex flex-row">${attackRoll}</div></div><div>Damage Roll: <div class="damage-roll flex flex-row">${damageRoll}</div></div>`)
+    preview.insertAdjacentHTML('beforeend', `<div class="flex flex-col"><div>Attack Roll: <div class="attack-roll flex flex-row">${attackRoll}</div></div><div>Damage Roll: <div class="damage-roll flex flex-row">${damageRoll}</div></div>`);
 }
 
 function populateItemStats(html, context) {
-    //context.handMods
-    let value = html.value || $(html).data("value");
+    let value = html.value || html.dataset.value;
 
     if (value === "--") {
         return;
     }
 
-    let parent = $(html).parents(".attack");
+    const parent = html.closest(".attack");
+    const total = parent.querySelector(".attack-total");
+    total.innerHTML = '';
+    const attack = Attack.fromJSON(value);
 
-    let total = parent.children(".attack-total");
-    total.empty();
-    let attack = Attack.fromJSON(value);
+    const options = parent.querySelector(".attack-options");
+    options.innerHTML = '';
+    options.insertAdjacentHTML('beforeend', attack.attackOptionHTML);
 
-    let options = parent.children(".attack-options")
-    options.empty();
-    options.append(attack.attackOptionHTML)
-    options.find(".attack-modifier").on("change", () => setAttackPreviewValues(total, attack, options, context))
-    options.find(".attack-modifier").on("submit", () => setAttackPreviewValues(total, attack, options, context))
-    options.find(".damage-modifier").on("change", () => setAttackPreviewValues(total, attack, options, context))
-    options.find(".damage-modifier").on("submit", () => setAttackPreviewValues(total, attack, options, context))
-    options.find(".hands-modifier").on("click", () => setAttackPreviewValues(total, attack, options, context))
+    const refresh = () => setAttackPreviewValues(total, attack, options, context);
+    options.querySelectorAll(".attack-modifier").forEach(el => {
+        el.addEventListener("change", refresh);
+        el.addEventListener("submit", refresh);
+    });
+    options.querySelectorAll(".damage-modifier").forEach(el => {
+        el.addEventListener("change", refresh);
+        el.addEventListener("submit", refresh);
+    });
+    options.querySelectorAll(".hands-modifier")
+        .forEach(el => el.addEventListener("click", refresh));
 
     setAttackPreviewValues(total, attack, options, context);
 }
@@ -458,43 +459,40 @@ function populateHandsIndicator(html, availableHands) {
     const items = [];
     let usedHands = handMods.reduce((previousValue, currentValue) => {
         const total = previousValue + items.includes(currentValue.source) ? 0 : parseInt(currentValue.value);
-        items.push(currentValue.source)
-        return total}, 0)
-    let total = $(html).find(".handedness-indicator");
-    total.empty();
-    total.append(`${usedHands}/${availableHands}`)
+        items.push(currentValue.source);
+        return total;
+    }, 0);
+    const total = html.querySelector(".handedness-indicator");
+    if (total) {
+        total.textContent = `${usedHands}/${availableHands}`;
+    }
 }
 
 function createAttackFromAttackBlock(attackBlock, attackMods, damageMods) {
-    let attackId = $(attackBlock).find(".attack-id")[0]
-    let attackValue = attackId.value || $(attackId).data("value");
+    const attackId = attackBlock.querySelector(".attack-id");
+    const attackValue = attackId.value || attackId.dataset.value;
 
     if (attackValue === "--") {
         return undefined;
     }
-    let attack = Attack.fromJSON(attackValue)
+    const attack = Attack.fromJSON(attackValue);
 
-    let attackModifiers = getModifiersFromContextAndInputs($(attackBlock), ".attack-modifier", attackMods);
+    const attackModifiers = getModifiersFromContextAndInputs(attackBlock, ".attack-modifier", attackMods);
     attackModifiers.forEach(modifier => modifier.type = 'attack');
     attack.withModifiers(attackModifiers);
 
-    let damageModifiers = getModifiersFromContextAndInputs($(attackBlock), ".damage-modifier", damageMods);
+    const damageModifiers = getModifiersFromContextAndInputs(attackBlock, ".damage-modifier", damageMods);
     damageModifiers.forEach(modifier => modifier.type = 'damage');
     attack.withModifiers(damageModifiers);
 
-    // let handednessModifiers = getModifiersFromContextAndInputs($(attackBlock), ".hands-modifier", damageMods);
-    // handednessModifiers.forEach(modifier => modifier.type = 'hand');
-    // attack.withModifiers(handednessModifiers);
-
-    const options = $(attackBlock).find(".attack-options")[0]
-
-    attack.hands = getHandsFromAttackOptions($(options));
+    const options = attackBlock.querySelector(".attack-options");
+    attack.hands = getHandsFromAttackOptions(options);
 
     return attack;
 }
 
 async function generateAttackCard(resolvedAttacks, attack) {
-    let template = await getTemplate("systems/swse/templates/actor/parts/attack/attack-chat-card.hbs")
+    let template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-chat-card.hbs")
     return template({
         name: attack.name,
         notes: attack.notesHTML,
@@ -576,12 +574,24 @@ export async function makeAttack(data) {
     const actor = fromUuidSync(data.actorUUID)
     let attacks = await getAttacks(actor.attack, data);
 
+    if (!attacks.length) {
+        ui.notifications.warn(`${actor?.name ?? "This actor"} has no attacks available.`);
+        return;
+    }
+
     let attackRows = [];
     let rolls = [];
     let rollOrder = 1;
     let resolvedAttackData = [];
     for (let attack of attacks) {
-        let resolvedAttack = await attack.resolve(data.changes)
+        let resolvedAttack;
+        try {
+            resolvedAttack = await attack.resolve(data.changes)
+        } catch (e) {
+            // User right-clicked out of template placement — abort the whole attack silently.
+            if (e instanceof TemplatePlacementCancelled) return;
+            throw e;
+        }
 
         rolls.push(resolvedAttack.attack)
         rolls.push(resolvedAttack.damage)
@@ -618,11 +628,9 @@ export async function makeAttack(data) {
     };
     //flags.swse.context.targets = targetActors.map(actor => actor.id);
 
-    const chatLog = ui.chat;
-
     let messageData = {
         flags,
-        user: game.user.id,
+        author: game.user.id,
         speaker: ChatMessage.getSpeaker({actor: attacks[0].actor}),
         flavor: flavor,
         content,
@@ -632,17 +640,11 @@ export async function makeAttack(data) {
         //type: chatLog?.mode ?? CONST.CHAT_MESSAGE_TYPES.IC
     }
 
-    if (chatLog?.mode === CONST.CHAT_MESSAGE_TYPES.WHISPER) {
-        messageData.whisper = chatLog._getWhisperTargets();
-    }
-
     let cls = getDocumentClass("ChatMessage");
+    // Apply the user's current roll mode (whisper/blind/self/public). Replaces the
+    // removed ChatLog#_getWhisperTargets path from the old manual whisper handling.
+    cls.applyMode(messageData, game.settings.get("core", "messageMode"));
     let msg = new cls(messageData);
-
-    // const rollMode = data.rollMode;
-    // if (rollMode) msg.applyRollMode(rollMode);
-    // {rollMode: rollMode}
-
 
     return cls.create(msg);
 }

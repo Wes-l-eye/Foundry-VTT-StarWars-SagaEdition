@@ -241,35 +241,26 @@ async function selectTargetList(originallyTargeted, currentlyTargeted) {
 }
 
 async function openTargetListResolutionDialog(sortedOriginal,sortedCurrent) {
-    return new Promise((resolve) => {
-        new Dialog({
-            title: "Target Selection",
-            content: `<p>Do you want to attack the originally selected targets or the current targets?</p>
+    const response = await foundry.applications.api.DialogV2.wait({
+        window: {title: "Target Selection"},
+        content: `<p>Do you want to attack the originally selected targets or the current targets?</p>
 <div class="flex flex-row">
 <div><ul><li>`+ sortedOriginal.join("</li><li>")+`</li></ul></div>
 <div><ul><li>`+ sortedCurrent.join("</li><li>")+`</li></ul></div>
 </div>`,
-            buttons: {
-                original: {
-                    label: "Original",
-                    callback: () => resolve("Original")
-                },
-                current: {
-                    label: "Current",
-                    callback: () => resolve("Current")
-                }
-            },
-            default: "original",
-            close: () => resolve("Original") // Optional: handle dialog close without button press
-        }).render(true);
+        buttons: [
+            {action: "original", label: "Original", default: true, callback: () => "Original"},
+            {action: "current", label: "Current", callback: () => "Current"}
+        ]
     });
+    // Dismissed without a button → default to Original
+    return response ?? "Original";
 }
 
 const applyAttack = async (event) => {
-    let element = $(event.currentTarget);
-    let type = element.data("type")
-
-    const attackSummaries = element.data("attackSummary");
+    const element = event.currentTarget;
+    const type = element.dataset.type;
+    const attackSummaries = JSON.parse(element.dataset.attackSummary || "[]");
     let actorUUIDs = attackSummaries.map(a=>a.uuid);
     let targetActors = game.actors.filter(actor => actorUUIDs.includes(actor.uuid)).reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, {})
 
@@ -302,7 +293,7 @@ Hooks.on('renderChatMessageHTML', async (message, html) => {
     }
 
     if(message.flags.swse.context.type === "attack-roll"){
-        $(html).find('[data-action="apply-attack"]').click(applyAttack.bind(this));
+        html.querySelectorAll('[data-action="apply-attack"]').forEach(el => el.addEventListener("click", applyAttack));
     }
     if(message.flags.swse.context.type === "damage-result"){
         let activeGM = game.users.activeGM
@@ -776,10 +767,10 @@ async function rollVariable(actorId, variable) {
 
         let speaker = ChatMessage.getSpeaker();
         let messageData = {
-            user: game.user.id,
+            author: game.user.id,
             speaker,
             flavor,
-            style: CONST.CHAT_MESSAGE_TYPES.ROLL,
+            style: CONST.CHAT_MESSAGE_STYLES.ROLL,
             content,
             sound: CONFIG.sounds.dice,
             roll
@@ -794,8 +785,8 @@ async function rollVariable(actorId, variable) {
 }
 
 Hooks.on('renderChatMessageHTML', (chatItem, html) => {
-    $(html).find(".toggle-hide").on("click", (ev) => {
-        let nodes = $(ev.currentTarget)[0].parentElement.childNodes;
+    html.querySelectorAll(".toggle-hide").forEach(el => el.addEventListener("click", (ev) => {
+        const nodes = ev.currentTarget.parentElement.childNodes;
         for (let node of nodes) {
             if (node?.classList?.contains("hideable")) {
                 console.log(node);
@@ -806,6 +797,6 @@ Hooks.on('renderChatMessageHTML', (chatItem, html) => {
                 }
             }
         }
-    });
+    }));
 //add things you want to like to chat messages here
 });

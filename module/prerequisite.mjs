@@ -264,7 +264,7 @@ function meetsPrerequisite(prereq, target, options) {
                     }
                 }
 
-                let filteredForceTechniques = ownedForceTechniques.filter(feat => feat.data.finalName === prereq.requirement);
+                let filteredForceTechniques = ownedForceTechniques.filter(feat => feat.finalName === prereq.requirement);
                 if (filteredForceTechniques.length > 0) {
                     if (!meetsPrerequisites(target, filteredForceTechniques[0].system.prerequisite, options).doesFail) {
                         successList.push({prereq, count: 1});
@@ -288,6 +288,32 @@ function meetsPrerequisite(prereq, target, options) {
                         successList.push({prereq, count: 1});
                         break;
                     }
+                }
+                failureList.push({fail: true, message: `${prereq.text}`});
+                break;
+            case 'FORCE SECRET':
+                let ownedForceSecrets = filterItemsByTypes(resolvedItems, ["forceSecret"]);
+                if (!isNaN(prereq.requirement)) {
+                    if (!(ownedForceSecrets.length < parseInt(prereq.requirement))) {
+                        successList.push({prereq, count: 1});
+                        break;
+                    }
+                } else if (ownedForceSecrets.some(s => s.finalName === prereq.requirement)) {
+                    successList.push({prereq, count: 1});
+                    break;
+                }
+                failureList.push({fail: true, message: `${prereq.text}`});
+                break;
+            case 'LANGUAGE':
+                let ownedLanguages = filterItemsByTypes(resolvedItems, ["language"]);
+                if (!isNaN(prereq.requirement)) {
+                    if (!(ownedLanguages.length < parseInt(prereq.requirement))) {
+                        successList.push({prereq, count: 1});
+                        break;
+                    }
+                } else if (ownedLanguages.some(l => l.finalName === prereq.requirement || l.name === prereq.requirement)) {
+                    successList.push({prereq, count: 1});
+                    break;
                 }
                 failureList.push({fail: true, message: `${prereq.text}`});
                 break;

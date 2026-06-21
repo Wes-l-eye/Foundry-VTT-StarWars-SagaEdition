@@ -1,7 +1,7 @@
 const gulp = require('gulp');
 const prefix = require('gulp-autoprefixer');
 const sourcemaps = require('gulp-sourcemaps');
-const sass = require('gulp-sass')(require('node-sass'));
+const sass = require('gulp-sass')(require('sass'));
 
 
 // const nodePackages = ["./node_modules/*puppeteer/*.*"];
@@ -26,7 +26,9 @@ const SYSTEM_SCSS = ["scss/**/*.scss"];
 function compileScss() {
   // Configure options for sass output. For example, 'expanded' or 'nested'
   let options = {
-    outputStyle: 'expanded'
+    outputStyle: 'expanded',
+    // Silence @import deprecation — will migrate to @use/@forward when Dart Sass 3.0 is released
+    silenceDeprecations: ['import']
   };
   return gulp.src(SYSTEM_SCSS)
     .pipe(

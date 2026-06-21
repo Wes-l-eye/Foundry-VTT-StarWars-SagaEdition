@@ -67,6 +67,10 @@ export function warningsFromActor(actor) {
             warnings.push(`<span>The ${feat.finalName} feat is provided but cannot be added because of missing prerequisites: ${feat.system.prerequisite?.text}</span>`)
         }
 
+        for (let talentName of actor.system.unallocatedTalents || []) {
+            warnings.push(`<span>The ${talentName} talent isn't granted by any available talent tree — the character may be missing the prestige class/source that provides it, or has more talents than allowed.</span>`)
+        }
+
         // for (let feat of actor.system.inactiveProvidedFeats || []) {
         //     warnings.push(`<span>The ${feat.finalName} feat is provided but cannot be added because of missing prerequisites: ${feat.system.prerequisite?.text}</span><a className="item-control item-delete" title="Delete Item"><i
         //     className="fas fa-trash"></i></a>`)

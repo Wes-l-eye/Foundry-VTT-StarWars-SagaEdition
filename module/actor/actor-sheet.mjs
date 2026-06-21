@@ -9,7 +9,7 @@ import {
     toChat,
     unique
 } from "../common/util.mjs";
-import {characterActorTypes, vehicleActorTypes} from "../common/constants.mjs";
+import {characterActorTypes, vehicleActorTypes, ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
 import {addSubCredits, transferCredits} from "./credits.mjs";
 import {SWSECompendiumDirectory} from "../compendium/compendium-directory.mjs";
 import {onChangeControl, onEffectControl, onSpanTextInput, onToggle} from "../common/listeners.mjs";
@@ -21,481 +21,475 @@ import {onAmmunition} from "../item/ammunition/ammunitionDelegate.mjs";
 import {makeAttack} from "./attack/attackDelegate.mjs";
 import {Attack} from "./attack/attack.mjs";
 import {buildRollContent} from "../common/chatMessageHelpers.mjs";
+import {toNumber} from "../common/util.mjs";
 
-
-// noinspection JSClosureCompilerSyntax
 
 function getRollFromDataSet(dataset) {
-    if (dataset.roll) {
-        return dataset.roll;
-    }
-    if (dataset.key) {
-        return this.object.resolvedVariables.get(dataset.key)
-    }
-    if (dataset.variable) {
-        return this.object.resolvedVariables.get(dataset.variable)
-    }
+    if (dataset.roll) return dataset.roll;
+    if (dataset.key) return this.actor.resolvedVariables.get(dataset.key);
+    if (dataset.variable) return this.actor.resolvedVariables.get(dataset.variable);
 }
 
 function getLabelFromDataSet(dataset) {
-    if (dataset.label) {
-        return dataset.label;
-    }
-    if (dataset.key) {
-        return this.object.resolvedLabels.get(dataset.key)
-    }
-    if (dataset.variable) {
-        return this.object.resolvedLabels.get(dataset.variable)
-    }
+    if (dataset.label) return dataset.label;
+    if (dataset.key) return this.actor.resolvedLabels.get(dataset.key);
+    if (dataset.variable) return this.actor.resolvedLabels.get(dataset.variable);
 }
 
-/**
- *
- * @param dataset
- * @return {[]}
- */
 function getNotesFromDataSet(dataset) {
     let notes;
-    if (dataset.notes) {
-        notes =  dataset.notes;
-    } else if (dataset.key) {
-        notes =  this.object.resolvedNotes.get(dataset.key)
-    } else if (dataset.variable) {
-        notes = this.object.resolvedNotes.get(dataset.variable)
-    }
-    if(notes){
-        if(!Array.isArray(notes)){
-            notes = [notes]
-        }
+    if (dataset.notes) notes = dataset.notes;
+    else if (dataset.key) notes = this.actor.resolvedNotes.get(dataset.key);
+    else if (dataset.variable) notes = this.actor.resolvedNotes.get(dataset.variable);
+    if (notes) {
+        if (!Array.isArray(notes)) notes = [notes];
         return notes;
     }
     return [];
 }
 
 
+export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
 
-/**
- * Extend the basic ActorSheet with some very simple modifications
- * @extends {ActorSheet}
- */
-
-export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
-    constructor(...args) {
-        super(...args);
+    constructor(options = {}) {
+        super(options);
         this._pendingUpdates = {};
-        //this.options.submitOnChange = false;
-    }
-
-
-    /** @override */
-    static get defaultOptions() {
-
-        return foundry.utils.mergeObject(super.defaultOptions, {
-            classes: ["swse", "sheet", "actor"],
-            width: 1000,
-            height: 900,
-            tabs: [{navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "summary"}],
-            debug: false
-        });
+        this._activeTabGroups = { primary: "summary" };
     }
 
     static DEFAULT_OPTIONS = {
-        ...super.DEFAULT_OPTIONS,
-        classes: ["swse", "sheet", "actor"]
-    }
+        classes: ["swse", "sheet", "actor"],
+        position: { width: 1000, height: 900 },
+        window: { resizable: true },
+        form: {
+            submitOnChange: true,
+            closeOnSubmit: false
+        }
+    };
 
-    static get TEMPLATE(){
-        return "systems/swse/templates/actor/actor-sheet.hbs"
-    }
+    // One part per actor type template; _configureRenderOptions selects the right one.
+    static PARTS = {
+        character: { template: "systems/swse/templates/actor/actor-sheet.hbs" },
+        vehicle:   { template: "systems/swse/templates/actor/vehicle-sheet.hbs" },
+        computer:  { template: "systems/swse/templates/actor/computer-sheet.hbs" },
+    };
 
-    get template() {
-        const path = "systems/swse/templates/actor";
-
-        let type = this.actor?.type;
-        if (type === 'character') {
-            return `${path}/actor-sheet.hbs`;
+    /** @override */
+    _configureRenderOptions(options) {
+        super._configureRenderOptions(options);
+        const type = this.actor?.type;
+        if (type === "vehicle" || type === "npc-vehicle") {
+            options.parts = ["vehicle"];
+        } else if (type === "computer") {
+            options.parts = ["computer"];
+        } else {
+            options.parts = ["character"];
         }
-        if (type === 'npc') {
-            return `${path}/actor-sheet.hbs`;
-        }
-        if (type === 'computer') {
-            return `${path}/computer-sheet.hbs`;
-        }
-        if (type === 'vehicle') {
-            return `${path}/vehicle-sheet.hbs`;
-        }
-        if (type === 'npc-vehicle') {
-            return `${path}/vehicle-sheet.hbs`;
-        }
-
-        return `${path}/actor-sheet.hbs`;
     }
 
     /* -------------------------------------------- */
 
     /** @override */
-    getData(options={}) {
-        let data = super.getData(options);
-        data.modes = Object.entries(CONST.ACTIVE_EFFECT_MODES).reduce((obj, e) => {
+    async _prepareContext(options) {
+        const context = await super._prepareContext(options);
+        const actor = this.actor;
+        const systemDerived = actor.system;
+
+        context.actor = actor;
+        context.system = systemDerived;
+        context.flags = actor.flags;
+        context.abilities = systemDerived.abilities;
+        context.health = systemDerived.health;
+        context.shields = systemDerived.shields;
+        context.settings = systemDerived.settings;
+        context.cssClass = this.isEditable ? "editable" : "locked";
+        context.options = this.options;
+        context.modes = Object.entries(ACTIVE_EFFECT_MODES).reduce((obj, e) => {
             obj[e[1]] = game.i18n.localize("EFFECT.MODE_" + e[0]);
             return obj;
-        }, {})
-        return data;
+        }, {});
+
+        // Grapple and speed
+        context.grapple = actor.grapple;
+        context.speed = actor.speed;
+
+        // Shield active status
+        const shieldEffect = (context.effects ?? []).find(
+            e => !!e && !!e.statuses?.find(s => s.startsWith("shield"))
+        );
+        context.shields.active = !!shieldEffect;
+
+        // Condition track
+        context.condition = 0;
+        const conditionEffect = (context.effects ?? []).find(
+            e => !!e && !!e.statuses?.find(s => s.startsWith("condition"))
+        );
+        if (conditionEffect) {
+            context.condition = conditionEffect.changes.find(c => c.key === "condition")?.value ?? 0;
+        }
+
+        // Ability labels
+        for (const [key, ability] of Object.entries(CONFIG.SWSE.abilities ?? {})) {
+            if (context.abilities?.[key]) {
+                context.abilities[key].label = ability.label;
+                context.abilities[key].abbrev = ability.abbreviation;
+            }
+        }
+
+        return context;
     }
+
+    /* -------------------------------------------- */
 
     /** @override */
-    activateListeners(html) {
-        super.activateListeners(html);
+    _onRender(context, options) {
+        super._onRender(context, options);
+        const html = this.element;
 
+        // Tab navigation
+        this._activateTabGroup(html, ".sheet-tabs", ".sheet-body > .tab", "primary");
 
-        //should this be moved to a nonSubmittal method?
-        html.find(".collapse-toggle").on("click", event => onCollapseToggle(event))
+        html.querySelectorAll(".collapse-toggle")
+            .forEach(el => el.addEventListener("click", ev => onCollapseToggle(ev)));
 
-        // Everything below here is only needed if the sheet is editable
         if (!this.isEditable) return;
 
+        html.querySelectorAll(".toggle")
+            .forEach(el => el.addEventListener("click", onToggle.bind(this)));
 
-        html.find(".toggle").on("click", onToggle.bind(this))
-        new foundry.applications.ux.ContextMenu(html[0], ".numeric-override", numericOverrideOptions(this.actor), {jQuery: false})
-        //new ContextMenu(html, `[data-action="attack-more"]`, numericOverrideOptions(this.actor))
+        new foundry.applications.ux.ContextMenu(
+            html, ".numeric-override", numericOverrideOptions(this.actor), {jQuery: false});
+        new foundry.applications.ux.ContextMenu(
+            html, "#fullAttack,button.attack", attackOptions(this.actor), {jQuery: false});
 
-        new foundry.applications.ux.ContextMenu(html[0], `#fullAttack,button.attack`, attackOptions(this.actor), {jQuery: false})
+        // Span text input handlers
+        html.querySelectorAll("span.text-box.item-attribute")
+            .forEach(el => el.addEventListener("click", ev =>
+                onSpanTextInput.call(this, ev, this._adjustItemAttributeBySpan.bind(this), "text")));
+        html.querySelectorAll("span.text-box.direct")
+            .forEach(el => el.addEventListener("click", ev =>
+                onSpanTextInput.call(this, ev, this._adjustActorPropertyBySpan.bind(this), "text")));
+        html.querySelectorAll("span.text-box.item-action")
+            .forEach(el => el.addEventListener("click", ev =>
+                onSpanTextInput.call(this, ev, this._performItemAction.bind(this), "text")));
 
+        html.querySelectorAll("input.direct")
+            .forEach(el => el.addEventListener("click", ev => {
+                this._pendingUpdates['data.classesfirst'] = ev.target.value;
+            }));
 
-        html.find("span.text-box.item-attribute").on("click", (event) => {
-            onSpanTextInput.call(this, event, this._adjustItemAttributeBySpan.bind(this), "text");
-        });
-        // Add general text box (span) handler
-        html.find("span.text-box.direct").on("click", (event) => {
-            onSpanTextInput.call(this, event, this._adjustActorPropertyBySpan.bind(this), "text");
-        });
-        html.find("span.text-box.item-action").on("click", (event) => {
-            onSpanTextInput.call(this, event, this._performItemAction.bind(this), "text");
-        });
-        // html.find("input.input").on("keyup", (event) => {
-        //
-        //     if (event.code === 'Enter' || event.code === 'NumpadEnter') {
-        //         this._adjustActorPropertyBySpan.bind(this)
-        //
-        //     }
-        // });
-        // html.find("input.plain").on("keypress", (event) => {
-        //     if (event.code === 'Enter' || event.code === 'NumpadEnter') {
-        //         event.stopPropagation();
-        //         //if (!changed) {
-        //         this._onSubmit(event);
-        //         //}
-        //     }
-        // });
+        // Crew controls
+        html.querySelectorAll(".crew-control")
+            .forEach(el => el.addEventListener("click", this._onCrewControl.bind(this)));
 
-        html.find("input.direct").on("click", (event) => {
-            this._pendingUpdates['data.classesfirst'] = event.target.value;
-        });
-
-        // crew controls
-        html.find(".crew-control").click(this._onCrewControl.bind(this));
-
-        // Item Dragging
-        html.find(".draggable").each((i, li) => {
+        // Item dragging
+        html.querySelectorAll(".draggable").forEach(li => {
             if (li.classList.contains("inventory-header")) return;
             li.setAttribute("draggable", true);
-            li.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
+            li.addEventListener("dragstart", ev => this._onDragStart(ev), false);
         });
 
-        html.find("div.attack").each((i, div) => {
+        html.querySelectorAll("div.attack").forEach(div => {
             div.setAttribute("draggable", true);
-            div.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
-            //div.addEventListener("click", (ev) => this._onActivateItem(ev), false);
+            div.addEventListener("dragstart", ev => this._onDragStart(ev), false);
         });
 
-        /// combine
-        html.find("button.attack").each((i, div) => {
-            //div.setAttribute("draggable", true);
-            //div.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
-            div.addEventListener("click", (ev) => this._onMakeAttack(ev), false);
-        });
-        html.find("#fullAttack").on("click", (ev) => this._onMakeAttack(ev, Attack.TYPES.FULL_ATTACK));
-        ///
+        html.querySelectorAll("button.attack")
+            .forEach(div => div.addEventListener("click", ev => this._onMakeAttack(ev), false));
+        html.querySelector("#fullAttack")
+            ?.addEventListener("click", ev => this._onMakeAttack(ev, Attack.TYPES.FULL_ATTACK));
 
+        html.querySelectorAll(".condition-radio")
+            .forEach(el => el.addEventListener("click", this._onConditionChange.bind(this)));
+        html.querySelectorAll(".gravity-radio")
+            .forEach(el => el.addEventListener("click", this._onGravityChange.bind(this)));
 
+        // Dark side score radios — explicit handler (the v1 character sheet had one;
+        // it was never ported). Writes the stored darkside.value (excludes taint).
+        html.querySelectorAll(".dark-side-button")
+            .forEach(el => el.addEventListener("change", ev => {
+                this.actor.safeUpdate({"system.darkside.value": Number(ev.currentTarget.value)});
+            }));
 
-        html.find('.condition-radio').on("click", this._onConditionChange.bind(this))
-        html.find('.gravity-radio').on("click", this._onGravityChange.bind(this))
+        html.querySelector("#selectWeight")?.addEventListener("click", () => this._unavailable());
+        html.querySelector("#selectHeight")?.addEventListener("click", () => this._unavailable());
 
-        html.find("#selectWeight").on("click", () => this._unavailable());
-        html.find("#selectHeight").on("click", () => this._unavailable());
+        html.querySelectorAll(".rollAbilities")
+            .forEach(el => el.addEventListener("click", async ev =>
+                this._selectAttributeScores(ev, this, {}, true)));
+        html.querySelectorAll(".assignStandardArray")
+            .forEach(el => el.addEventListener("click", async ev =>
+                this._selectAttributeScores(ev, this, CONFIG.SWSE.Abilities.standardScorePackage, false)));
+        html.querySelectorAll(".assignAttributePoints")
+            .forEach(el => el.addEventListener("click", ev =>
+                this._assignAttributePoints(ev, this)));
+        html.querySelectorAll(".assignManual, .assignSemiManual")
+            .forEach(el => el.addEventListener("click", async ev =>
+                this._selectAttributesManually(ev, this)));
+        html.querySelectorAll(".leveledAttributeBonus")
+            .forEach(el => el.addEventListener("click", ev =>
+                this._selectAttributeLevelBonuses(ev, this)));
 
-        html.find(".rollAbilities").on("click", async event => this._selectAttributeScores(event, this, {}, true));
-        html.find(".assignStandardArray").on("click", async event => this._selectAttributeScores(event, this, CONFIG.SWSE.Abilities.standardScorePackage, false));
-        html.find(".assignAttributePoints").on("click", event => this._assignAttributePoints(event, this));
-        html.find(".assignManual").on("click", async event => this._selectAttributesManually(event, this));
-        html.find(".assignSemiManual").on("click", async event => this._selectAttributesManually(event, this));
-        html.find(".leveledAttributeBonus").each((i, button) => {
-            button.addEventListener("click", (event) => this._selectAttributeLevelBonuses(event, this));
-        })
+        html.querySelectorAll(".item-create")
+            .forEach(el => el.addEventListener("click", this._onItemCreate.bind(this)));
+        html.querySelectorAll(".item-delete")
+            .forEach(el => el.addEventListener("click", this._onItemDelete.bind(this)));
+        html.querySelectorAll(".item-duplicate")
+            .forEach(el => el.addEventListener("click", this._onDuplicate.bind(this)));
 
-        //TODO merge these using data-action and data-type
-        // Add Inventory Item
-        html.find('.item-create').click(this._onItemCreate.bind(this));
-        // Delete Inventory Item
-        html.find('.item-delete').click(this._onItemDelete.bind(this));
-        html.find('.item-duplicate').click(this._onDuplicate.bind(this))
+        html.querySelectorAll(".rollable:not(.force-point-spend)")
+            .forEach(el => el.addEventListener("click", this._onRoll.bind(this)));
 
-        // Rollable abilities.
-        html.find('.rollable').click(this._onRoll.bind(this));
+        // Force Point die: spend one (decrement) and roll it.
+        html.querySelectorAll(".force-point-spend")
+            .forEach(el => el.addEventListener("click", this._onSpendForcePoint.bind(this)));
 
-        //html.find('[data-action="compendium"]').click(this._onOpenCompendium.bind(this));
-        html.find('[data-action="compendium"]').click(SWSECompendiumDirectory.viewCompendiumItemsByFilter.bind(this));
-        html.find('[data-action="compendium-web"]').click((e) => {
-            let target = e.currentTarget
-            let type = target.dataset.type
-            let providerSource = target.dataset.providerSource
-            if (type) {
-                type = type.split(",").map(t => t.trim())
-            }
-            let webFilters = {};
+        html.querySelectorAll('[data-action="compendium"]')
+            .forEach(el => el.addEventListener("click",
+                SWSECompendiumDirectory.viewCompendiumItemsByFilter.bind(this)));
+        html.querySelectorAll('[data-action="compendium-web"]')
+            .forEach(el => el.addEventListener("click", ev => {
+                const target = ev.currentTarget;
+                let type = target.dataset.type;
+                const providerSource = target.dataset.providerSource;
+                if (type) type = type.split(",").map(t => t.trim());
+                const webFilters = {};
+                if (providerSource) webFilters['provider-filter'] = providerSource;
+                new CompendiumWeb({type, webFilters}).render(true);
+            }));
 
-            if (providerSource) {
-                webFilters['provider-filter'] = providerSource
-            }
+        html.querySelectorAll('[data-action="view"]')
+            .forEach(el => el.addEventListener("click", this._onItemEdit.bind(this)));
+        html.querySelectorAll('[data-action="delete"]')
+            .forEach(el => el.addEventListener("click", this._onItemDelete.bind(this)));
+        html.querySelectorAll('[data-action="credit"]')
+            .forEach(el => el.addEventListener("click", this._onCredit.bind(this)));
+        html.querySelectorAll('[data-action="shield"]')
+            .forEach(el => el.addEventListener("click", this._onShield.bind(this)));
+        html.querySelectorAll('[data-action="decrease-quantity"]')
+            .forEach(el => el.addEventListener("click", this._onDecreaseItemQuantity.bind(this)));
+        html.querySelectorAll('[data-action="increase-quantity"]')
+            .forEach(el => el.addEventListener("click", this._onIncreaseItemQuantity.bind(this)));
+        html.querySelectorAll('[data-action="toggle-use"]')
+            .forEach(el => el.addEventListener("click", this._onToggleUse.bind(this)));
+        html.querySelectorAll('[data-action="toggle-second-wind"]')
+            .forEach(el => el.addEventListener("click", this._onToggleSecondWind.bind(this)));
+        html.querySelectorAll('[data-action="create"]')
+            .forEach(el => el.addEventListener("click", this._onCreateNewItem.bind(this)));
+        html.querySelectorAll('[data-action="quickCreate"]')
+            .forEach(el => el.addEventListener("keyup", this._onQuickCreate.bind(this)));
+        html.querySelectorAll('[data-action="to-chat"]')
+            .forEach(el => el.addEventListener("click", this._onToChat.bind(this)));
+        html.querySelectorAll('[data-action="change-control"]')
+            .forEach(el => el.addEventListener("click", onChangeControl.bind(this)));
+        html.querySelectorAll('[data-action="gm-bonus"]')
+            .forEach(el => el.addEventListener("click", this._onAddGMBonus.bind(this)));
+        html.querySelectorAll('[data-action="age"]')
+            .forEach(el => el.addEventListener("click", ev => this._selectAge(ev, this)));
+        html.querySelectorAll('[data-action="level-up-bonus"]')
+            .forEach(el => el.addEventListener("click", this._onAddLevelUpBonus.bind(this)));
+        html.querySelectorAll('[data-action="effect-control"]')
+            .forEach(el => el.addEventListener("click", onEffectControl.bind(this)));
+        html.querySelectorAll('[data-action="gender"]')
+            .forEach(el => el.addEventListener("click", ev => this._selectGender(ev, this)));
+        html.querySelectorAll('[data-action="recover"]')
+            .forEach(el => el.addEventListener("click", ev => this.recover(ev, this)));
+        html.querySelectorAll('[data-action="remove-class-level"]')
+            .forEach(el => el.addEventListener("click", ev => this.removeClassLevel(ev, this)));
+        html.querySelectorAll('[data-action|="ammunition"]')
+            .forEach(el => el.addEventListener("click", onAmmunition.bind(this)));
 
-            new CompendiumWeb({type, webFilters}).render(!0)
-        });
-        html.find('[data-action="view"]').click(this._onItemEdit.bind(this));
-        html.find('[data-action="delete"]').click(this._onItemDelete.bind(this));
-        html.find('[data-action="credit"]').click(this._onCredit.bind(this));
-        html.find('[data-action="shield"]').click(this._onShield.bind(this));
-        html.find('[data-action="decrease-quantity"]').click(this._onDecreaseItemQuantity.bind(this));
-        html.find('[data-action="increase-quantity"]').click(this._onIncreaseItemQuantity.bind(this));
-        html.find('[data-action="toggle-use"]').click(this._onToggleUse.bind(this));
-        html.find('[data-action="toggle-second-wind"]').click(this._onToggleSecondWind.bind(this));
-        html.find('[data-action="create"]').click(this._onCreateNewItem.bind(this));
-        html.find('[data-action="quickCreate"]').on("keyup", this._onQuickCreate.bind(this));
-        html.find('[data-action="to-chat"]').click(this._onToChat.bind(this));
-        html.find('[data-action="change-control"]').click(onChangeControl.bind(this));
-        html.find('[data-action="gm-bonus"]').click(this._onAddGMBonus.bind(this));
-        html.find('[data-action="age"]').on("click", event => this._selectAge(event, this));
+        // Follower / actor actions
+        html.querySelectorAll('[data-action="create-follower"]')
+            .forEach(el => el.addEventListener("click", this._onCreateFollower.bind(this)));
+        html.querySelectorAll('[data-action="open-actor"]')
+            .forEach(el => el.addEventListener("click", this._onOpenActor.bind(this)));
+        html.querySelectorAll('[data-action="block"]')
+            .forEach(el => el.addEventListener("click", this._onBlockDeflect.bind(this)));
+        html.querySelectorAll('[data-action="deflect"]')
+            .forEach(el => el.addEventListener("click", this._onBlockDeflect.bind(this)));
+        html.querySelectorAll('[data-action="reset-deflection-count"]')
+            .forEach(el => el.addEventListener("click", this.resetDeflection.bind(this)));
 
-        html.find('[data-action="level-up-bonus"]').click(this._onAddLevelUpBonus.bind(this));
-        html.find('[data-action="effect-control"]').click(onEffectControl.bind(this));
-        html.find('[data-action="gender"]').on("click", event => this._selectGender(event, this));
-        html.find('[data-action="recover"]').on("click", event => this.recover(event, this));
-        html.find('[data-action="remove-class-level"]').on("click", event => this.removeClassLevel(event, this));
-        html.find('[data-action|="ammunition"]').click(onAmmunition.bind(this));
-
-        //item actions
-        html.find('[data-action="create-follower"]').click(this._onCreateFollower.bind(this));
-        html.find('[data-action="open-actor"]').click(this._onOpenActor.bind(this));
-        html.find('[data-action="block"]').click(this._onBlockDeflect.bind(this));
-        html.find('[data-action="deflect"]').click(this._onBlockDeflect.bind(this));
-        html.find('[data-action="reset-deflection-count"]').click(this.resetDeflection.bind(this));
-
-
-
-        //CLEANUP PROMPTS
-        html.find('[data-action="remove-leaked-level-effects"]').click((e) => {
-            Dialog.prompt({
-                title: 'Are you sure you want to perform this cleanup?',
-                content: 'A long lived bug was creating additional copies of level effects.  There should be no reason to keep these unless you are doing custom scripting around them.',
-                callback: () => {
-                    const effectIds = this.object.effects.filter(effect => effect.flags.swse.isLevel).map(effect => effect.id)
-                    this.object.deleteEmbeddedDocuments("ActiveEffect", effectIds);
+        // Cleanup prompts
+        html.querySelectorAll('[data-action="remove-leaked-level-effects"]')
+            .forEach(el => el.addEventListener("click", () => {
+                foundry.applications.api.DialogV2.prompt({
+                    window: {title: 'Are you sure you want to perform this cleanup?'},
+                    content: 'A long lived bug was creating additional copies of level effects.',
+                    ok: {
+                        callback: () => {
+                            const effectIds = this.actor.effects
+                                .filter(e => e.flags.swse.isLevel).map(e => e.id);
+                            this.actor.deleteEmbeddedDocuments("ActiveEffect", effectIds);
+                        }
+                    }
+                });
+            }));
+        html.querySelectorAll('[data-action="remove-fire-mode-effects"]')
+            .forEach(el => el.addEventListener("click", () => {
+                foundry.applications.api.DialogV2.prompt({
+                    window: {title: 'Are you sure you want to perform this cleanup?'},
+                    content: 'A long lived bug was creating additional copies of Fire Mode effects.',
+                    ok: {
+                        callback: () => {
+                            const effectIds = this.actor.effects
+                                .filter(e => e.flags.swse.group === "Fire Mode").map(e => e.id);
+                            this.actor.deleteEmbeddedDocuments("ActiveEffect", effectIds);
+                        }
+                    }
+                });
+            }));
+        html.querySelectorAll('[data-action="remove-vehicleBaseType"]')
+            .forEach(el => el.addEventListener("click", async () => {
+                const items = this.actor.itemTypes['vehicleBaseType'];
+                const ids = [];
+                for (const item of items) {
+                    await this.actor.applyVehicleAttributes(item);
+                    ids.push(item.id);
                 }
-            })
-        });
-        html.find('[data-action="remove-fire-mode-effects"]').click((e) => {
-            Dialog.prompt({
-                title: 'Are you sure you want to perform this cleanup?',
-                content: 'A long lived bug was creating additional copies of Fire Mode effects.  There should be no reason to keep these unless you are doing custom scripting around them.',
-                callback: () => {
-                    const effectIds = this.object.effects.filter(effect => effect.flags.swse.group === "Fire Mode").map(effect => effect.id)
-                    this.object.deleteEmbeddedDocuments("ActiveEffect", effectIds);
-                }
-            })
-        });
-        html.find('[data-action="remove-vehicleBaseType"]').click(async (e) => {
-            let items = this.object.itemTypes['vehicleBaseType'];
-
-            const ids = [];
-            for (let item of items) {
-                await this.object.applyVehicleAttributes(item);
-                ids.push(item.id);
-
-            }
-            this.object.deleteEmbeddedDocuments("Item", ids);
-        });
-
-        html.find('[data-action="item-warning"]').click(async (e) => {
-            let target = e.currentTarget
-            let item = target.dataset.item
-            this.actor.items.get(item)?.resolveWarning(e)
-        })
-
-        //html.find()
+                this.actor.deleteEmbeddedDocuments("Item", ids);
+            }));
+        html.querySelectorAll('[data-action="item-warning"]')
+            .forEach(el => el.addEventListener("click", async ev => {
+                const item = ev.currentTarget.dataset.item;
+                this.actor.items.get(item)?.resolveWarning(ev);
+            }));
     }
 
-    async resetDeflection(){
-        const update = {"system.deflectCount": 0}
-        this.object.safeUpdate(update);
-    }
+    /* -------------------------------------------- */
 
-    async _onBlockDeflect(event){
-        event.preventDefault();
-        event.stopPropagation();
-        const dataset = event.currentTarget.dataset
+    _activateTabGroup(root, navSelector, contentSelector, groupKey) {
+        const nav = root.querySelector(navSelector);
+        if (!nav) return;
+        const links = nav.querySelectorAll("[data-tab]");
+        const contents = root.querySelectorAll(contentSelector);
+        const initial = this._activeTabGroups[groupKey] ?? links[0]?.dataset.tab;
 
-        const deflectCount = this.object.system.deflectCount || 0;
-
-        let formula = getRollFromDataSet.call(this,{key: "@UseTheForce"})
-
-        if(deflectCount > 0){
-            formula = `${formula} - ${deflectCount * 5}`;
-        }
-
-        let roll = new Roll(formula, this.actor.system);
-        const rollResult = await roll.roll();
-
-        const context = {rollResult};
-        let itemFlavor = "";
-        const notes = [];
-        const flavor = dataset.label
-
-        let content = buildRollContent(formula, roll, notes, itemFlavor);
-        await toChat(content, this.object, flavor, context);
-
-        const update = {"system.deflectCount": deflectCount + 1}
-        this.object.safeUpdate(update);
-    }
-
-    async _onOpenActor(event){
-        event.preventDefault();
-        event.stopPropagation();
-
-        const a = event.currentTarget;
-        const actorId = a.dataset.actorId;
-        const actor = game.actors.get(actorId)
-
-        actor.sheet.render(true)
-    }
-
-    async _onCreateFollower(event){
-        event.preventDefault();
-        event.stopPropagation();
-        console.log("Create Follower");
-
-        const a = event.currentTarget;
-        const itemId = a.dataset.itemId;
-
-        const sourceItem = this.object.items.find(item => item._id === itemId);
-
-        const system = {
-            follower: true
+        const activate = (tabId) => {
+            this._activeTabGroups[groupKey] = tabId;
+            links.forEach(l => l.classList.toggle("active", l.dataset.tab === tabId));
+            contents.forEach(c => c.classList.toggle("active", c.dataset.tab === tabId));
         };
-        if(this.object.system.test) {
-            system.test = true;
-        }
 
+        links.forEach(link =>
+            link.addEventListener("click", ev => activate(ev.currentTarget.dataset.tab)));
+        activate(initial);
+    }
+
+    /* -------------------------------------------- */
+    /*  Event Handlers — Actor Actions               */
+    /* -------------------------------------------- */
+
+    async resetDeflection() {
+        this.actor.safeUpdate({"system.deflectCount": 0});
+    }
+
+    async _onBlockDeflect(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const dataset = event.currentTarget.dataset;
+        const deflectCount = this.actor.system.deflectCount || 0;
+        let formula = getRollFromDataSet.call(this, {key: "@UseTheForce"});
+        if (deflectCount > 0) formula = `${formula} - ${deflectCount * 5}`;
+
+        const roll = new Roll(formula, this.actor.system);
+        await roll.roll();
+        const content = buildRollContent(formula, roll, [], "");
+        await toChat(content, this.actor, dataset.label, {rollResult: roll});
+        this.actor.safeUpdate({"system.deflectCount": deflectCount + 1});
+    }
+
+    async _onOpenActor(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const actor = game.actors.get(event.currentTarget.dataset.actorId);
+        actor.sheet.render(true);
+    }
+
+    async _onCreateFollower(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const itemId = event.currentTarget.dataset.itemId;
+        const sourceItem = this.actor.items.find(item => item._id === itemId);
+
+        const system = {follower: true};
+        if (this.actor.system.test) system.test = true;
 
         const follower = await SWSEActor.create({
-            name: this.object.name + "'s Follower",
+            name: this.actor.name + "'s Follower",
             type: "character",
             img: "artwork/character-profile.jpg",
-            system: system
-        })
+            system
+        });
 
-        const provided = getInheritableAttribute({entity: this.object, attributeKey: "followerProvides"})
+        const provided = getInheritableAttribute({entity: this.actor, attributeKey: "followerProvides"});
+        provided.push(...getInheritableAttribute({entity: sourceItem, attributeKey: "followerCreationProvides"}));
 
-        provided.push(...getInheritableAttribute({entity: sourceItem, attributeKey: "followerCreationProvides"}))
-
-        await follower.addProvided(provided)
-
+        await follower.addProvided(provided);
         let followerTrait = (await follower.addItems({
-            returnAdded: true, items: [
-                {name: "Follower", type: "trait", system: {changes: [{key: "follower", value: true}]}}
-            ]
+            returnAdded: true,
+            items: [{name: "Follower", type: "trait", system: {changes: [{key: "follower", value: true}]}}]
         }))[0];
 
-        await this.object.addActorLink(follower, "follower", itemId, {skipReciprocal: true});
-        await follower.addActorLink(this.object, "leader", followerTrait.id, {skipReciprocal: true});
-
-        follower.sheet.render(!event.skipRender)
-
+        await this.actor.addActorLink(follower, "follower", itemId, {skipReciprocal: true});
+        await follower.addActorLink(this.actor, "leader", followerTrait.id, {skipReciprocal: true});
+        follower.sheet.render(!event.skipRender);
         return follower;
     }
 
-
-
-
     _performItemAction(event) {
-        const target = $(event.currentTarget)
-        const value = event.currentTarget.value;
-        const context = target.data("context")
-
-        if (target.data("action") === "update-level-attribute") {
-
-            this.updateItemEffectAttribute(value, target.data("item"), parseInt(target.data("level")), target.data("attribute"), context);
+        const target = event.currentTarget;
+        const value = target.value;
+        const context = target.dataset.context;
+        if (target.dataset.action === "update-level-attribute") {
+            this.updateItemEffectAttribute(
+                value,
+                target.dataset.item,
+                parseInt(target.dataset.level),
+                target.dataset.attribute,
+                context
+            );
         }
     }
 
     updateItemEffectAttribute(value, itemId, level, attributeKey, context = undefined) {
-
         if (context === "health" && game.settings.get("swse", "enableNotificationsOnHealthChange")) {
-            let content = `${game.user.name} has changed level ${level} health to ${value}`
-
-            toChat(content, this.object)
+            toChat(`${game.user.name} has changed level ${level} health to ${value}`, this.actor);
         }
-
         const classObject = this.document.items.get(itemId);
         const levelEffect = classObject.level(level);
-        let change = levelEffect.changes.find(change => change.key === attributeKey)
-        let data = {};
-
-        data.changes = levelEffect.changes;
+        let change = levelEffect.changes.find(c => c.key === attributeKey);
+        const data = {changes: levelEffect.changes};
         if (!change) {
-            change = {key: attributeKey, mode: 2, value}
+            change = {key: attributeKey, mode: ACTIVE_EFFECT_MODES.ADD, value};
             data.changes.push(change);
         } else {
             change.value = value;
         }
         levelEffect.safeUpdate(data);
-        this._render()
+        this._render();
     }
 
     _onToChat(event) {
         event.preventDefault();
         event.stopPropagation();
-        const a = event.currentTarget;
-        const type = a.dataset.actionType;
-
+        const type = event.currentTarget.dataset.actionType;
         let content = "";
-        switch (type) {
-            case "defense":
-                let defense = this.actor.system.defense;
-                content += `<h3>Defenses</h3>`
-
-                for (let value of Object.values(defense)) {
-                    content += this.defenseToTableRow(value)
-                }
-
-                content += `<tr><th>Damage Threshold</th><td>${defense.damageThreshold.total}</td></tr>`
-                content += `<tr><th>Damage Reduction</th><td>${defense.damageReduction}</td></tr>`
-
-                let bonusString = ""
-                for (let bonus of defense.situationalBonuses) {
-                    bonusString += bonus;
-                }
-
-                content = `<table>${content}</table><ol>${bonusString}</ol>`
-
-                break;
+        if (type === "defense") {
+            const defense = this.actor.system.defense;
+            content += `<h3>Defenses</h3>`;
+            for (const value of Object.values(defense)) content += this.defenseToTableRow(value);
+            content += `<tr><th>Damage Threshold</th><td>${defense.damageThreshold.total}</td></tr>`;
+            content += `<tr><th>Damage Reduction</th><td>${defense.damageReduction}</td></tr>`;
+            const bonusString = defense.situationalBonuses?.join("") ?? "";
+            content = `<table>${content}</table><ol>${bonusString}</ol>`;
         }
-        return toChat(content, this.object);
+        return toChat(content, this.actor);
     }
 
-
     _onCreateNewItem(event) {
-        let itemType = $(event.currentTarget).data("action-type")
-
+        const itemType = event.currentTarget.dataset.actionType;
         this.actor.createEmbeddedDocuments('Item', [{
             name: `New ${itemType}`,
             type: itemType,
@@ -504,99 +498,75 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     _onQuickCreate(event) {
-        if (!(event.code === "Enter" || event.code === "NumpadEnter")) {
-            return;
-        }
+        if (!(event.code === "Enter" || event.code === "NumpadEnter")) return;
         event.stopPropagation();
-        let element = $(event.currentTarget);
-        let itemType = element.data("action-type");
-        const defaultDataByType = getDefaultDataByType(itemType);
-
+        const el = event.currentTarget;
+        const itemType = el.dataset.actionType;
+        const defaultData = getDefaultDataByType(itemType);
         this.actor.createEmbeddedDocuments('Item',
-            getCleanListFromCSV(element[0].value).map(name => {
-                return {
-                    name: name,
-                    type: itemType,
-                    data: defaultDataByType
-                }
-            }));
+            getCleanListFromCSV(el.value).map(name => ({name, type: itemType, data: defaultData})));
     }
 
     _onCredit(event) {
-        let type = $(event.currentTarget).data("action-type")
-
-        if ('add' === type || 'sub' === type) {
-            addSubCredits(type, this.actor);
-        } else if ('transfer' === type) {
-            transferCredits(this.actor);
-        }
+        const type = event.currentTarget.dataset.actionType;
+        if (type === 'add' || type === 'sub') addSubCredits(type, this.actor);
+        else if (type === 'transfer') transferCredits(this.actor);
     }
 
     async _onConditionChange(event) {
         event.stopPropagation();
-        this.object.condition = event.currentTarget.value;
-        //await this.object.setGroupedEffect('condition', event.currentTarget.value);
+        this.actor.condition = event.currentTarget.value;
     }
 
     async _onGravityChange(event) {
         event.stopPropagation();
-        this.object.gravity = event.currentTarget.value;
-        //await this.object.setGroupedEffect('gravity', event.currentTarget.value);
+        this.actor.gravity = event.currentTarget.value;
     }
 
     async _onShield(event) {
         event.stopPropagation();
-        const type = $(event.currentTarget).data("action-type");
+        const type = event.currentTarget.dataset.actionType;
         switch (type) {
-            case 'plus':
-                this.object.changeShields(5);
-                break;
-            case 'minus':
-                this.object.changeShields(-5);
-                break;
-            case 'toggle':
-                let ids = this.object.effects
-                    .filter(effect => effect.icon?.includes("/shield.svg")).map(effect => effect.id)
+            case 'plus':  this.actor.changeShields(5);  break;
+            case 'minus': this.actor.changeShields(-5); break;
+            case 'toggle': {
+                const ids = this.actor.effects
+                    .filter(e => e.img?.includes("/shield.svg")).map(e => e.id);
                 if (ids.length === 0) {
-                    let statusEffect = CONFIG.statusEffects.find(e => e.id === "shield")
-                    await this.object.activateStatusEffect(statusEffect);
+                    const statusEffect = CONFIG.statusEffects.find(e => e.id === "shield");
+                    await this.actor.activateStatusEffect(statusEffect);
                 } else {
-                    await this.object.deleteEmbeddedDocuments("ActiveEffect", ids);
+                    await this.actor.deleteEmbeddedDocuments("ActiveEffect", ids);
                 }
                 break;
+            }
         }
     }
 
     _onDuplicate(event) {
-        const li = $(event.currentTarget).parents(".item");
-        let itemToDuplicate = this.object.items.get(li.data("itemId"));
-
-        this._onDropItem(event, {item: itemToDuplicate, duplicate: true})
+        const li = event.currentTarget.closest(".item");
+        const itemToDuplicate = this.actor.items.get(li.dataset.itemId);
+        this._onDropItem(event, {item: itemToDuplicate, duplicate: true});
     }
 
-    /** @inheritdoc */
+    /** @override */
     _onDragStart(event) {
-        super._onDragStart(event);
-        let dragData = JSON.parse(event.dataTransfer.getData("text/plain") || "{}");
-
+        let dragData = {};
         const elem = event.currentTarget;
 
         dragData.variable = elem.dataset.variable;
         dragData.label = elem.dataset.label;
-        dragData.uuid = elem.dataset.uuid
-        if (elem.dataset.data) {
-            dragData.data = JSON.parse(elem.dataset.data)
+        dragData.uuid = elem.dataset.uuid;
+        if (elem.dataset.data) dragData.data = JSON.parse(elem.dataset.data);
+
+        if (elem.dataset.type && !dragData.type) dragData.type = elem.dataset.type;
+
+        if (elem.dataset.attackKey) {
+            dragData.attackKeys = [elem.dataset.attackKey];
+        } else if (elem.dataset.attackKeys) {
+            dragData.attackKeys = elem.dataset.attackKeys;
         }
 
-        if (elem.dataset.type && !dragData.type) {
-            dragData.type = elem.dataset.type
-        }
-
-        if(elem.dataset.attackKey){
-            dragData.attackKeys = [elem.dataset.attackKey]
-        } else if(elem.dataset.attackKeys){
-            dragData.attackKeys = elem.dataset.attackKeys
-        }
         dragData.img = elem.dataset.img;
         dragData.itemId = elem.dataset.itemId;
         dragData.providerId = elem.dataset.providerId;
@@ -607,18 +577,17 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
             dragData.sceneId = canvas.scene.id;
             dragData.tokenId = this.actor.token.id;
         }
-
-        if (dragData.attacks.length > 0) {
-            dragData.type = 'attack';
-        }
+        if (dragData.attacks.length > 0) dragData.type = 'attack';
 
         dragData.sourceContainer = getParentByHTMLClass(event, "item-container");
         dragData.draggableId = event.target.id;
 
-
         if (elem.dataset.effectId) {
-            dragData.effectId = elem.dataset.effectId
-            dragData.effectUuid = elem.dataset.uuid
+            dragData.effectId = elem.dataset.effectId;
+            dragData.effectUuid = elem.dataset.uuid;
+            // Foundry's ActiveEffect.fromDropData (used by the core drop handler) requires the
+            // standard `uuid` field — without it the drop throws "Either data or a UUID...".
+            dragData.uuid = elem.dataset.uuid;
             dragData.type = "ActiveEffect";
         }
 
@@ -632,7 +601,6 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
 
     _onDragEndMovable(ev) {
         ev.preventDefault();
-        // Get the id of the target and add the moved element to the target's DOM
         const data = JSON.parse(ev.dataTransfer.getData("text/plain"));
         if (ev.target.children.length === 0 && ev.target.classList.contains("container")) {
             ev.target.appendChild(document.getElementById(data.draggableId));
@@ -640,156 +608,119 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     async _selectAge(event, sheet) {
-        let options = this.buildAgeDialog(sheet);
-        await Dialog.prompt(options);
+        await foundry.applications.api.DialogV2.prompt(this.buildAgeDialog(sheet));
     }
 
     async recover(event, sheet) {
-        let actions = this.object.recoveryActions + 1;
-        if(actions === this.object.totalRecoveryActions){
+        let actions = this.actor.recoveryActions + 1;
+        if (actions === this.actor.totalRecoveryActions) {
             actions = 0;
-            await this.object.reduceCondition(-1)
+            await this.actor.reduceCondition(-1);
         }
-        const update= {};
-        update[`system.recoveryActions`] = actions;
-        this.object.safeUpdate(update)
+        this.actor.safeUpdate({"system.recoveryActions": actions});
     }
 
-
     async _selectGender(event, sheet) {
-        let options = this.buildGenderDialog(sheet);
-        await Dialog.prompt(options);
+        await foundry.applications.api.DialogV2.prompt(this.buildGenderDialog(sheet));
     }
 
     buildAgeDialog(sheet) {
-        let age = sheet.actor.system.details.age ? parseInt(sheet.actor.system.details.age) : 0;
-        let ageEffects = filterItemsByTypes(sheet.actor.items.values(), ["trait"])
+        const age = sheet.actor.system.details.age ? parseInt(sheet.actor.system.details.age) : 0;
+        const ageEffects = filterItemsByTypes(sheet.actor.items.values(), ["trait"])
             .map(trait => {
-                //let prereqs = trait.system.prerequisite.filter(prereq => );
-                let prereq = this._prerequisiteHasTypeInStructure(trait.system.prerequisite, 'AGE')
+                const prereq = this._prerequisiteHasTypeInStructure(trait.system.prerequisite, 'AGE');
                 if (prereq) {
                     return {
                         name: trait.name,
                         low: parseInt(prereq.low),
                         high: prereq.high ? parseInt(prereq.high) : -1,
                         text: prereq.text
-                    }
+                    };
                 }
                 return undefined;
-            }).filter(trait => !!trait)
-
-        ageEffects.sort(
-            (a, b) => a.low - b.low);
+            }).filter(Boolean);
+        ageEffects.sort((a, b) => a.low - b.low);
 
         let traits = '';
-        for (let effect of ageEffects) {
-            let current = age >= effect.low && (age <= effect.high || effect.high === -1) ? ' current' : '';
+        for (const effect of ageEffects) {
+            const current = age >= effect.low && (age <= effect.high || effect.high === -1) ? ' current' : '';
             traits += `<div class="flex-grow ageRange${current}" data-low="${effect.low}" data-high="${effect.high}">${effect.name}: ${effect.text}</div>`;
         }
-        if (traits === '') {
-            traits = `<div>This species has no traits related to age.</div>`;
-        }
-        let content = `<p>Enter your age. Adults have no modifiers:</p><input class="range" id="age" placeholder="Age" type="number" value="${age}"/><div>${traits}</div>`
+        if (!traits) traits = `<div>This species has no traits related to age.</div>`;
 
         return {
-            title: "Age Selection",
-            content: content,
-            callback: async (html) => {
-                let key = html.find("#age")[0].value;
-                sheet.object.setAge(key);
+            window: {title: "Age Selection"},
+            content: `<p>Enter your age. Adults have no modifiers:</p><input class="range" id="age" placeholder="Age" type="number" value="${age}"/><div>${traits}</div>`,
+            ok: {
+                callback: (event, button, dialog) => {
+                    sheet.actor.setAge(dialog.element.querySelector("#age").value);
+                }
             },
-            render: async (html) => {
-                let ageInput = html.find("#age");
-                this.moveAgeCursor(html);
-                ageInput.on("input", () => {
-                    this.moveAgeCursor(html);
-                })
+            render: (event, dialog) => {
+                this._moveAgeCursor(dialog.element);
+                dialog.element.querySelector("#age")?.addEventListener("input", () => this._moveAgeCursor(dialog.element));
             }
         };
     }
-
 
     buildGenderDialog(sheet) {
-        let sex = sheet.actor.system.details.sex ? sheet.actor.system.details.sex : "";
-        let gender = sheet.actor.system.details.gender ? sheet.actor.system.details.gender : "";
-        let searchString = "GENDER";
-        let genderEffects = filterItemsByTypes(sheet.actor.items.values(), ["trait"])
-            .filter(trait => this._prerequisiteHasTypeInStructure(trait.system.prerequisite, searchString)).map(trait => {
-                let prerequisite = this._prerequisiteHasTypeInStructure(trait.system.prerequisite, searchString)
-
-                return {
-                    gender: prerequisite.text,
-                    name: trait.data.finalName
-                }
-            })
-
-        genderEffects.sort(
-            (a, b) =>
-                a.gender <
-                b.gender ? 1 : -1);
+        const sex = sheet.actor.system.details.sex ?? "";
+        const gender = sheet.actor.system.details.gender ?? "";
+        const genderEffects = filterItemsByTypes(sheet.actor.items.values(), ["trait"])
+            .filter(trait => this._prerequisiteHasTypeInStructure(trait.system.prerequisite, 'GENDER'))
+            .map(trait => {
+                const prereq = this._prerequisiteHasTypeInStructure(trait.system.prerequisite, 'GENDER');
+                return {gender: prereq.text, name: trait.finalName};
+            });
+        genderEffects.sort((a, b) => a.gender < b.gender ? 1 : -1);
 
         let traits = '';
-        for (let effect of genderEffects) {
-            let current = gender.toLowerCase() === effect.gender ? ' current' : '';
-            traits += `<div class="flex-grow gender${current}" data-gender="${effect.gender}" >${effect.gender}: ${effect.name}</div>`;
+        for (const effect of genderEffects) {
+            const current = gender.toLowerCase() === effect.gender ? ' current' : '';
+            traits += `<div class="flex-grow gender${current}" data-gender="${effect.gender}">${effect.gender}: ${effect.name}</div>`;
         }
-        if (traits === '') {
-            traits = `<div>This species has no traits related to sex.</div>`;
-        }
-
-        let content = `<p>Enter your sex, some species have traits tied to sex.  Optionally, enter your gender. If included it will be displayed throughout your sheet instead of sex.</p>
-<input class="range" id="sex" type="text" placeholder="Sex" value="${sex}">
-<input class="range" id="gender" type="text" placeholder="Gender" value="${gender}">
-<div>${traits}</div>`
+        if (!traits) traits = `<div>This species has no traits related to sex.</div>`;
 
         return {
-            title: "Gender Selection",
-            content: content,
-            callback: async (html) => {
-                sheet.actor.setGender(html.find("#sex")[0].value, html.find("#gender")[0].value);
+            window: {title: "Gender Selection"},
+            content: `<p>Enter your sex. Optionally enter your gender to display it instead.</p>
+<input class="range" id="sex" type="text" placeholder="Sex" value="${sex}">
+<input class="range" id="gender" type="text" placeholder="Gender" value="${gender}">
+<div>${traits}</div>`,
+            ok: {
+                callback: (event, button, dialog) => {
+                    sheet.actor.setGender(
+                        dialog.element.querySelector("#sex").value,
+                        dialog.element.querySelector("#gender").value
+                    );
+                }
             },
-            render: async (html) => {
-                let genderInput = html.find("#sex");
-                this.moveGenderCursor(html);
-                genderInput.on("input", () => {
-                    this.moveGenderCursor(html);
-                })
+            render: (event, dialog) => {
+                this._moveGenderCursor(dialog.element);
+                dialog.element.querySelector("#sex")?.addEventListener("input", () => this._moveGenderCursor(dialog.element));
             }
         };
     }
 
-    moveAgeCursor(html) {
-        let age = parseInt(html.find("#age")[0].value);
-        let rangeDivs = html.find(".ageRange")
-        for (let div of rangeDivs) {
-            let low = parseInt($(div).data("low"));
-            let high = parseInt($(div).data("high"));
-
-            if (div.classList.contains("cursor")) {
-                div.classList.remove("cursor")
-            }
-            if (age >= low && (age <= high || high === -1)) {
-                div.classList.add("cursor")
-            }
-        }
+    _moveAgeCursor(html) {
+        const age = parseInt(html.querySelector("#age")?.value ?? 0);
+        html.querySelectorAll(".ageRange").forEach(div => {
+            const low = parseInt(div.dataset.low);
+            const high = parseInt(div.dataset.high);
+            div.classList.remove("cursor");
+            if (age >= low && (age <= high || high === -1)) div.classList.add("cursor");
+        });
     }
 
-    moveGenderCursor(html) {
-        let gender = html.find("#sex")[0].value;
-        let rangeDivs = html.find(".gender")
-        for (let div of rangeDivs) {
-            if (div.classList.contains("cursor")) {
-                div.classList.remove("cursor")
-            }
-            if (gender.toLowerCase() === $(div).data('gender').toLowerCase()) {
-                div.classList.add("cursor")
-            }
-        }
+    _moveGenderCursor(html) {
+        const gender = (html.querySelector("#sex")?.value ?? "").toLowerCase();
+        html.querySelectorAll(".gender").forEach(div => {
+            div.classList.remove("cursor");
+            if (gender === (div.dataset.gender ?? "").toLowerCase()) div.classList.add("cursor");
+        });
     }
 
     getPointBuyTotal() {
-        game.settings.get("swse", "homebrewAdjustPointBuy")
-
         if (this.actor.isDroid) {
             return game.settings.get("swse", "homebrewAdjustPointBuyDroid") ?? CONFIG.SWSE.Abilities.droidPointBuyTotal;
         }
@@ -797,194 +728,56 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     updateTotal(html) {
-        let values = this.getTotal(html);
-
-        html.find(".adjustable-total").each((i, item) => {
-            item.innerHTML = values.total
-        })
-        html.find(".attribute-total").each((i, item) => {
-            let att = item.dataset.attribute
-            item.innerHTML = parseInt(values[att]) + parseInt(item.dataset.bonus);
-        })
+        const values = this.getTotal(html);
+        html.querySelectorAll(".adjustable-total").forEach(item => (item.innerHTML = values.total));
+        html.querySelectorAll(".attribute-total").forEach(item => {
+            item.innerHTML = parseInt(values[item.dataset.attribute]) + parseInt(item.dataset.bonus);
+        });
     }
 
     getTotal(html) {
-        let abilityCost = CONFIG.SWSE.Abilities.abilityCost;
-        let response = {};
+        const abilityCost = CONFIG.SWSE.Abilities.abilityCost;
+        const response = {};
         let total = 0;
-        html.find(".adjustable-value").each((i, item) => {
+        html.querySelectorAll(".adjustable-value").forEach(item => {
             total += abilityCost[item.innerHTML];
-            response[item.dataset["label"]] = item.innerHTML;
-        })
+            response[item.dataset.label] = item.innerHTML;
+        });
         response.total = total;
         return response;
-    }
-
-//TODO WTF
-//     _updateObject(event, formData) {
-//         // Update from elements with 'data-name'
-//         {
-//             const elems = this.element.find("*[data-name]");
-//             let changedData = {};
-//             for (const el of elems) {
-//                 const name = el.dataset.name;
-//                 let value;
-//                 if (el.nodeName === "INPUT") {
-//                     switch (el.type) {
-//                         case "checkbox":
-//                             value = el.checked;
-//                             break;
-//                         default:
-//                             value = el.value;
-//                     }
-//                 } else if (el.nodeName === "SELECT") value = el.options[el.selectedIndex].value;
-//
-//                 if (el.dataset.dtype === "Number") value = Number(value);
-//                 else if (el.dataset.dtype === "Boolean") value = Boolean(value);
-//
-//                 if (foundry.utils.getProperty(this.actor, name) !== value) {
-//                     changedData[name] = value;
-//                 }
-//             }
-//
-//             for (let [k, v] of Object.entries(changedData)) {
-//                 formData[k] = v;
-//             }
-//         }
-//
-//         // Add pending updates
-//         for (let [k, v] of Object.entries(this._pendingUpdates)) {
-//             formData[k] = v;
-//         }
-//         this._pendingUpdates = {};
-//
-//         return super._updateObject(event, formData);
-//     }
-
-    _updateObject(event, formData){
-        return super._updateObject(event, formData);
-    }
-
-    async _onChangeInput(event) {
-        let element = $(event.currentTarget);
-        let action = element.data("action");
-        ///should we skip letting the sheet acknowledge the change?
-        if(["effect-control"].includes(action)){
-            return;
-        }
-
-        super._onChangeInput(event);
-    }
-
-    _adjustActorPropertyBySpan(event) {
-        event.preventDefault();
-        event.stopPropagation();
-        const el = event.currentTarget;
-
-        this._mouseWheelAdd(event.originalEvent, el);
-        const value = el.tagName.toUpperCase() === "INPUT" ? Number(el.value) : Number(el.innerText);
-
-        let name = el.getAttribute("name");
-        if (el.dataset.name) {
-            name = el.dataset.name;
-        }
-
-        if (name) {
-            let updateTarget = this.actor;
-            if (el.dataset.item) {
-                updateTarget = this.actor.items.get(el.dataset.item)
-            }
-            let data = {};
-            data[name] = value;
-            updateTarget.safeUpdate(data);
-        }
-
-        // Update on lose focus
-        if (event.originalEvent instanceof MouseEvent) {
-            if (!this._submitQueued) {
-                $(el).one("mouseleave", (event) => {
-                    this._onSubmit(event);
-                });
-            }
-        } else this._onSubmit(event);
-    }
-
-    _adjustItemAttributeBySpan(event) {
-        event.preventDefault();
-        event.stopPropagation();
-        const el = event.currentTarget;
-
-        this._mouseWheelAdd(event.originalEvent, el);
-        const value = el.tagName.toUpperCase() === "INPUT" ? Number(el.value) : Number(el.innerText);
-
-        // let name = el.getAttribute("name");
-        // if (el.dataset.name) {
-        //     name = el.dataset.name;
-        // }
-        let item = el.getAttribute("item");
-        if (el.dataset.item) {
-            item = el.dataset.item;
-        }
-        let itemAttribute = el.getAttribute("itemAttribute");
-        if (el.dataset.itemAttribute) {
-            itemAttribute = el.dataset.itemAttribute;
-        }
-
-        if (item) {
-            let updateTarget = this.actor.items.get(item);
-            updateTarget.setAttribute(itemAttribute, value);
-        }
-
-        // Update on lose focus
-        if (event.originalEvent instanceof MouseEvent) {
-            if (!this._submitQueued) {
-                $(el).one("mouseleave", (event) => {
-                    this._onSubmit(event);
-                });
-            }
-        } else this._onSubmit(event);
-    }
-
-    _mouseWheelAdd(event, el) {
-        const isInput = el.tagName.toUpperCase() === "INPUT";
-
-        if (event && event instanceof WheelEvent) {
-            const value = (isInput ? parseFloat(el.value) : parseFloat(el.innerText)) || 0;
-            if (Number.isNaN(value)) return;
-
-            const increase = -Math.sign(event.deltaY);
-            const amount = parseFloat(el.dataset.wheelStep) || 1;
-
-            if (isInput) {
-                el.value = value + amount * increase;
-            } else {
-                el.innerText = (value + amount * increase).toString();
-            }
-        }
     }
 
     async _onDropActor(event, data) {
         event.preventDefault();
         event.stopPropagation();
         if (!this.actor.isOwner) return false;
+        if (!vehicleActorTypes.includes(this.actor.type)) return;
 
-        if (!vehicleActorTypes.includes(this.actor.type)) {
+        // v14 ActorSheetV2._onDropDocument passes the resolved Actor document here; older/foreign
+        // drop payloads pass {uuid}. Both expose .uuid, so resolve defensively and fall back to the
+        // payload itself if it is already an Actor document.
+        const actor = (data?.uuid ? fromUuidSync(data.uuid) : null) ?? (data?.documentName === "Actor" ? data : null);
+        if (!actor) {
+            console.warn("SWSE | crew drop: could not resolve dropped actor", data);
             return;
         }
-        let actor = fromUuidSync(data.uuid);
         if (!characterActorTypes.includes(actor.type)) {
-            return;
-        }
-        let targetItemContainer = getParentByHTMLClass(event, "vehicle-station");
-
-        if (targetItemContainer === null) {
+            ui.notifications.warn(`Only characters or NPCs can crew a vehicle (got "${actor.type}").`);
             return;
         }
 
-        const position = $(targetItemContainer).data('position');
-        const slot = $(targetItemContainer).data('slot');
+        const targetItemContainer = getParentByHTMLClass(event, "vehicle-station");
+        if (!targetItemContainer) {
+            ui.notifications.warn(`Drop the character directly onto a crew station (e.g. the Pilot slot).`);
+            return;
+        }
+
+        const position = targetItemContainer.dataset.position;
+        // dataset values are strings ("0"); crew-slot matching uses strict === against a numeric
+        // slot index, so coerce here or the assigned crew never matches its station and renders empty.
+        const slot = toNumber(targetItemContainer.dataset.slot);
         if (!position) {
-            console.error("no position associated with the activated crew slot")
+            console.error("no position associated with the activated crew slot");
             return;
         }
 
@@ -995,66 +788,86 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
             }
         }
 
-        //if (!this.object.crewMembers.find(crewMember => crewMember.position === postion && crewMember.slot === slot)) {
-        //await this.removeCrewFromPositions(actor, actor.id, crewPositions);
-        //await this.object.removeActorLink(actor)
-        await this.object.addActorLink(actor, position, slot);
-        //}
+        await this.actor.addActorLink(actor, position, slot);
+    }
+
+    /**
+     * @override
+     * Core ActorSheetV2._onDrop only resolves and dispatches *document* drops, discarding SWSE's
+     * custom drag payload (actorId/itemId/sourceContainer/modId) that powers moving an already-owned
+     * item between equip containers (equip / unequip / install). Handle that in-sheet move here from
+     * the raw payload; defer every external drop (new items/actors from compendium or sidebar, vehicle
+     * crew) to core, which resolves the document and calls _onDropItem/_onDropActor as before.
+     */
+    async _onDrop(event) {
+        const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+        if (!data || !this.actor.isOwner) return super._onDrop(event);
+
+        // 1) Mod/upgrade dropped onto an item row that accepts modifications (e.g. armor upgrade onto
+        //    armor). handleDroppedItem resolves the dropped item, verifies it's a mod, and attaches it;
+        //    it returns {success:false} for non-mods so we fall through to the equip-move handling.
+        const templateHost = getParentByHTMLClass(event, "acceptsTemplates");
+        if (templateHost) {
+            const target = this.actor.items.get(templateHost.dataset.itemId);
+            // Not silent: a mod whose prerequisites fail should explain why rather than vanish. (Non-mods
+            // return {success:false} before any dialog, so this won't pop spurious dialogs on equip moves.)
+            const response = await target?.handleDroppedItem(data, {silent: false});
+            if (response?.success) return true;
+        }
+
+        // 2) Moving an already-owned item between equip containers (equip / unequip / install).
+        if (data.modId || (data.actorId === this.actor.id && data.itemId)) {
+            await this.moveExistingItemWithinActor(data, event);
+            return true;
+        }
+
+        // 3) External drops (new items/actors from compendium or sidebar, vehicle crew) → core.
+        return super._onDrop(event);
     }
 
     async _onDropItem(ev, data) {
         if (ev) ev.preventDefault();
         if (!this.actor.isOwner) return false;
 
-        if(ev){
-            //first check if the item being dropped is dropped on an item on the list.
-            const itemOnSheet = getParentByHTMLClass(ev, "acceptsTemplates")
-            if(itemOnSheet){
-                const item = this.object.items.get(itemOnSheet.dataset.itemId);
+        if (ev) {
+            const itemOnSheet = getParentByHTMLClass(ev, "acceptsTemplates");
+            if (itemOnSheet) {
+                const item = this.actor.items.get(itemOnSheet.dataset.itemId);
                 const response = await item.handleDroppedItem(data, {silent: true});
-                if(response.success){
-                    return true; //make this return the modified items
-                }
+                if (response.success) return true;
             }
         }
 
-
-
-        //the dropped item has an owner
         if (data.actorId) {
             if (data.actorId === this.actor.id) {
                 await this.moveExistingItemWithinActor(data, ev);
-                return true; //make this return the modified items
+                return true;
             } else {
-                //TODO implement logic for dragging to another character sheet
-                let sourceActor = game.actors.find(actor => actor.id === data.actorId);
+                const sourceActor = game.actors.find(a => a.id === data.actorId);
                 const itemId = data.itemId;
-                data = sourceActor.items.contents.find(i => i.id === itemId)
-
-                await sourceActor.removeItem(itemId)
+                data = sourceActor.items.contents.find(i => i.id === itemId);
+                await sourceActor.removeItem(itemId);
             }
         }
 
-        if(data.modifier){
-            let toks = data.modifier.split(":");
+        if (data.modifier) {
+            const toks = data.modifier.split(":");
             data[toks[0]] = toks[1];
         }
 
-        return await this.object.addItems({
-            newFromCompendium: true,
-            answers: data.answers,
-            items: [data], returnAdded: true
+        return await this.actor.addItems({
+            newFromCompendium: true, answers: data.answers, items: [data], returnAdded: true
         });
     }
 
     async _onDropActiveEffect(event, data) {
-        let targetEffect = getParentByHTMLClass(event, "effect")
+        const targetEffect = getParentByHTMLClass(event, "effect");
         if (targetEffect) {
             let droppedItem;
             try {
                 droppedItem = JSON.parse(event.dataTransfer.getData("text/plain"));
             } catch (err) {
-                console.error(`Parsing error: ${event.dataTransfer.getData("text/plain")}`)
+                console.error(`Parsing error: ${event.dataTransfer.getData("text/plain")}`);
                 return false;
             }
             droppedItem.targetEffectUuid = targetEffect.dataset.uuid;
@@ -1064,7 +877,6 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
             }
         }
 
-
         const effect = await ActiveEffect.implementation.fromDropData(data);
         if (!this.actor.isOwner || !effect) return false;
         if (this.actor.uuid === effect.parent?.uuid) return false;
@@ -1072,162 +884,122 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     _onAddGMBonus(event) {
-        this.object.addItems({items: [{name: "GM Bonus", type: "trait"}]})
+        this.actor.addItems({items: [{name: "GM Bonus", type: "trait"}]});
     }
 
     _onAddLevelUpBonus(event) {
-        if (this.object.isHeroic) {
-            this.object.addItems({items: [{name: "Heroic Ability Score Level Bonus", type: "trait"}]})
-        } else {
-            this.object.addItems({items: [{name: "Nonheroic Ability Score Level Bonus", type: "trait"}]})
-        }
+        const name = this.actor.isHeroic
+            ? "Heroic Ability Score Level Bonus"
+            : "Nonheroic Ability Score Level Bonus";
+        this.actor.addItems({items: [{name, type: "trait"}]});
     }
 
     async moveExistingItemWithinActor(data, ev) {
         if (data.modId) {
-            let movedItem = this.actor.items.get(data.modId);
-            let parentItem = this.actor.items.get(data.itemId);
+            const movedItem = this.actor.items.get(data.modId);
+            const parentItem = this.actor.items.get(data.itemId);
             await parentItem.revokeOwnership(movedItem);
         } else {
-            //equip/unequip workflow
-            let targetItemContainer = getParentByHTMLClass(ev, "item-container");
+            const targetItemContainer = getParentByHTMLClass(ev, "item-container");
+            if (!targetItemContainer) return;
 
-            if (targetItemContainer == null) {
-                return;
-            }
-            const containerId = $(targetItemContainer).data("containerId");
-            let itemId = data.itemId;
-            let item = this.object.items.get(itemId);
+            const containerId = targetItemContainer.dataset.containerId;
+            const itemId = data.itemId;
+            const item = this.actor.items.get(itemId);
 
-            //This type does not allow weapon systems
-            let equipTypes = ["equipped", "installed"];
-            let weaponSystemOnlyTypes = ["pilotInstalled"];
-            let gunnerPositions = this.actor.gunnerPositions || [];
-            weaponSystemOnlyTypes.push(...gunnerPositions.filter(e => !!e.id).map(e => e.id).filter(unique));
-
-            let unequipTypes = ["unequipped", "uninstalled"];
-
+            const equipTypes = ["equipped", "installed"];
+            const weaponSystemOnlyTypes = ["pilotInstalled"];
+            const gunnerPositions = this.actor.gunnerPositions || [];
+            weaponSystemOnlyTypes.push(
+                ...gunnerPositions.filter(e => !!e.id).map(e => e.id).filter(unique));
+            const unequipTypes = ["unequipped", "uninstalled"];
 
             if (unequipTypes.includes(containerId)) {
-                await this.object.unequipItem(itemId, ev);
+                await this.actor.unequipItem(itemId, ev);
             } else if (containerId === "new-gunner") {
-                if (item.system.subtype.toLowerCase() !== "weapon systems") {
+                if (item.system.subtype?.toLowerCase() !== "weapon systems") {
                     this.onlyAllowsWeaponsDialog();
                     return;
                 }
-                //let types = this.object.system.equippedIds.filter(e => e.type.startsWith("gunnerInstalled")).map(e => e.type === "gunnerInstalled" ? 0 : parseInt(e.type.replace("gunnerInstalled", ""))).filter(unique);
-                let types = this.object.getEquipTypes().filter(e => !!e);
+                const types = this.actor.getEquipTypes().filter(e => !!e);
                 let equipType;
                 for (let i = 0; i <= types.length; i++) {
                     equipType = `gunnerInstalled${i}`;
-                    if (!types.includes(equipType)) {
-                        break;
-                    }
+                    if (!types.includes(equipType)) break;
                 }
-                await this.object.equipItem(itemId, equipType, {event: ev, offerOverride: true});
-
+                await this.actor.equipItem(itemId, equipType, {event: ev, offerOverride: true});
             } else if (equipTypes.includes(containerId)) {
-                if (item.system.subtype.toLowerCase() === "weapon systems") {
+                if (item.system.subtype?.toLowerCase() === "weapon systems") {
                     this.onlyAllowsWeaponsDialog(false);
                 } else {
-                    await this.object.equipItem(itemId, containerId, {event: ev});
+                    await this.actor.equipItem(itemId, containerId, {event: ev});
                 }
             } else if (weaponSystemOnlyTypes.includes(containerId)) {
-                if (item.system.subtype.toLowerCase() === "weapon systems") {
-                    await this.object.equipItem(itemId, containerId, {event: ev, offerOverride: true});
+                if (item.system.subtype?.toLowerCase() === "weapon systems") {
+                    await this.actor.equipItem(itemId, containerId, {event: ev, offerOverride: true});
                 } else {
                     this.onlyAllowsWeaponsDialog();
                 }
             } else {
-                //ui.notifications.
-                console.warn(`${containerId} is an unknown equip type`)
+                console.warn(`${containerId} is an unknown equip type`);
             }
         }
     }
 
-
     /* -------------------------------------------- */
 
-    /**
-     * Handle creating a new Owned Item for the actor using initial data defined in the HTML dataset
-     * @param {Event} event   The originating click event
-     * @private
-     */
     _onItemCreate(event) {
         event.preventDefault();
         event.stopPropagation();
-
         const header = event.currentTarget;
-        // Get the type of item to create.
         const type = header.dataset.type;
-        // Grab any data associated with this control.
         const data = foundry.utils.duplicate(header.dataset);
-        // Initialize a default name.
-        const name = `New ${type.capitalize()}`;
-        // Prepare the item object.
-        const itemData = {
-            name: name,
-            type: type,
-            system: data
-        };
-        // Remove the type from the dataset since it's in the itemData.type prop.
-        delete itemData.data["type"];
-
-        // Finally, create the item!
+        const itemData = {name: `New ${type.capitalize()}`, type, system: data};
+        delete itemData.data?.type;
         return this.actor.createEmbeddedDocuments('Item', [itemData]);
     }
 
-    /**
-     * Handle clickable rolls.
-     * @param {Event} event   The originating click event
-     * @private
-     */
     async _onRoll(event) {
         event.preventDefault();
         event.stopPropagation();
         const element = event.currentTarget;
-
         const dataset = element.dataset;
-        dataset.type;  //lets you know if it's a roll for a thing
-        const item = dataset.item || dataset.itemId; //lets you know if there's an item aassociated with the roll.
+        const item = dataset.item || dataset.itemId;
         const level = dataset.level;
-        const context = dataset.context
+        const context = dataset.context;
         const changeKey = dataset.itemAttribute;
         const name = dataset.name;
-        const variable = dataset.key || dataset.variable
+        const variable = dataset.key || dataset.variable;
         const rawFormula = getRollFromDataSet.call(this, dataset);
 
         if (!rawFormula) return;
-        let label = getLabelFromDataSet.call(this, dataset);
-        let notes = getNotesFromDataSet.call(this, dataset);
+        const label = getLabelFromDataSet.call(this, dataset);
+        const notes = getNotesFromDataSet.call(this, dataset);
+        const flavor = label ? `${this.actor.name} rolls for ${label}!` : '';
 
-        let flavor = label ? `${this.object.name} rolls for ${label}!` : '';
+        const exceptionalSkills = getInheritableAttribute(
+            {entity: this.actor, attributeKey: "exceptionalSkill", reduce: "VALUES_TO_LOWERCASE"});
+        const exceptionalSkill = exceptionalSkills.includes(label);
 
-        let exceptionalSkills = getInheritableAttribute({entity: this.object, attributeKey: "exceptionalSkill", reduce:"VALUES_TO_LOWERCASE"})
-
-        const exceptionalSkill = exceptionalSkills.includes(label)
-
-        for (let formula of rawFormula.split(",")) {
-
+        for (const formula of rawFormula.split(",")) {
             if (!!variable && variable.startsWith('@initiative') && game.combat) {
-                await this.object.rollInitiative({
-                    createCombatants: false,
-                    rerollInitiative: true
-                    //,initiativeOptions: {formula: formula}
-                })
-
+                await this.actor.rollInitiative({createCombatants: false, rerollInitiative: true});
                 return;
             }
 
-            let roll = new Roll(formula, this.actor.system);
+            // Skip incomplete formulas (e.g. "1d20 + " when a value is blank) rather than throwing.
+            if (!formula?.trim() || !Roll.validate(formula)) continue;
+
+            const roll = new Roll(formula, this.actor.system);
             await roll.roll();
-            if(exceptionalSkill){
+
+            if (exceptionalSkill) {
                 for (const die of roll.dice) {
-                    if(die.faces === 20 && die.total > 1 && die.total < 8){
-                        const difference = 8 - die.total
-                        roll._total = roll._total + difference;
-                        die.results = [{result:8, active: true}]
-                        notes.push("Exceptional Skill")
+                    if (die.faces === 20 && die.total > 1 && die.total < 8) {
+                        const diff = 8 - die.total;
+                        roll._total = roll._total + diff;
+                        die.results = [{result: 8, active: true}];
+                        notes.push("Exceptional Skill");
                     }
                 }
             }
@@ -1236,88 +1008,73 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
                 if (item && level) {
                     this.updateItemEffectAttribute(roll.total, item, parseInt(level), changeKey, context);
                 } else if (item) {
-                    let updateTarget = this.actor.items.get(item);
-                    updateTarget.setAttribute(changeKey, roll.total);
+                    this.actor.items.get(item).setAttribute(changeKey, roll.total);
                 }
             } else if (name) {
-                let updateCandidate = this.actor;
-                if (item) {
-                    updateCandidate = this.actor.items.get(item);
-                }
-
-                const newVar = {};
-                newVar[name] = roll.total;
-                updateCandidate.safeUpdate(newVar);
+                const updateCandidate = item ? this.actor.items.get(item) : this.actor;
+                updateCandidate.safeUpdate({[name]: roll.total});
             } else {
-                const context = {rollResult: roll};
                 let itemFlavor = "";
                 if (item) {
-                    let activeItem = this.actor.items.get(item);
-                    if(activeItem) {
-                        itemFlavor = activeItem.getRollFlavor(roll.total);
-                    }
+                    itemFlavor = this.actor.items.get(item)?.getRollFlavor(roll.total) ?? "";
                 }
-
-                let content = buildRollContent(formula, roll, notes, itemFlavor);
-                await toChat(content, this.object, flavor, context);
+                const content = buildRollContent(formula, roll, notes, itemFlavor);
+                await toChat(content, this.actor, flavor, {rollResult: roll});
             }
         }
+    }
+
+    /** Spend a Force Point: roll the Force die to chat, then decrement the pool by one. */
+    async _onSpendForcePoint(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const quantity = this.actor.forcePoints?.quantity ?? 0;
+        if (quantity <= 0) {
+            ui.notifications.warn(`${this.actor.name} has no Force Points remaining to spend.`);
+            return;
+        }
+        // Roll first (reuses _onRoll's formula + chat logic via the element's dataset); the Force
+        // die formula is level-based and independent of the remaining quantity. Then spend one.
+        await this._onRoll(event);
+        await this.actor.safeUpdate({"system.forcePoints": quantity - 1});
     }
 
     async _onCrewControl(event) {
         event.preventDefault();
         event.stopPropagation();
         const a = event.currentTarget;
-
-        // Delete race
         if (a.classList.contains("crew-remove")) {
-            const uuid = $(a).data("uuid");
-            let actor = fromUuidSync(uuid);
-            await this.object.removeActorLink(actor);
+            const actor = fromUuidSync(a.dataset.uuid);
+            await this.actor.removeActorLink(actor);
         }
     }
 
     _onOpenCompendium(event) {
         event.preventDefault();
         event.stopPropagation();
-        const a = event.currentTarget;
-        const target = a.dataset.actionTarget;
-        let newVar = game.packs.filter(pack => pack.collection.startsWith(target))[0];
-        //console.log(newVar)
-        newVar.render(true);
+        const target = event.currentTarget.dataset.actionTarget;
+        game.packs.filter(p => p.collection.startsWith(target))[0]?.render(true);
     }
 
-    /**
-     * Handle deleting an existing Owned Item for the Actor
-     * @param {Event} event   The originating click event
-     * @private
-     */
     async _onItemDelete(event) {
         event.preventDefault();
         event.stopPropagation();
         const button = event.currentTarget;
         if (button.disabled) return;
 
-        let itemId = event.currentTarget.dataset.itemId
-        if (!itemId) {
-            const li = event.currentTarget.closest(".item");
-            itemId = li.dataset.itemId;
-        }
-        let itemToDelete = this.actor.items.get(itemId);
+        let itemId = button.dataset.itemId;
+        if (!itemId) itemId = button.closest(".item")?.dataset.itemId;
+        const itemToDelete = this.actor.items.get(itemId);
+
         if (game.keyboard.downKeys.has("Shift")) {
-            await this.object.removeItem(itemId);
+            await this.actor.removeItem(itemId);
         } else {
             button.disabled = true;
-
-            let title = `Are you sure you want to delete ${itemToDelete.finalName}`;
-            await Dialog.confirm({
-                title: title,
-                content: title,
-                yes: async () => {
-                    await this.object.removeItem(itemId);
-                    button.disabled = false
-                },
-                no: () => (button.disabled = false),
+            const title = `Are you sure you want to delete ${itemToDelete.finalName}`;
+            await foundry.applications.api.DialogV2.confirm({
+                window: {title}, content: title,
+                yes: {callback: async () => { await this.actor.removeItem(itemId); button.disabled = false; }},
+                no: {callback: () => (button.disabled = false)},
             });
         }
     }
@@ -1328,456 +1085,358 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
         const button = event.currentTarget;
         if (button.disabled) return;
 
-        const li = $(button).closest(".item");
+        const itemId = button.closest(".item")?.dataset.itemId;
+        const itemToDelete = this.actor.items.get(itemId);
 
-        let itemId = li.data("itemId");
-        let itemToDelete = this.actor.items.get(itemId);
         if (game.keyboard.downKeys.has("Shift") || game.keyboard.downKeys.has("ShiftLeft")) {
-            await this.object.removeClassLevel(itemId);
+            await this.actor.removeClassLevel(itemId);
         } else {
             button.disabled = true;
-
-            let title = `Are you sure you want to delete ${itemToDelete.finalName}`;
-            await Dialog.confirm({
-                title: title,
-                content: title,
-                yes: async () => {
-                    await this.object.removeClassLevel(itemId);
-                    button.disabled = false
-                },
-                no: () => (button.disabled = false),
+            const title = `Are you sure you want to delete ${itemToDelete.finalName}`;
+            await foundry.applications.api.DialogV2.confirm({
+                window: {title}, content: title,
+                yes: {callback: async () => { await this.actor.removeClassLevel(itemId); button.disabled = false; }},
+                no: {callback: () => (button.disabled = false)},
             });
         }
     }
 
-    /**
-     * Handle editing an existing Owned Item for the Actor
-     * @param {Event} event   The originating click event
-     * @private
-     */
     _onItemEdit(event) {
         event.preventDefault();
         event.stopPropagation();
-        let itemId = event.currentTarget.dataset.itemId
-        if (!itemId) {
-            const li = event.currentTarget.closest(".item");
-            itemId = li.dataset.itemId;
-        }
-        const item = this.actor.items.get(itemId);
-        item.sheet.render(true);
+        let itemId = event.currentTarget.dataset.itemId;
+        if (!itemId) itemId = event.currentTarget.closest(".item")?.dataset.itemId;
+        this.actor.items.get(itemId).sheet.render(true);
     }
 
     _onDecreaseItemQuantity(event) {
         event.preventDefault();
         event.stopPropagation();
-        let itemId = event.currentTarget.dataset.itemId
-        if (!itemId) {
-            const li = event.currentTarget.closest(".item");
-            itemId = li.dataset.itemId;
-        }
-        const item = this.actor.items.get(itemId);
-        item.decreaseQuantity();
+        let itemId = event.currentTarget.dataset.itemId;
+        if (!itemId) itemId = event.currentTarget.closest(".item")?.dataset.itemId;
+        this.actor.items.get(itemId).decreaseQuantity();
     }
 
     _onIncreaseItemQuantity(event) {
         event.preventDefault();
         event.stopPropagation();
-        let itemId = event.currentTarget.dataset.itemId
-        if (!itemId) {
-            const li = event.currentTarget.closest(".item");
-            itemId = li.dataset.itemId;
-        }
-        const item = this.actor.items.get(itemId);
-        item.increaseQuantity();
+        let itemId = event.currentTarget.dataset.itemId;
+        if (!itemId) itemId = event.currentTarget.closest(".item")?.dataset.itemId;
+        this.actor.items.get(itemId).increaseQuantity();
     }
 
     _onToggleUse(event) {
         event.preventDefault();
         event.stopPropagation();
-        let toggle = event.currentTarget.checked
-        let key = event.currentTarget.dataset.name
         const li = event.currentTarget.closest(".item");
-        const item = this.actor.items.get(li.dataset.itemId);
-        item.toggleUse(key, toggle)
+        this.actor.items.get(li.dataset.itemId).toggleUse(
+            event.currentTarget.dataset.name, event.currentTarget.checked);
     }
 
     _onToggleSecondWind(event) {
         event.preventDefault();
         event.stopPropagation();
-        let toggle = event.currentTarget.checked
-        let key = event.currentTarget.dataset.name
-        let data = {};
-        data[key] = toggle
-        this.actor.safeUpdate(data)
-        //const li = event.currentTarget.closest(".item");
-        // const item = this.actor.items.get(li.dataset.itemId);
-        // item.toggleUse(key, toggle)
+        const data = {};
+        data[event.currentTarget.dataset.name] = event.currentTarget.checked;
+        this.actor.safeUpdate(data);
     }
 
-    /**
-     *
-     * @param event
-     * @param sheet {SWSEActorSheet}
-     * @param scores
-     * @param canReRoll
-     * @returns {Promise<void>}
-     * @private
-     */
+    /* -------------------------------------------- */
+    /*  Ability Score Dialogs                        */
+    /* -------------------------------------------- */
+
     async _selectAttributeScores(event, sheet, scores, canReRoll) {
         if (Object.keys(scores).length === 0) {
-            let existingValues = sheet.actor.getAttributeBases();
-
+            const existing = sheet.actor.getAttributeBases();
             scores = {str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8};
-            for (let val of Object.keys(existingValues)) {
-                scores[val] = existingValues[val];
-            }
+            for (const val of Object.keys(existing)) scores[val] = existing[val];
         }
 
-        let data = {
-            canReRoll,
-            abilities: CONFIG.SWSE.Abilities.droidSkip,
-            isDroid: sheet.actor.isDroid,
-            scores,
-            formula: CONFIG.SWSE.Abilities.defaultAbilityRoll
-        };
-        const template = `systems/swse/templates/dialog/roll-and-standard-array.hbs`;
+        const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/swse/templates/dialog/roll-and-standard-array.hbs",
+            {canReRoll, abilities: CONFIG.SWSE.Abilities.droidSkip, isDroid: sheet.actor.isDroid,
+             scores, formula: CONFIG.SWSE.Abilities.defaultAbilityRoll});
 
-        let content = await renderTemplate(template, data);
-
-        let response = await Dialog.confirm({
-            title: "Assign Ability Scores",
-            content: content,
-            yes: async (html) => {
-                let response = {str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8};
-                html.find(".container").each((i, item) => {
-                    let ability = $(item).data("ability");
-                    let value = 8;
-                    if (item.innerText) {
-                        value = parseInt(item.innerText);
-                    }
-                    if (ability) {
-                        response[ability] = value;
-                    }
-                })
-                return response;
+        const response = await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Assign Ability Scores"}, content,
+            yes: {
+                callback: (event, button, dialog) => {
+                    const resp = {str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8};
+                    dialog.element.querySelectorAll(".container").forEach(item => {
+                        const ability = item.dataset.ability;
+                        if (ability) resp[ability] = item.innerText ? parseInt(item.innerText) : 8;
+                    });
+                    return resp;
+                }
             },
-            no: async () => {
-
-            },
-            render: (html) => {
-                html.find(".movable").each((i, item) => {
+            render: (event, dialog) => {
+                const html = dialog.element;
+                html.querySelectorAll(".movable").forEach(item => {
                     item.setAttribute("draggable", true);
-                    item.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
+                    item.addEventListener("dragstart", ev => this._onDragStart(ev), false);
                 });
-
-                html.find(".container").each((i, item) => {
-                    item.addEventListener("drop", (ev) => this._onDragEndMovable(ev), false);
-                });
+                html.querySelectorAll(".container").forEach(item =>
+                    item.addEventListener("drop", ev => this._onDragEndMovable(ev), false));
 
                 if (canReRoll) {
-                    html.find("#reRoll").each((i, button) => {
-                        button.addEventListener("click", () => {
-                            let rollFormula = CONFIG.SWSE.Abilities.defaultAbilityRoll;
-                            html.find(".movable").each(async (i, item) => {
-                                let roll = await new Roll(rollFormula).roll();
-                                let title = "";
-                                for (let term of roll.terms) {
-                                    for (let result of term.results) {
-                                        if (title !== "") {
-                                            title += ", "
-                                        }
-                                        if (result.discarded) {
-                                            title += `(Ignored: ${result.result})`
-                                        } else {
-                                            title += result.result
-                                        }
-
-                                    }
+                    html.querySelector("#reRoll")?.addEventListener("click", () => {
+                        const rollFormula = CONFIG.SWSE.Abilities.defaultAbilityRoll;
+                        html.querySelectorAll(".movable").forEach(async item => {
+                            const roll = await new Roll(rollFormula).roll();
+                            const parts = [];
+                            for (const term of roll.terms) {
+                                for (const result of term.results ?? []) {
+                                    parts.push(result.discarded ? `(Ignored: ${result.result})` : `${result.result}`);
                                 }
-                                item.title = title;
-                                item.innerHTML = roll.total;
-                            });
-                        })
-                    })
+                            }
+                            item.title = parts.join(", ");
+                            item.innerHTML = roll.total;
+                        });
+                    });
                 }
             }
         });
-        if (response) {
-            sheet.object.setAttributes(response);
-        }
+        if (response) sheet.actor.setAttributes(response);
     }
 
-    /**
-     *
-     * @param event
-     * @param sheet {SWSEActorSheet}
-     * @returns {Promise<void>}
-     * @private
-     */
     async _selectAttributesManually(event, sheet) {
-        let existingValues = sheet.actor.attributes;
-        let combined = {};
-        for (let val of Object.keys(existingValues)) {
-            combined[val] = {val: existingValues[val].base, skip: existingValues[val].skip};
+        const existing = sheet.actor.attributes;
+        const combined = {};
+        for (const val of Object.keys(existing)) {
+            combined[val] = {val: existing[val].base, skip: existing[val].skip};
         }
 
-        let data = {
-            availablePoints: sheet.getPointBuyTotal(),
-            abilityCost: CONFIG.SWSE.Abilities.abilityCost,
-            abilities: combined,
-            isDroid: sheet.actor.isDroid
-        };
-        const template = `systems/swse/templates/dialog/manual-attributes.hbs`;
+        const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/swse/templates/dialog/manual-attributes.hbs",
+            {availablePoints: sheet.getPointBuyTotal(), abilityCost: CONFIG.SWSE.Abilities.abilityCost,
+             abilities: combined, isDroid: sheet.actor.isDroid});
 
-        let content = await renderTemplate(template, data);
-
-        let response = await Dialog.confirm({
-            title: "Assign Ability Score Points",
-            content: content,
-            yes: async (html) => {
-                let response = {};
-                html.find(".adjustable-value").each((i, item) => {
-                    response[$(item).data("label")] = item.value;
-                })
-                return response;
+        const response = await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Assign Ability Score Points"}, content,
+            yes: {
+                callback: (event, button, dialog) => {
+                    const resp = {};
+                    dialog.element.querySelectorAll(".adjustable-value").forEach(item => {
+                        resp[item.dataset.label] = item.value;
+                    });
+                    return resp;
+                }
             }
         });
-        if (response) {
-            sheet.actor.setAttributes(response);
-        }
-
+        if (response) sheet.actor.setAttributes(response);
     }
 
-    /**
-     *
-     * @param event
-     * @param sheet {SWSEActorSheet}
-     * @returns {Promise<void>}
-     * @private
-     */
     async _selectAttributeLevelBonuses(event, sheet) {
-        let level = $(event.currentTarget).data("level");
-        let bonus = sheet.object.getAttributeLevelBonus(level);
-
-        let combined = {};
-        for (let val of Object.keys(CONFIG.SWSE.Abilities.droidSkip)) {
+        const level = event.currentTarget.dataset.level;
+        const bonus = sheet.actor.getAttributeLevelBonus(level);
+        const combined = {};
+        for (const val of Object.keys(CONFIG.SWSE.Abilities.droidSkip)) {
             combined[val] = {val: bonus[val], skip: CONFIG.SWSE.Abilities.droidSkip[val]};
         }
 
         let availableBonuses = [false];
-        if (this.actor.isHeroic) {
-            availableBonuses = [false, false];
-        }
+        if (this.actor.isHeroic) availableBonuses = [false, false];
         for (let i = 0; i < availableBonuses.length - Object.values(bonus).filter(b => b === 1).length; i++) {
             availableBonuses[i] = true;
         }
 
-        let data = {
-            abilityCost: CONFIG.SWSE.Abilities.abilityCost,
-            abilities: combined,
-            isDroid: sheet.actor.isDroid,
-            availableBonuses
-        };
-        const template = `systems/swse/templates/dialog/level-attribute-bonus.hbs`;
+        const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/swse/templates/dialog/level-attribute-bonus.hbs",
+            {abilityCost: CONFIG.SWSE.Abilities.abilityCost, abilities: combined,
+             isDroid: sheet.actor.isDroid, availableBonuses});
 
-        let content = await renderTemplate(template, data);
-
-        let response = await Dialog.confirm({
-            title: "Assign Ability Score Points",
-            content: content,
-            yes: async (html) => {
-                let response = {};
-                html.find(".container").each((i, item) => {
-                    let ability = $(item).data("ability");
-                    let value = null;
-                    if (item.innerText) {
-                        value = parseInt(item.innerText);
-                    }
-                    if (ability) {
-                        response[ability] = value;
-                    }
-                })
-                return response;
+        const response = await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Assign Ability Score Points"}, content,
+            yes: {
+                callback: (event, button, dialog) => {
+                    const resp = {};
+                    dialog.element.querySelectorAll(".container").forEach(item => {
+                        const ability = item.dataset.ability;
+                        if (ability) resp[ability] = item.innerText ? parseInt(item.innerText) : null;
+                    });
+                    return resp;
+                }
             },
-            render: (html) => {
-                html.find(".movable").each((i, item) => {
+            render: (event, dialog) => {
+                const html = dialog.element;
+                html.querySelectorAll(".movable").forEach(item => {
                     item.setAttribute("draggable", true);
-                    item.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
+                    item.addEventListener("dragstart", ev => this._onDragStart(ev), false);
                 });
-
-                html.find(".container").each((i, item) => {
-                    item.addEventListener("drop", (ev) => this._onDragEndMovable(ev), false);
-                });
+                html.querySelectorAll(".container").forEach(item =>
+                    item.addEventListener("drop", ev => this._onDragEndMovable(ev), false));
             }
         });
-        if (response) {
-            sheet.object.setAttributeLevelBonus(level, response);
-        }
+        if (response) sheet.actor.setAttributeLevelBonus(level, response);
     }
 
-    /**
-     *
-     * @param event
-     * @param sheet {SWSEActorSheet}
-     * @returns {Promise<void>}
-     * @private
-     */
     async _assignAttributePoints(event, sheet) {
-        let existingValues = sheet.actor.getAttributeBases();
-        let bonuses = sheet.actor.getAttributeBonuses();
-        let combined = {};
-        for (let val of Object.keys(existingValues)) {
-            combined[val] = {val: existingValues[val], skip: CONFIG.SWSE.Abilities.droidSkip[val], bonus: bonuses[val]};
+        const existing = sheet.actor.getAttributeBases();
+        const bonuses = sheet.actor.getAttributeBonuses();
+        const combined = {};
+        for (const val of Object.keys(existing)) {
+            combined[val] = {val: existing[val], skip: CONFIG.SWSE.Abilities.droidSkip[val], bonus: bonuses[val]};
         }
 
-        let data = {
-            availablePoints: sheet.getPointBuyTotal(),
-            abilityCost: CONFIG.SWSE.Abilities.abilityCost,
-            abilities: combined,
-            isDroid: sheet.actor.isDroid
-        };
-        const template = `systems/swse/templates/dialog/point-buy.hbs`;
+        const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/swse/templates/dialog/point-buy.hbs",
+            {availablePoints: sheet.getPointBuyTotal(), abilityCost: CONFIG.SWSE.Abilities.abilityCost,
+             abilities: combined, isDroid: sheet.actor.isDroid});
 
-        let content = await renderTemplate(template, data);
-
-        let response = await Dialog.confirm({
-            title: "Assign Ability Score Points",
-            content: content,
-            yes: async (html) => {
-                let response = {};
-                html.find(".adjustable-value").each((i, item) => {
-                    response[$(item).data("label")] = parseInt(item.innerHTML);
-                })
-                return response;
+        const response = await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Assign Ability Score Points"}, content,
+            yes: {
+                callback: (event, button, dialog) => {
+                    const resp = {};
+                    dialog.element.querySelectorAll(".adjustable-value").forEach(item => {
+                        resp[item.dataset.label] = parseInt(item.innerHTML);
+                    });
+                    return resp;
+                }
             },
-            render: (html) => {
+            render: (event, dialog) => {
+                const html = dialog.element;
                 sheet.updateTotal(html);
 
-                html.find(".adjustable-plus").on("click", (event) => {
-                    const parent = $(event.currentTarget).parents(".adjustable");
-                    const valueContainer = parent.children(".adjustable-value");
-                    valueContainer.each((i, item) => {
-                        item.innerHTML = parseInt(item.innerHTML) + 1;
-                        if (parseInt(item.innerHTML) > 18 || sheet.getTotal(html).total > sheet.getPointBuyTotal()) {
-                            item.innerHTML = parseInt(item.innerHTML) - 1;
+                html.querySelectorAll(".adjustable-plus").forEach(el =>
+                    el.addEventListener("click", () => {
+                        const valueContainer = el.closest(".adjustable").querySelector(".adjustable-value");
+                        if (!valueContainer) return;
+                        valueContainer.innerHTML = parseInt(valueContainer.innerHTML) + 1;
+                        if (parseInt(valueContainer.innerHTML) > 18
+                            || sheet.getTotal(html).total > sheet.getPointBuyTotal()) {
+                            valueContainer.innerHTML = parseInt(valueContainer.innerHTML) - 1;
                         }
-                    });
-                    sheet.updateTotal(html);
-                });
-                html.find(".adjustable-minus").on("click", (event) => {
-                    const parent = $(event.currentTarget).parents(".adjustable");
-                    const valueContainer = parent.children(".adjustable-value");
-                    valueContainer.each((i, item) => {
-                        item.innerHTML = parseInt(item.innerHTML) - 1;
-                        if (parseInt(item.innerHTML) < 8) {
-                            item.innerHTML = parseInt(item.innerHTML) + 1;
+                        sheet.updateTotal(html);
+                    }));
+                html.querySelectorAll(".adjustable-minus").forEach(el =>
+                    el.addEventListener("click", () => {
+                        const valueContainer = el.closest(".adjustable").querySelector(".adjustable-value");
+                        if (!valueContainer) return;
+                        valueContainer.innerHTML = parseInt(valueContainer.innerHTML) - 1;
+                        if (parseInt(valueContainer.innerHTML) < 8) {
+                            valueContainer.innerHTML = parseInt(valueContainer.innerHTML) + 1;
                         }
-                    });
-                    sheet.updateTotal(html);
-                });
+                        sheet.updateTotal(html);
+                    }));
             }
         });
-        if (response) {
-            sheet.actor.setAttributes(response);
+        if (response) sheet.actor.setAttributes(response);
+    }
+
+    /* -------------------------------------------- */
+
+    _unavailable() {
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "Sorry this content isn't finished."},
+            content: "Sorry, this content isn't finished. If you have an idea of how it should work please let us know."
+        });
+    }
+
+    _adjustActorPropertyBySpan(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const el = event.currentTarget;
+
+        this._mouseWheelAdd(event, el);
+        const value = el.tagName.toUpperCase() === "INPUT" ? Number(el.value) : Number(el.innerText);
+        const name = el.dataset.name || el.getAttribute("name");
+
+        if (name) {
+            const updateTarget = el.dataset.item ? this.actor.items.get(el.dataset.item) : this.actor;
+            updateTarget.safeUpdate({[name]: value});
+        }
+
+        if (event instanceof MouseEvent) {
+            if (!this._submitQueued) {
+                el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
+            }
+        } else {
+            this._onSubmit(event);
         }
     }
 
-    _unavailable() {
-        Dialog.prompt({
-            title: "Sorry this content isn't finished.",
-            content: "Sorry, this content isn't finished.  if you have an idea of how you think it should work please let me know.",
-            callback: () => {
+    _adjustItemAttributeBySpan(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const el = event.currentTarget;
+
+        this._mouseWheelAdd(event, el);
+        const value = el.tagName.toUpperCase() === "INPUT" ? Number(el.value) : Number(el.innerText);
+        const item = el.dataset.item || el.getAttribute("item");
+        const itemAttribute = el.dataset.itemAttribute || el.getAttribute("itemAttribute");
+
+        if (item) {
+            this.actor.items.get(item).setAttribute(itemAttribute, value);
+        }
+
+        if (event instanceof MouseEvent) {
+            if (!this._submitQueued) {
+                el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
             }
-        })
+        } else {
+            this._onSubmit(event);
+        }
+    }
+
+    _mouseWheelAdd(event, el) {
+        const isInput = el.tagName.toUpperCase() === "INPUT";
+        if (event instanceof WheelEvent) {
+            const value = (isInput ? parseFloat(el.value) : parseFloat(el.innerText)) || 0;
+            if (Number.isNaN(value)) return;
+            const increase = -Math.sign(event.deltaY);
+            const amount = parseFloat(el.dataset.wheelStep) || 1;
+            if (isInput) el.value = value + amount * increase;
+            else el.innerText = (value + amount * increase).toString();
+        }
+    }
+
+    async _onMakeAttack(ev, type = Attack.TYPES.SINGLE_ATTACK) {
+        if (ev.currentTarget.dataset.attackKeys) {
+            const keys = ev.currentTarget.dataset.attackKeys.split(",").map(k => k.trim());
+            await makeAttack({actorUUID: this.actor.uuid, type: Attack.TYPES.FULL_ATTACK, attackKeys: [keys]});
+        } else {
+            await makeAttack({actorUUID: this.actor.uuid, type, attackKeys: [ev.currentTarget.dataset.attackKey]});
+        }
+    }
+
+    _onActivateItem(ev) {}
+
+    onlyAllowsWeaponsDialog(weaponOnly = true) {
+        if (this.actor.suppressDialog) return;
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: weaponOnly ? "Weapon Systems Only" : "Weapon Systems Not Allowed"},
+            content: weaponOnly
+                ? "This slot only allows weapon systems to be added at this time."
+                : "This slot does not allow weapon systems to be added at this time.",
+            ok: {label: "Ok"}
+        });
+    }
+
+    onlyAllowsAstromechsDialog() {
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "Astromech Droids Only"},
+            content: "This slot only allows Astromech droids and other 2nd-Degree droids to be added at this time.",
+            ok: {label: "Ok"}
+        });
+    }
+
+    defenseToTableRow(value) {
+        if (!Object.keys(value).includes('name') || !Object.keys(value).includes('total')) return "";
+        const rows = [`<tr><th>${value.name}</th><td>${value.total}</td></tr>`];
+        for (const mod of value.defenseModifiers ?? []) rows.push(this.defenseToTableRow(mod));
+        return rows.join("");
     }
 
     _prerequisiteHasTypeInStructure(prereq, type) {
-        if (!prereq) {
-            return false;
-        }
-        if (prereq.type === type) {
-            return prereq;
-        }
+        if (!prereq) return false;
+        if (prereq.type === type) return prereq;
         if (prereq.children) {
-            for (let child of prereq.children) {
-                let prerequisiteHasTypeInStructure = this._prerequisiteHasTypeInStructure(child, type);
-                if (prerequisiteHasTypeInStructure) {
-                    return prerequisiteHasTypeInStructure;
-                }
+            for (const child of prereq.children) {
+                const found = this._prerequisiteHasTypeInStructure(child, type);
+                if (found) return found;
             }
         }
         return false;
     }
-
-    async _onMakeAttack(ev, type = Attack.TYPES.SINGLE_ATTACK){
-        if(ev.currentTarget.dataset.attackKeys){
-            let keys = ev.currentTarget.dataset.attackKeys.split(",").map(k => k.trim())
-            await makeAttack({actorUUID: this.object.uuid, type: Attack.TYPES.FULL_ATTACK, attackKeys:[keys]});
-        } else {
-            await makeAttack({actorUUID: this.object.uuid, type: type, attackKeys:[ev.currentTarget.dataset.attackKey]});
-        }
-
-    }
-
-    _onActivateItem(ev) {
-
-    }
-
-    onlyAllowsWeaponsDialog(weaponOnly = true) {
-        if (this.object.suppressDialog) {
-            return;
-        }
-        if (weaponOnly) {
-            new Dialog({
-                title: "Weapon Systems Only",
-                content: `This slot only allows weapon systems to be added at this time.`,
-                buttons: {
-                    ok: {
-                        icon: '<i class="fas fa-check"></i>',
-                        label: 'Ok'
-                    }
-                }
-            }).render(true);
-        } else {
-
-            new Dialog({
-                title: "Weapon Systems Not Allowed",
-                content: `This slot does not allow weapon systems to be added at this time.`,
-                buttons: {
-                    ok: {
-                        icon: '<i class="fas fa-check"></i>',
-                        label: 'Ok'
-                    }
-                }
-            }).render(true);
-        }
-    }
-
-    onlyAllowsAstromechsDialog() {
-        new Dialog({
-            title: "Astromech Droids Only",
-            content: `This slot only allows Astromech droids and other 2nd-Degree droids to be added at this time.`,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
-    }
-
-    defenseToTableRow(value) {
-        const strings = Object.keys(value);
-        let rows = []
-        if (strings.includes('name') && strings.includes('total')) {
-            rows.push(`<tr><th>${value.name}</th><td>${value.total}</td></tr>`)
-            for (let defenseModifier of value.defenseModifiers || []) {
-                rows.push(this.defenseToTableRow(defenseModifier))
-            }
-        }
-        return rows.join("");
-    }
 }
-
-
-

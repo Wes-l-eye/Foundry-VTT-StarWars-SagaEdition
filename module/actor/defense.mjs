@@ -337,7 +337,7 @@ function getArmorBonus(actor) {
     })
     if (["vehicle", "npc-vehicle"].includes(actor.type)) {
         if (actor.pilot) {
-            let armorBonus = actor.pilot.items.filter(i => i.type === "class" && Object.values(i.system.changes).find(a => a.key === "isHeroic").value).length;
+            let armorBonus = actor.pilot.items.filter(i => i.type === "class" && Object.values(i.system.changes ?? {}).find(a => a.key === "isHeroic")?.value).length;
             return Math.max(armorBonus, armorReflexDefenseBonus);
         } else {
             return armorReflexDefenseBonus;

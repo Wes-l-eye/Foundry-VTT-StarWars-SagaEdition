@@ -15,13 +15,16 @@ export class AbilityFields {
             return attributes;
         }
 
-        if(source.attributes){
-            source.abilities = coerceOldAttributes(source.attributes);
+        // Seed `abilities` from the legacy `attributes` field ONLY on first migration (when
+        // `abilities` is absent). The old code overwrote unconditionally, which reverted every
+        // saved ability edit on reload: `delete source.attributes` is in-memory only, so the
+        // legacy field lingers in the DB and re-clobbered `abilities` on each load.
+        if (source.attributes) {
+            if (source.abilities === undefined) {
+                source.abilities = coerceOldAttributes(source.attributes);
+            }
             delete source.attributes;
         }
-
-
-        //console.log("migrateData", source)
     }
 
 
@@ -108,7 +111,19 @@ export class AbilityFunctions {
                 ability.bonus = resolveValueArray(bonuses, actor);
             }
 
-            if (ability.base === null) {
+            // Legacy/NPC actors store the FINAL ability score in `manual` (already includes any
+            // species adjustment) while `base` is left at the default 10. Treat `manual` as
+            // authoritative only when `base` is still default — a non-default `base` means the score
+            // was set via point-buy/editing (pre-racial) and `bonus` must be added. `manual === 10`
+            // is treated as a stale default, not an override.
+            const manual = ability.manual;
+            const manualIsScore = (ability.base === 10 || ability.base === null)
+                && typeof manual === "number" && manual !== 10;
+
+            if (manualIsScore) {
+                ability.value = manual;
+            }
+            else if (ability.base === null) {
                 // for certain actors: droids, vehicles
                 // set to 10 for no bonuses
                 ability.value = 10;
@@ -124,6 +139,10 @@ export class AbilityFunctions {
             // Prepare the roll data
             let totalModifiers = ability.mod + (this.health.condition ?? 0);
             let label = CONFIG.SWSE.Abilities.abilitiesShort[key];
+
+            // The sheet's ability rollable renders `data-roll="1d20 + {{attribute.roll}}"`,
+            // so expose the modifier here (was undefined -> produced the invalid "1d20 + " formula).
+            ability.roll = totalModifiers;
 
             ability.label = key.toUpperCase();
             let rollLabel = label;
@@ -143,6 +162,15 @@ export class AbilityFunctions {
             rollLabel = label + " Score";
             actor.setResolvedVariable(
                 "@" + key.toUpperCase() + "SCORE",
+                ability.value,
+                rollLabel,
+                rollLabel
+            );
+            // @<KEY>TOTAL is an alias for the full ability score, used by some prerequisite
+            // expressions (e.g. Dark Side Score caps at @WISTOTAL). Register it so they resolve.
+            rollLabel = label + " Total";
+            actor.setResolvedVariable(
+                "@" + key.toUpperCase() + "TOTAL",
                 ability.value,
                 rollLabel,
                 rollLabel

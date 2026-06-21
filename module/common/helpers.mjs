@@ -141,9 +141,11 @@ export const registerHandlebarsHelpers = function () {
     });
 
     Handlebars.registerHelper('select', function( value, options ){
-        let $el = $('<select />').html( options.fn(this) );
-        $el.find('[value="' + value + '"]').attr({'selected':'selected'});
-        return $el.html();
+        const _el = document.createElement('select');
+        _el.innerHTML = options.fn(this);
+        const _opt = _el.querySelector('[value="' + value + '"]');
+        if (_opt) _opt.setAttribute('selected', 'selected');
+        return _el.innerHTML;
     });
 
     Handlebars.registerHelper('options', function(arg1, arg2){
@@ -187,10 +189,11 @@ export const registerHandlebarsHelpers = function () {
 
 
     Handlebars.registerHelper('radio', function( value, options ){
-        let $el = $('<div />').html( options.fn(this) );
-        let find = $el.find('[value="' + value + '"]');
-        find.attr({'checked':'checked'});
-        return $el.html();
+        const _el = document.createElement('div');
+        _el.innerHTML = options.fn(this);
+        const _input = _el.querySelector('[value="' + value + '"]');
+        if (_input) _input.setAttribute('checked', 'checked');
+        return _el.innerHTML;
     });
 
 
@@ -293,13 +296,6 @@ export function titleCase(s) {
  */
 export async function selectOption(items, dialog, options) {
     const select = "SELECT_ID";
-    const default1 = {
-        callback: (html) => {
-            const find = html.find(`#${select}`);
-            return find[0].value;
-        },
-    };
-    let dialogConfig = {...default1, ...dialog}
     let itemOptions = items.map(item => {
         let fields = ""
         if (options.fields) {
@@ -315,20 +311,18 @@ export async function selectOption(items, dialog, options) {
         }
         return `<option value="${item.value}">${item.display}${fields}</option>`
     });
-    dialogConfig.content += `<select id="${select}">${itemOptions}</select>`
-    return await Dialog.prompt(dialogConfig)
+    return await foundry.applications.api.DialogV2.prompt({
+        window: {title: dialog.title},
+        content: (dialog.content ?? "") + `<select id="${select}">${itemOptions}</select>`,
+        ok: {
+            label: "Confirm",
+            callback: (event, button, d) => d.element.querySelector(`#${select}`).value
+        }
+    });
 }
 
 export async function selectItemFromArray(items, dialog, options) {
     const select = "SELECT_ID";
-    const default1 = {
-        callback: (html) => {
-            const find = html.find(`#${select}`);
-            const selectedId = find[0].value;
-            return items.find(i => i.id === selectedId);
-        },
-    };
-    let dialogConfig = {...default1, ...dialog}
     let itemOptions = items.map(item => {
         let fields = ""
         if (options.fields) {
@@ -344,6 +338,15 @@ export async function selectItemFromArray(items, dialog, options) {
         }
         return `<option value="${item.id}">${item.name}${fields}</option>`
     });
-    dialogConfig.content += `<select id="${select}">${itemOptions}</select>`
-    return await Dialog.prompt(dialogConfig)
+    return await foundry.applications.api.DialogV2.prompt({
+        window: {title: dialog.title},
+        content: (dialog.content ?? "") + `<select id="${select}">${itemOptions}</select>`,
+        ok: {
+            label: "Confirm",
+            callback: (event, button, d) => {
+                const selectedId = d.element.querySelector(`#${select}`).value;
+                return items.find(i => i.id === selectedId);
+            }
+        }
+    });
 }

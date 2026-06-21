@@ -55,26 +55,23 @@ export const outOfRange = "out of range";
  * @return {Array<object>} An array of token documents that are determined to be contained within
  *   the shape of the `templateDoc`.
  */
-function findContained(templateDoc) {
-    const {size} = templateDoc.parent.grid;
-    const {x: tempx, y: tempy, object} = templateDoc;
-    const tokenDocs = templateDoc.parent.tokens;
+/** Cancellation signal thrown when the user right-clicks out of template placement. */
+export class TemplatePlacementCancelled extends Error {}
+
+// Find tokens whose occupied grid cells fall inside a v14 Region (the placed AoE template).
+function findContained(region) {
+    const {size} = canvas.scene.grid;
+    const tokenDocs = canvas.scene.tokens;
+    const tree = region.polygonTree;
     const contained = new Set();
     for (const tokenDoc of tokenDocs) {
         const {width, height, x: tokx, y: toky} = tokenDoc;
         const startX = width >= 1 ? 0.5 : width / 2;
         const startY = height >= 1 ? 0.5 : height / 2;
-        for (let x = startX; x < width; x++) {
-            for (let y = startY; y < width; y++) {
-                const curr = {
-                    x: tokx + x * size - tempx,
-                    y: toky + y * size - tempy
-                };
-                const contains = object._computeShape().contains(curr.x, curr.y);
-                if (contains) {
-                    contained.add(tokenDoc);
-                    continue;
-                }
+        for (let x = startX; x < Math.max(width, startX + 0.5); x++) {
+            for (let y = startY; y < Math.max(height, startY + 0.5); y++) {
+                const point = {x: tokx + x * size, y: toky + y * size};
+                if (tree.testPoint(point)) contained.add(tokenDoc);
             }
         }
     }
@@ -89,10 +86,11 @@ function findContained(templateDoc) {
 export function selectActorsByTemplates(templates = []) {
     let actorsByLocation = [];
     let gridSize = canvas.scene.grid
-    for (const template of templates) {
-        let x = Math.floor(template.x / gridSize.sizeX)
-        let y = Math.floor(template.y / gridSize.sizeY)
-        let found = findContained(template)
+    for (const region of templates) {
+        const origin = region.shapes?.[0] ?? {x: 0, y: 0};
+        let x = Math.floor((origin.x ?? 0) / gridSize.sizeX)
+        let y = Math.floor((origin.y ?? 0) / gridSize.sizeY)
+        let found = findContained(region)
         const tokenActors = found.map(token => token.actor);
         const actors = tokenActors.filter(actor => !!actor);
         if(tokenActors.length !== actors.length) {
@@ -106,10 +104,10 @@ export function selectActorsByTemplates(templates = []) {
 
 
 export function cleanupTemplates(templates = []) {
-    for (let template of templates) {
-        if (template.flags.cleanUp) {
-            template.delete()
-        }
+    // Region templates produced by placeRegion({create:false}) are ephemeral (never persisted),
+    // so there is nothing to delete. Guard for any that were actually created on the scene.
+    for (const region of templates) {
+        if (region?.id && region.parent?.regions?.has(region.id)) region.delete();
     }
 }
 
@@ -417,7 +415,7 @@ export class Attack {
             terms.push(...getProficiencyBonus(operator, weaponTypes));
             terms.push(...getFocusAttackBonuses(operator, weaponTypes));
         } else {
-            terms.push(...appendNumericTerm(parent.system.attributes.int.mod, "Vehicle Computer Bonus"))
+            terms.push(...appendNumericTerm(parent.system.abilities.int.mod, "Vehicle Computer Bonus"))
 
             if (weapon.position === 'pilot' && operator.system.skills.pilot.trained) {
                 terms.push(...appendNumericTerm(2, "Trained Pilot Bonus"))
@@ -625,7 +623,7 @@ export class Attack {
                 abilitySelect = abilitySelect.toLowerCase();
                 const abilities = ["str", "dex", "con", "int", "wis", "cha"];
                 if (abilities.includes(abilitySelect)) {
-                    let replaceAbilityMod = parseInt(actor.system.attributes[`${abilitySelect}`].mod);
+                    let replaceAbilityMod = parseInt(actor.system.abilities[`${abilitySelect}`].mod);
                     abilityMod = replaceAbilityMod > abilityMod ? replaceAbilityMod : abilityMod;
                 }
             }
@@ -1169,12 +1167,26 @@ export class Attack {
     }
 
     async placeTemplate() {
-        const templates = [];
-        for (const template of SWSETemplate.fromAttack(this)) {
-            const result = await template.drawPreview();
-            if (result) templates.push(...result);
+        const regions = [];
+        const initialLayer = canvas.activeLayer;
+        const sheet = this.actor?.sheet;
+        await sheet?.minimize();
+        try {
+            for (const data of SWSETemplate.fromAttack(this)) {
+                // v14-native interactive placement; create:false returns an unsaved, positioned
+                // RegionDocument (or null if cancelled) — no scene document is persisted.
+                const region = await canvas.regions.placeRegion(data, {
+                    create: false,
+                    allowRotation: !data.flags?.swse?.disableRotation
+                });
+                if (!region) throw new TemplatePlacementCancelled();
+                regions.push(region);
+            }
+        } finally {
+            await sheet?.maximize();
+            initialLayer?.activate();
         }
-        return templates;
+        return regions;
     }
 
     get summary() {

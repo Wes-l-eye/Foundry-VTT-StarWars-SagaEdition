@@ -1,5 +1,4 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
-import {KNOWN_WEIRD_UNITS} from "../../common/constants.mjs";
 import {innerJoin, resolveExpression} from "../../common/util.mjs";
 
 import SystemDataModel from "./abstract.mjs";
@@ -28,6 +27,9 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
     static _systemType = "character";
 
     static migrateData(source) {
+        // Strip any persisted DataFieldOperator values first (v14 Object.seal crash). See abstract.mjs.
+        this.cleanOperators(source);
+
         if (source.forcePoints && typeof source.forcePoints === "object") {
             source.forcePoints = source.forcePoints.quantity || 0;
         }
@@ -118,6 +120,10 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
         let dynamicGroups = {};
 
         system.availableItems = {};
+        // Talents present on the actor that can't be attributed to any available talent tree
+        // (e.g. a talent whose prestige class/source the character doesn't have). Surfaced as a
+        // build warning rather than a console error. Reset each derivation pass.
+        system.unallocatedTalents = [];
 
         //Ability Score level-ups available
         let characterLevel = system.level.value;
@@ -267,7 +273,7 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
                 );
             }
 
-            system.#_reduceAvailable(type);
+            system.#_reduceAvailable(type, 1, null, talent);
         }
     }
 
@@ -335,16 +341,15 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
         }
     }
 
-    #_reduceAvailable(type, reduceBy = 1, backupType = null) {
+    #_reduceAvailable(type, reduceBy = 1, backupType = null, item = null) {
         let system = this;
-        let actor = system.parent;
 
         if (!type && !backupType) {
-            if (!KNOWN_WEIRD_UNITS.includes(actor.name)) {
-                console.error(
-                    "tried to reduce undefined on: " + actor.name,
-                    actor
-                );
+            // This talent isn't granted by any talent tree the character has access to — record it
+            // so the sheet can warn the user (missing prestige class/source, or over-allocated build).
+            if (item) {
+                system.unallocatedTalents = system.unallocatedTalents ?? [];
+                system.unallocatedTalents.push(item.finalName ?? item.name);
             }
             return;
         }

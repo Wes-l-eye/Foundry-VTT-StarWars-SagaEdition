@@ -18,20 +18,22 @@ export class SWSECompendiumDirectory extends (foundry.applications.sidebar.tabs.
         //html.find('[data-action="compendium"]').click(SWSECompendiumDirectory.viewCompendiumItemsByFilter.bind(this));
         //html.find('[data-action="compendium"]').click(SWSECompendiumDirectory.viewCompendiumItemsByFilter.bind(this));
     }
-    //
-    _contextMenu(html) {
-        ContextMenu.create(this, html, ".compendium-filter", this._getEntryContextOptions());
-    }
-    //
+    // NOTE: no _contextMenu override — this directory is ApplicationV2, which builds its context menu
+    // via the inherited `_getEntryContextOptions()` / `_createContextMenus()`. The old v1
+    // `ContextMenu.create(this, ...)` would throw for a v2 instance.
+
     static viewCompendiumItemsByFilter(event){
-        let element = $(event.currentTarget);
-        let filterString = element.data("filter")
-        let type = element.data("type")
-        let pack = element.data("pack")
-        let actionModifier = element.data("action-modifier")
+        const element = event.currentTarget;
+        const filterString = element.dataset.filter;
+        const type = element.dataset.type;
+        const pack = element.dataset.pack;
+        const actionModifier = element.dataset.actionModifier;
 
         if(game.settings.get("swse", "enableAdvancedCompendium")) {
-            new SWSECompendiumBrowser({filterString, type, pack, actionModifier})._render(true);
+            // `this` is the bound actor sheet when launched from a character sheet; pass the actor so
+            // the browser can show prerequisite eligibility badges. Falls back to undefined elsewhere.
+            const actor = this?.actor;
+            new SWSECompendiumBrowser({filterString, type, pack, actionModifier, actor}).render(true);
         } else {
             let found = game.packs.get(pack);
 

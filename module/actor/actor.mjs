@@ -18,7 +18,7 @@ import {
 import {formatPrerequisites, meetsPrerequisites} from "../prerequisite.mjs";
 import {generateArmorBlock} from "./defense.mjs";
 import {SWSEItem} from "../item/item.mjs";
-import {CLASSES_BY_STARTING_FEAT, COLORS, KNOWN_WEIRD_UNITS, sizeArray, skills} from "../common/constants.mjs";
+import {CLASSES_BY_STARTING_FEAT, COLORS, sizeArray, skills} from "../common/constants.mjs";
 import {getInheritableAttribute, getResolvedSize} from "../attribute-helper.mjs";
 import {activateChoices} from "../choice/choice.mjs";
 import {errorsFromActor, warningsFromActor} from "./warnings.mjs";
@@ -102,6 +102,11 @@ class SWSEActor extends Actor {
 
 
     handleActorLinks(system) {
+        // This method only dispatches reconciliation DB writes (no derived display data).
+        // Synthetic/token actors run prepareData during construction before the canvas/DB
+        // are ready; writing then throws v14 "semaphore" / PIXI.UPDATE_PRIORITY.OBJECTS
+        // errors. Skip for token actors — the primary world actor handles reconciliation.
+        if (this.isToken || this.pack) return;
         for (let link of this.actorLinks) {
             let linkedActor = fromUuidSync(link.uuid);
             if (!linkedActor) continue;
@@ -118,14 +123,8 @@ class SWSEActor extends Actor {
         }
 
         if (this.id) {
-            if (this.type === "npc") {
-                this.safeUpdate({"type": "character", "system.settings.isNPC": true}, {updateChanges: false});
-            } else if (this.type === "npc-vehicle") {
-                this.safeUpdate({
-                    "type": "vehicle",
-                    "system.settings.isNPC": true
-                }, {updateChanges: false});
-
+            if (this.type === "npc" || this.type === "npc-vehicle") {
+                this._convertLegacyNpcType();
             } else if (system.settings?.isNPC && this.prototypeToken.actorLink) {
                 const documents = canvas.tokens?.placeables
                     ?.filter(t => t.actor?.id === this.id)
@@ -140,7 +139,30 @@ class SWSEActor extends Actor {
         }
     }
 
+    /**
+     * Convert the legacy "npc"/"npc-vehicle" virtual types to their real type ("character"/"vehicle")
+     * with the isNPC flag set. v14 forbids changing a Document's `type` unless the `system` field is
+     * also replaced via a ForcedReplacement operator — without it the update throws and the conversion
+     * retries forever. Runs once per actor; afterwards the type is real and this is a no-op.
+     * @returns {Promise<boolean>} whether a conversion was performed
+     */
+    async _convertLegacyNpcType() {
+        const targetType = this.type === "npc" ? "character"
+            : this.type === "npc-vehicle" ? "vehicle" : null;
+        if (!targetType) return false;
+        const systemData = this.toObject().system;
+        foundry.utils.setProperty(systemData, "settings.isNPC", true);
+        await this.safeUpdate({
+            type: targetType,
+            system: foundry.data.operators.ForcedReplacement.create(systemData)
+        }, {updateChanges: false});
+        return true;
+    }
+
     async handleTokenupdates() {
+        // Dispatches token DB writes; must not run during synthetic/token-actor prepareData
+        // (construction-time writes throw v14 semaphore/canvas errors). See handleActorLinks.
+        if (this.isToken || this.pack) return;
         if (this.type === "character") {
             const tokenUpdates = {};
 
@@ -280,51 +302,20 @@ class SWSEActor extends Actor {
         this.resolvedNotes.set(key, Array.isArray(notes) ? notes : [notes]);
     }
 
+    /**
+     * Permission-safe, non-throwing update used widely across the system (especially for
+     * reconciliation writes that may run when the document isn't fully owned/ready).
+     * v14-native: no custom updateDocuments override and no recursive:false (that produced
+     * ForcedReplacement operators which crash Object.seal on this system's data model).
+     */
     async safeUpdate(data = {}, context = {}) {
-        let user = game.user;
-
-        if(context.bypass){
-
-            let userId = this.permission < 3 ? Object.entries(this.ownership).find(o => o[1] >= 3)[0] : ""
-            user = game.users.get(userId);
-            context.owner = userId;
-        }
-        if (this.canUserModify(user, 'update') && !this.pack) {
+        if (this.canUserModify(game.user, 'update') && !this.pack) {
             try {
                 await this.update(data, context);
             } catch (e) {
                 console.warn("failed update", e)
             }
         }
-    }
-
-    async _preUpdate(changed, options, user) {
-        // Foundry v13 requires recursive:false when type changes alongside any system field.
-        // The static updateDocuments override sets it on the operation, but the DB backend
-        // creates fresh options for _preUpdate, losing that flag. Set it here as well.
-        if (changed.type !== undefined && this.type !== changed.type) {
-            options.recursive = false;
-        }
-        await super._preUpdate(changed, options, user);
-    }
-
-    static async updateDocuments(updates=[], operation={}) {
-        if ( operation.parent?.pack ) operation.pack = operation.parent.pack;
-        operation.updates = updates;
-        let user;
-        if(operation.bypass){
-            user = game.users.get(operation.owner);
-        }
-        for (const update of operation.updates) {
-            if(!update._id){
-                update._id = this. _id //.id;
-            }
-
-            if(Object.hasOwn(update, "type")){
-                operation.recursive = false;
-            }
-        }
-        return await this.database.update(this.implementation, operation, user);
     }
 
     async setActorLinkOnActorAndTokens(documents, val) {
@@ -561,7 +552,11 @@ class SWSEActor extends Actor {
             if(condition === "OUT"){
                 condition = 0;
             }
-            return this.baseAttackBonus + Math.max(this.attributes.str.mod, this.attributes.dex.mod) + getInheritableAttribute({
+            // Vehicles use the pilot's BAB for grapple (SWSE: pilot BAB + vehicle Str mod + special size mod).
+            // The vehicle's own BAB is normally 0 (no heroic classes); adding the pilot's BAB realises the rule.
+            const pilotBab = (["vehicle", "npc-vehicle"].includes(this.type) && this.pilot)
+                ? (this.pilot.baseAttackBonus || 0) : 0;
+            return this.baseAttackBonus + pilotBab + Math.max(this.attributes.str.mod, this.attributes.dex.mod) + getInheritableAttribute({
                 entity: this,
                 attributeKey: "grappleBonus",
                 reduce: "SUM"
@@ -648,9 +643,12 @@ class SWSEActor extends Actor {
     }
 
     get forcePoints(){
-        const forcePoints = Number.isInteger(this.system.forcePoints) ? this.system.forcePoints : (this.system.forcePoints?.quantity || 0);
-        this.system.forcePoints = (typeof this.system.forcePoints === 'object') ? this.system.forcePoints || {} : {};
-        this.system.forcePoints.quantity = forcePoints;
+        // system.forcePoints is a NumberField (see traits.mjs). Do NOT mutate it into an
+        // object here — that broke v14 strict form-submit validation. Return a computed
+        // display object {quantity, roll} instead, leaving the schema field a number.
+        const quantity = Number.isInteger(this.system.forcePoints)
+            ? this.system.forcePoints
+            : (this.system.forcePoints?.quantity || 0);
 
         const forceDieSize = getInheritableAttribute({
             entity: this,
@@ -660,9 +658,9 @@ class SWSEActor extends Actor {
         const forceDie = !!forceDieSize ? forceDieSize : 6
 
         const forceDieCount = this.levelSummary > 14 ? 3 : (this.levelSummary > 7 ? 2 : 1);
-        this.system.forcePoints.roll = `${forceDieCount}d${forceDie}kh`
+        const roll = `${forceDieCount}d${forceDie}kh`
 
-        return this.system.forcePoints;
+        return {quantity, roll};
     }
 
     // get remainingSkills(){
@@ -837,6 +835,22 @@ class SWSEActor extends Actor {
     get installed() {
         return this.getCached("installed", () => {
             return this.itemTypes['vehicleSystem'].filter(item => item.system.equipped === 'installed');
+        })
+    }
+
+    /**
+     * The actor currently assigned to the Pilot crew station, if any.
+     * Crew links are stored on system.actorLinks as {id, uuid, position, slot}.
+     * Returns the resolved SWSEActor (with .items / .heroicLevel / .baseAttackBonus)
+     * or undefined when the Pilot seat is empty. Drives vehicle Reflex (pilot's
+     * heroic level vs. armor) and Grapple (pilot's BAB).
+     * @returns {SWSEActor|undefined}
+     */
+    get pilot() {
+        return this.getCached("pilot", () => {
+            const link = this.actorLinks.find(l => l.position === "Pilot");
+            if (!link) return undefined;
+            return game.actors?.get(link.id) ?? (link.uuid ? fromUuidSync(link.uuid) : undefined) ?? undefined;
         })
     }
 
@@ -1354,8 +1368,7 @@ class SWSEActor extends Actor {
         }
 
         const createData = foundry.utils.deepClone(statusEffect);
-        createData.label = game.i18n.localize(statusEffect.label);
-        createData.name = createData.label;
+        createData.name = game.i18n.localize(statusEffect.name);
         createData["statuses"] = [statusEffect.id]
         delete createData.id;
         const cls = getDocumentClass("ActiveEffect");
@@ -2083,9 +2096,8 @@ class SWSEActor extends Actor {
 
     reduceAvailableItem(availableItems, type, reduceBy = 1, backupType) {
         if (!type && !backupType) {
-            if (!KNOWN_WEIRD_UNITS.includes(this.name)) {
-                //console.warn("tried to reduce undefined on: " + this.name, this)
-            }
+            // Nothing to reduce against — unattributable items are reported via the build warnings
+            // (see CharacterDataModel#_reduceAvailable / warningsFromActor).
             return;
         }
 
@@ -2144,16 +2156,14 @@ class SWSEActor extends Actor {
     }
 
     async _onCreate(item, options, userId) {
-        if (item.type === "character") await this.safeUpdate({"token.actorLink": true}, {updateChanges: false});
-        if (item.type === "npc") await this.safeUpdate({
-            "type": "character",
-            "system.settings.isNPC": true
-        }, {updateChanges: false});
-        if (item.type === "vehicle") await this.safeUpdate({"token.actorLink": true}, {updateChanges: false});
-        if (item.type === "npc-vehicle") await this.safeUpdate({
-            "type": "vehicle",
-            "system.settings.isNPC": true
-        }, {updateChanges: false});
+        if (item.type === "character" || item.type === "vehicle") {
+            await this.safeUpdate({"token.actorLink": true}, {updateChanges: false});
+        }
+        // Legacy "npc"/"npc-vehicle" types convert to their real type (+isNPC). v14 requires a
+        // ForcedReplacement on `system` for a type change — see _convertLegacyNpcType.
+        if (item.type === "npc" || item.type === "npc-vehicle") {
+            await this._convertLegacyNpcType();
+        }
 
 
         // if (userId === game.user._id) {
@@ -2354,12 +2364,14 @@ class SWSEActor extends Actor {
 
             const toBeAdded = [];
             if (!this.suppressDialog) {
-                await Dialog.confirm({
-                    title: `Overwrite Vehicle attributes?`,
+                await foundry.applications.api.DialogV2.confirm({
+                    window: {title: `Overwrite Vehicle attributes?`},
                     content: `<p>Overwriting attributes will overwrite attributes from previous base types.  Would you like to continue?</p>`,
-                    yes: async (html) => {
-                        await this.applyVehicleAttributes(entity)
-                        toBeAdded.push(...entity.getProvidedItems())
+                    yes: {
+                        callback: async () => {
+                            await this.applyVehicleAttributes(entity)
+                            toBeAdded.push(...entity.getProvidedItems())
+                        }
                     }
                 })
             } else {
@@ -2433,7 +2445,7 @@ class SWSEActor extends Actor {
             }
 
             const resolvedMods = (await Promise.all(modifications.map(m => resolveEntity(m)))).map(m=>m.entity);
-            await addedItem.addItemModificationEffectsFromItems(resolvedMods, providedItemContext);
+            if (addedItem) await addedItem.addItemModificationEffectsFromItems(resolvedMods, providedItemContext);
        // }
 
 
@@ -2498,16 +2510,11 @@ class SWSEActor extends Actor {
                 })))
 
                 if (!this.suppressDialog) {
-                    new Dialog({
-                        title: "Adding Class Starting Feats",
+                    foundry.applications.api.DialogV2.prompt({
+                        window: {title: "Adding Class Starting Feats"},
                         content: `Adding class starting feats: <ul>${feats.filter(name => !!name).join(", ")}</ul>`,
-                        buttons: {
-                            ok: {
-                                icon: '<i class="fas fa-check"></i>',
-                                label: 'Ok'
-                            }
-                        }
-                    }).render(true);
+                        ok: {label: "Ok"}
+                    });
                 }
             } else {
                 let ownedFeats = currentFeats.map(f => f.finalName);
@@ -2561,22 +2568,24 @@ class SWSEActor extends Actor {
             options += `<option value="${feat}">${feat}${owned}</option>`
         }
 
-        return await Dialog.prompt({
-            title: `Select a Starting feat from this class`,
+        return await foundry.applications.api.DialogV2.prompt({
+            window: {title: `Select a Starting feat from this class`},
             content: `<p>Select a Starting feat from this class</p>
-                        <div><select id='feat'>${options}</select> 
+                        <div><select id='feat'>${options}</select>
                         </div>`,
-            callback: async (html) => {
-                let feat = html.find("#feat")[0].value;
-                let addItemsCriteria = JSON.parse(JSON.stringify(context));
-                const items = [ {
-                    type: 'FEAT',
-                    name: feat,
-                    parent: parentItem
-                }];
-                addItemsCriteria.items = items;
-                //await this.addItems(addItemsCriteria);
-                return {feat, items};
+            ok: {
+                label: "Confirm",
+                callback: (event, button, dialog) => {
+                    let feat = dialog.element.querySelector("#feat").value;
+                    let addItemsCriteria = JSON.parse(JSON.stringify(context));
+                    const items = [ {
+                        type: 'FEAT',
+                        name: feat,
+                        parent: parentItem
+                    }];
+                    addItemsCriteria.items = items;
+                    return {feat, items};
+                }
             }
         });
     }
@@ -2776,36 +2785,25 @@ class SWSEActor extends Actor {
         if (!!options.offerOverride) {
             let meetsPrereqs = meetsPrerequisites(this, item.system.prerequisite, {isAdd: true});
             if (meetsPrereqs.doesFail) {
-                await new Dialog({
-                    title: "You Don't Meet the Prerequisites!",
+                await foundry.applications.api.DialogV2.wait({
+                    window: {title: "You Don't Meet the Prerequisites!"},
                     content: `You do not meet the prerequisites for equipping ${item.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
-                    buttons: {
-                        ok: {
-                            icon: '<i class="fas fa-check"></i>',
-                            label: 'Ok'
-                        },
-                        override: {
-                            icon: '<i class="fas fa-check"></i>',
-                            label: 'Override',
-                            callback: () => this.resolveUpdate(itemId, equipType, slot, position)
-                        }
-                    }
-                }).render(true);
+                    buttons: [
+                        {action: "ok", label: "Ok", icon: "fas fa-check", default: true},
+                        {action: "override", label: "Override", icon: "fas fa-check",
+                         callback: () => this.resolveUpdate(itemId, equipType, slot, position)}
+                    ]
+                });
                 return;
             }
         } else if (!options.skipPrerequisite) {
             let meetsPrereqs = meetsPrerequisites(this, item.system.prerequisite, {isAdd: true});
             if (meetsPrereqs.doesFail) {
-                new Dialog({
-                    title: "You Don't Meet the Prerequisites!",
+                foundry.applications.api.DialogV2.prompt({
+                    window: {title: "You Don't Meet the Prerequisites!"},
                     content: `You do not meet the prerequisites for equipping ${item.system.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
-                    buttons: {
-                        ok: {
-                            icon: '<i class="fas fa-check"></i>',
-                            label: 'Ok'
-                        }
-                    }
-                }).render(true);
+                    ok: {label: "Ok"}
+                });
                 return;
             }
         }
@@ -2975,13 +2973,13 @@ class SWSEActor extends Actor {
                         data['system.subType'] = change.value;
                         break;
                     case "baseStrength":
-                        data['system.attributes.str.manual'] = change.value;
+                        data['system.abilities.str.manual'] = change.value;
                         break;
                     case "baseDexterity":
-                        data['system.attributes.dex.manual'] = change.value;
+                        data['system.abilities.dex.manual'] = change.value;
                         break;
                     case "baseIntelligence":
-                        data['system.attributes.int.manual'] = change.value;
+                        data['system.abilities.int.manual'] = change.value;
                         break;
                     case "speedCharacterScale":
                         data['system.vehicle.speed.characterScale'] = change.value;

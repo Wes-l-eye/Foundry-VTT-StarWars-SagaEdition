@@ -1,31 +1,40 @@
-// Import utilities.
+// SCSS utilities — compile to nothing (variables/mixins) or to :root / @import (must be outside @layer)
 @import 'utils/typography';
 @import 'utils/colors';
 @import 'utils/mixins';
 @import 'utils/variables';
 
-/* Global styles */
-@import 'global/window';
+// Generic layout helpers used across Foundry UI — outside any layer so they
+// are always available at full specificity regardless of Foundry's layer stack.
 @import 'global/grid';
 @import 'global/flex';
 
-/* Styles limited to swse sheets */
-.swse {
-  @import 'components/forms';
-  @import 'components/resource';
-  @import 'components/tabs';
-  @import 'components/items';
-  @import 'components/item';
-  @import 'components/species';
-  @import 'components/attack';
-  @import 'components/attributes';
-  @import 'components/ammunition';
-  @import 'components/item_attribute';
-  @import 'components/item_provided_item';
-  @import 'components/vehicle';
+// All SWSE-specific rules live in @layer swse.
+// Because this stylesheet loads after Foundry's (system stylesheets load last),
+// the swse layer is implicitly higher-priority than any Foundry layer declared
+// earlier in the page — so our overrides win without needing !important.
+@layer swse {
+  @import 'global/window';
+
+  /* Styles limited to swse sheets */
+  .swse {
+    @import 'components/forms';
+    @import 'components/resource';
+    @import 'components/tabs';
+    @import 'components/items';
+    @import 'components/item';
+    @import 'components/species';
+    @import 'components/attack';
+    @import 'components/attributes';
+    @import 'components/ammunition';
+    @import 'components/item_attribute';
+    @import 'components/item_provided_item';
+    @import 'components/vehicle';
+    @import 'components/compendium';
+    @import 'components/change';
+    @import 'components/web';
+  }
+
+  @import 'components/chat';
   @import 'components/compendium';
-  @import 'components/change';
-  @import 'components/web';
 }
-@import 'components/chat';
-@import 'components/compendium';

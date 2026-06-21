@@ -1,5 +1,6 @@
 import SystemDataModel from "./abstract.mjs";
 import CommonActorData from "./commondata.mjs";
+import {resolveDefenses} from "../defense.mjs";
 
 import {AbilityFunctions} from "./templates/abilities.mjs";
 import {DefenseFields, DefenseFunctions} from "./templates/defenses.mjs";
@@ -51,5 +52,20 @@ export class VehicleDataModel extends SystemDataModel.mixin(...vehicleFunctionCl
      * access the actual document properties, e.g. this.parent.items to access the items
      * collection.
      */
-    prepareDerivedData() {}
+    prepareDerivedData() {
+        const actor = this.parent;
+        actor.cache?.invalidateAll?.();
+
+        // Order matters: abilities first (defenses/health read ability mods).
+        // Vehicle Str/Dex/Int come from the base type's `manual` values (manual-as-score path).
+        this._prepareAbilityDerivedData();
+
+        // Vehicle-aware defenses: Fortitude uses Str (ignoreCon), Reflex from armor/size/pilot,
+        // Damage Threshold = Fortitude + size mod; Will is skipped for vehicles. (legacy resolveDefenses)
+        resolveDefenses(actor);
+
+        // Shields, then hull HP (HP comes from the base type's hitPointEq override; no class HP).
+        this._prepareShieldsDerivedData();
+        this._prepareHealthDerivedData();
+    }
 }

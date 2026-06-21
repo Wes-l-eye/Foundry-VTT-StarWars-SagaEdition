@@ -74,9 +74,9 @@ export class DefenseFunctions {
                 let armorBonus = actor.pilot.items.filter(
                     (i) =>
                         i.type === "class" &&
-                        Object.values(i.system.attributes).find(
+                        Object.values(i.system.changes ?? {}).find(
                             (a) => a.key === "isHeroic"
-                        ).value
+                        )?.value
                 ).length;
                 return Math.max(armorBonus, armorReflexDefenseBonus);
             } else {
@@ -504,7 +504,9 @@ export class DefenseFunctions {
         let bonuses = [];
         const damageThreshold = system.defense.damageThreshold;
 
-        bonuses.push(system.defense.fortitude.value);
+        // Damage Threshold = Fortitude Defense + size modifier. Use `.total` (the final Fortitude
+        // number, incl. any override); `applyBonuses` only sets `.total`, never `.value`.
+        bonuses.push(system.defense.fortitude.total);
         bonuses.push(this._getDamageThresholdSizeMod(actor));
         bonuses.push(
             getInheritableAttribute({

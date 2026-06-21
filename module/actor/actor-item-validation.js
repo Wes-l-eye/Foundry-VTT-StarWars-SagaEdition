@@ -165,13 +165,16 @@ const handleTalent = async (context) => {
                     <div><select id='choice'>${optionString}</select> 
                     </div>`;
 
-        await Dialog.prompt({
-            title: "Select an unused talent source.",
+        await foundry.applications.api.DialogV2.prompt({
+            window: {title: "Select an unused talent source."},
             content: content,
-            callback: async (html) => {
-                let key = html.find("#choice")[0].value;
-                possibleTalentTrees = new Set();
-                possibleTalentTrees.add(key);
+            ok: {
+                label: "Confirm",
+                callback: (event, button, dialog) => {
+                    let key = dialog.element.querySelector("#choice").value;
+                    possibleTalentTrees = new Set();
+                    possibleTalentTrees.add(key);
+                }
             }
         });
     }
@@ -218,12 +221,15 @@ const handleFeat = async (context) => {
                     <div><select id='choice'>${optionString}</select> 
                     </div>`;
 
-            await Dialog.prompt({
-                title: "Select an unused feat source.",
+            await foundry.applications.api.DialogV2.prompt({
+                window: {title: "Select an unused feat source."},
                 content: content,
-                callback: async (html) => {
-                    let key = html.find("#choice")[0].value;
-                    possibleFeatTypes = JSON.parse(key.replace(/&quot;/g, '"'));
+                ok: {
+                    label: "Confirm",
+                    callback: (event, button, dialog) => {
+                        let key = dialog.element.querySelector("#choice").value;
+                        possibleFeatTypes = JSON.parse(key.replace(/&quot;/g, '"'));
+                    }
                 }
             });
         } else {
@@ -250,11 +256,10 @@ const handleForceItems = async (context) => {
         }
     }
     if (!foundCategory && !context.actor.availableItems[viewable]) {
-        await Dialog.prompt({
-            title: `You can't take any more ${viewable.titleCase()}`,
+        await foundry.applications.api.DialogV2.prompt({
+            window: {title: `You can't take any more ${viewable.titleCase()}`},
             content: `You can't take any more ${viewable.titleCase()}`,
-            callback: () => {
-            }
+            ok: {label: "Ok"}
         });
         return false;
     }
@@ -286,29 +291,19 @@ const handleClass = async (context) => {
         return false;
     }
     if (context.entity.name === "Beast" && !context.isFirstLevel && context.actor.classes.filter(clazz => clazz.name === "Beast").length === 0) {
-        new Dialog({
-            title: "The Beast class is not allowed at this time",
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "The Beast class is not allowed at this time"},
             content: `The Beast class is only allowed to be taken at first level or if it has been taken in a previous level`,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
+            ok: {label: "Ok"}
+        });
         return false;
     }
     if (context.entity.name !== "Beast" && context.actor.classes.filter(clazz => clazz.name === "Beast").length > 0 && context.actor.getAttribute("INT") < 3) {
-        new Dialog({
-            title: "The Beast class is not allowed to multiclass at this time",
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "The Beast class is not allowed to multiclass at this time"},
             content: `Beasts can only multiclass when they have an Intelligence higher than 2.`,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
+            ok: {label: "Ok"}
+        });
         return false
     }
     SWSEActor.updateOrAddChange(context.entity, "isFirstLevel", context.isFirstLevel);
@@ -333,16 +328,11 @@ const handleSpeciesAndVehicleBase = async (context) => {
     let type = context.entity.type;
     let viewable = type.replace(/([A-Z])/g, " $1");
     if (context.actor.itemTypes[type].length > 0) {
-        new Dialog({
-            title: `${viewable.titleCase()} Selection`,
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: `${viewable.titleCase()} Selection`},
             content: `Only one ${viewable.titleCase()} allowed at a time.  Please remove the existing one before adding a new one.`,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
+            ok: {label: "Ok"}
+        });
         return false
     }
     return true
@@ -353,16 +343,11 @@ const handleBackgroundAndDestiny = async (context) => {
         return true;
     }
     if (context.actor.itemTypes["background"].length > 0 || context.actor.itemTypes["destiny"].length > 0 ) {
-        new Dialog({
-            title: `${context.entity.type.titleCase()} Selection`,
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: `${context.entity.type.titleCase()} Selection`},
             content: `Only one background or destiny allowed at a time.  Please remove the existing one before adding a new one.`,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
+            ok: {label: "Ok"}
+        });
         return false
     }
 
@@ -384,25 +369,13 @@ const handlePrerequisites = async (context) => {
     }
 
         if (context.offerOverride) {
-            let override = await Dialog.wait({
-                title: "You Don't Meet the Prerequisites!",
+            let override = await foundry.applications.api.DialogV2.wait({
+                window: {title: "You Don't Meet the Prerequisites!"},
                 content: `You do not meet the prerequisites:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
-                buttons: {
-                    ok: {
-                        icon: '<i class="fas fa-check"></i>',
-                        label: 'Ok',
-                        callback: () => {
-                            return false
-                        }
-                    },
-                    override: {
-                        icon: '<i class="fas fa-check"></i>',
-                        label: 'Override',
-                        callback: () => {
-                            return true
-                        }
-                    }
-                }
+                buttons: [
+                    {action: "ok", label: "Ok", icon: "fas fa-check", default: true, callback: () => false},
+                    {action: "override", label: "Override", icon: "fas fa-check", callback: () => true}
+                ]
             });
             if (!override) {
                 return false;

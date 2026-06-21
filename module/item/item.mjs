@@ -5,7 +5,7 @@ import {
     toNumber,
     unique
 } from "../common/util.mjs";
-import {sizeArray, uniqueKey} from "../common/constants.mjs";
+import {sizeArray, uniqueKey, ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {changeSize} from "../actor/size.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
@@ -21,13 +21,6 @@ import {generateAction} from "../action/generate-action.mjs";
  */
 export class SWSEItem extends Item {
 
-    async _preUpdate(changed, options, user) {
-        if(this.type !== changed.type){
-            options.recursive = false;
-        }
-        await super._preUpdate(changed, options, user);
-        //changed.system = changed.system || {};
-    }
 
     get displayName(){
         return SWSEItem.buildItemName(this)
@@ -110,7 +103,7 @@ export class SWSEItem extends Item {
             case "cleanup-droidUnarmedDamage":
                 const changes = this.changes.filter(c => c.key !== "droidUnarmedDamage");
                 const mediumSizeDie = this.getMediumSizeDieForDroidAppendage(this.name);
-                changes.push({key: "droidUnarmedDamageScalable", value: mediumSizeDie, mode: CONST.ACTIVE_EFFECT_MODES.ADD})
+                changes.push({key: "droidUnarmedDamageScalable", value: mediumSizeDie, mode: ACTIVE_EFFECT_MODES.ADD})
                 this.update({"system.changes": changes})
                 break;
         }
@@ -552,7 +545,7 @@ export class SWSEItem extends Item {
 
     get mods() {
         let actor = this.actor;
-        if (!actor || !actor.data || !actor.items) {
+        if (!actor || !actor.items) {
             return [];
         }
 
@@ -977,16 +970,11 @@ export class SWSEItem extends Item {
 
             if (meetsPrereqs.doesFail) {
                 if(!options.silent){
-                    new Dialog({
-                        title: "You Don't Meet the Prerequisites!",
+                    foundry.applications.api.DialogV2.prompt({
+                        window: {title: "You Don't Meet the Prerequisites!"},
                         content: `You do not meet the prerequisites for the ${droppedItem.finalName} class:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
-                        buttons: {
-                            ok: {
-                                icon: '<i class="fas fa-check"></i>',
-                                label: 'Ok'
-                            }
-                        }
-                    }).render(true);
+                        ok: {label: "Ok"}
+                    });
                 }
                 return {success:false};
             }
@@ -1274,7 +1262,7 @@ export class SWSEItem extends Item {
         if (!item) {
             return;
         }
-        let items = this.items?.filter(i => i._id !== item.data._id);
+        let items = this.items?.filter(i => i._id !== item._id);
         await this.safeUpdate({"system.items": items});
         await item.safeUpdate({"system.hasItemOwner": false});
     }
@@ -1421,80 +1409,36 @@ export class SWSEItem extends Item {
         return "";
     }
 
-    static getItemDialogue(attack, actor) {
-        let templateType = "attack";
-        const template = `systems/swse/templates/chat/${templateType}-card.hbs`;
-
-        let content = `<p><button type="button" class="roll" data-roll="${attack.th}" data-name="${attack.name} Attack Roll">${attack.name} Roll Attack</button></p>
-                       <p><button type="button" class="roll" data-roll="${attack.dam}" data-name="${attack.name} Damage Roll">${attack.name} Roll Damage</button></p>`
-
-        return new Dialog({
-            title: 'Attacks',
-            content: content,
-            buttons: {
-                close: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Close'
-                }
-            },
-            render: html => {
-                html.find("button.roll").on("click", (event) => {
-                    let target = $(event.currentTarget);
-                    let formula = target.data("roll");
-                    let name = target.data("name");
-                    let modifications = target.data("modifications");
-                    let notes = target.data("notes");
-
-                    actor.sendRollToChat(template, formula, modifications, notes, name, actor);
-                });
-            }
-        })
-    }
-
     async setAttribute(attribute, value, options = {}) {
         let update = this.getUpdateObjectForUpdatingAttribute(attribute, value);
         return await this.safeUpdate(update, options);
     }
 
+    // Live item modifiers are stored in `system.changes` (the legacy `system.attributes`
+    // field was renamed in v10+). Update that array in place: edit matching keys, or append.
     getUpdateObjectForUpdatingAttribute(attribute, value) {
-        let attributesForUpdate = this.getAttributesForUpdate(attribute);
-        if (Object.keys(attributesForUpdate).length > 0) {
-            for (let attribute of Object.values(attributesForUpdate)) {
-                attribute.value = value;
-            }
+        const changes = foundry.utils.deepClone(this._changesAsArray());
+        const matches = changes.filter(c => c?.key === attribute);
+        if (matches.length > 0) {
+            for (const c of matches) c.value = value;
         } else {
-            let nullEntry = Object.entries(this.system.attributes).find(entry => entry[1] === null)
-            if (nullEntry) {
-                attributesForUpdate[nullEntry[0]] = {value: value, key: attribute};
-            } else {
-                attributesForUpdate[Object.entries(this.system.attributes).length] = {value: value, key: attribute};
-            }
+            changes.push({key: attribute, value, mode: ACTIVE_EFFECT_MODES.ADD});
         }
-        let update = this.buildUpdateObjectForAttributes(attributesForUpdate);
-        return update;
+        return this.buildUpdateObjectForAttributes(changes);
     }
 
-    getAttributesForUpdate(attribute) {
-        let attributes = {};
-        for (let entry of Object.entries(this.system.attributes)) {
-            if (entry[1]?.key === attribute) {
-                attributes[entry[0]] = entry[1];
-            }
-        }
-        return attributes;
+    _changesAsArray() {
+        const c = this.system.changes;
+        return Array.isArray(c) ? c : Object.values(c ?? {});
     }
 
-    setAttributes(attributes, options = {}) {
-        let update = this.buildUpdateObjectForAttributes(attributes);
+    setAttributes(changes, options = {}) {
+        let update = this.buildUpdateObjectForAttributes(changes);
         return this.safeUpdate(update, options);
     }
 
-    buildUpdateObjectForAttributes(attributes) {
-        let update = {};
-        update._id = this._id
-        update.system = {};
-        update.system.attributes = attributes;
-        return update;
+    buildUpdateObjectForAttributes(changes) {
+        return {_id: this._id, system: {changes: Array.isArray(changes) ? changes : Object.values(changes ?? {})}};
     }
 
     setModeAttributes(modeIndex, attributes) {
@@ -1741,7 +1685,9 @@ export class SWSEItem extends Item {
         let changes = [];
         changes.push(...Object.values(item.system.attributes || {}))
         changes.push(...item.system.changes)
-        let activeEffect = DEFAULT_MODIFICATION_EFFECT;
+        // deepClone: DEFAULT_MODIFICATION_EFFECT is a shared module constant — mutating it in place
+        // (incl. its nested flags.swse) would corrupt the template for every subsequent mod attach.
+        let activeEffect = foundry.utils.deepClone(DEFAULT_MODIFICATION_EFFECT);
         activeEffect.name = item.name;
         activeEffect.changes = changes;
         activeEffect.img = item.img;
@@ -1753,7 +1699,7 @@ export class SWSEItem extends Item {
         if (item.effects && item.effects.filter(i => i).length > 0) {
             const effects = []
             item.effects.forEach(effect => {
-                let activeEffect = {...DEFAULT_MODE_EFFECT};
+                let activeEffect = foundry.utils.deepClone(DEFAULT_MODE_EFFECT);
                 activeEffect.name = effect.name;
                 activeEffect.disabled = effect.disabled;
                 activeEffect.changes = effect.changes;

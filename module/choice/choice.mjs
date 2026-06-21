@@ -148,67 +148,57 @@ export async function activateChoices(item, context) {
             return {success: false, items: []};
         }
 
-        let response = await Dialog.prompt({
-            title: greetingString,
+        let response = await foundry.applications.api.DialogV2.prompt({
+            window: {title: greetingString},
             content: content,
-            rejectClose: async (html) => {
-                return false
-            },
-            render: (html) => {
-                const selects = html.find(".choice");
-                if(choice.uniqueChoices){
+            rejectClose: false,
+            render: (event, dialog) => {
+                const selects = dialog.element.querySelectorAll(".choice");
+                if (choice.uniqueChoices) {
                     initializeUniqueSelection(selects);
-                    selects.on("change", () => uniqueSelection(selects));
+                    selects.forEach(s => s.addEventListener("change", () => uniqueSelection(selects)));
                 }
-                selects.on("change", (event) => {
-                    const target = $(event.target)
-                    if(options){
+                selects.forEach(s => s.addEventListener("change", (event) => {
+                    if (options) {
                         const option = options.find(o => o.name === event.target.value);
-                        const custom = target.parent().find(".custom-value")
-                        if(option.customType){
-                            if(option.customType === "color"){
-
-                                custom.append( `<input type="${option.customType}" data-custom-type="${option.customType}">`);
-                            }
-                        } else {
-                            custom.empty();
+                        const custom = event.target.parentElement.querySelector(".custom-value");
+                        if (option?.customType === "color") {
+                            custom.insertAdjacentHTML('beforeend',
+                                `<input type="${option.customType}" data-custom-type="${option.customType}">`);
+                        } else if (custom) {
+                            custom.innerHTML = '';
                         }
                     }
-                })
+                }));
             },
-            callback: async (html) => {
-                let find = html.find(".choice");
-                if(find.length === 0){
-                    return false;
-                }
-                let items = [];
-                for (let foundElement of find) {
-                    if (!foundElement) {
-                        return;
-                    }
-                    let elementValue = foundElement.value || foundElement.innerText;
-                    if(options){
-                        const option = options.find(o => o.name === elementValue);
-                        if(option.customType){
-                            if(option.customType === "color"){
-                                const custom = $(foundElement).parent().find(".custom-value input")
-                                const value = custom[0].value;
-                                let regExp = new RegExp(`#${option.customType}#`, "g");
-                                for(const entry of Object.entries(option.payloads)){
-                                    option.payloads[entry[0]] = entry[1].replace(regExp, value)
+            ok: {
+                label: "Confirm",
+                callback: async (event, button, dialog) => {
+                    const find = dialog.element.querySelectorAll(".choice");
+                    if (find.length === 0) return false;
+                    let items = [];
+                    for (let foundElement of find) {
+                        if (!foundElement) return;
+                        let elementValue = foundElement.value || foundElement.innerText;
+                        if (options) {
+                            const option = options.find(o => o.name === elementValue);
+                            if (option?.customType === "color") {
+                                const custom = foundElement.parentElement.querySelector(".custom-value input");
+                                const value = custom?.value ?? '';
+                                const regExp = new RegExp(`#${option.customType}#`, "g");
+                                for (const entry of Object.entries(option.payloads)) {
+                                    option.payloads[entry[0]] = entry[1].replace(regExp, value);
                                 }
-
                             }
                         }
+                        items.push(...await resolveActionsFromChoice(choice, item, elementValue, options));
                     }
-                    items.push(...await resolveActionsFromChoice(choice, item, elementValue, options));
+                    return {success: true, items}
                 }
-
-                return {success: true, items}
             }
         });
 
-        if (response === false) {
+        if (!response) {
             return {success: false, items: []};
         }
         items.push(...response.items)

@@ -19,11 +19,11 @@
     "chai": "^6.2.0",
     "eslint": "^8.23.0",
     "gulp": "^4.0.2",
-    "gulp-autoprefixer": "^6.1.0",
-    "gulp-sass": "^5.1.0",
-    "gulp-sourcemaps": "^2.6.5",
+    "gulp-autoprefixer": "^8.0.0",
+    "gulp-sass": "^6.0.0",
+    "gulp-sourcemaps": "^3.0.0",
     "leader-line-new": "^1.1.9",
-    "node-sass": "^8.0.0"
+    "sass": "^1.77.0"
   },
   "devDependencies": {
     "@ethaks/fvtt-quench": "^0.10.0",

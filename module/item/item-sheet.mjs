@@ -1,8 +1,5 @@
-/**
- * Extend the basic ItemSheet with some very simple modifications
- * @extends {ItemSheet}
- */
 import {getParentByHTMLClass, onCollapseToggle, toChat, toNumber} from "../common/util.mjs";
+import {ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
 import {
     _adjustPropertyBySpan,
     onChangeControl,
@@ -13,163 +10,158 @@ import {
 import {onAmmunition} from "./ammunition/ammunitionDelegate.mjs";
 
 
-export class SWSEItemSheet extends foundry.appv1.sheets.ItemSheet {
-    constructor(...args) {
-        super(...args);
+export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.sheets.ItemSheetV2) {
+
+    constructor(options = {}) {
+        super(options);
         this._pendingUpdates = {};
-        //this.options.submitOnChange = false;
+        // Persists active tab across re-renders
+        this._activeTabGroups = { primary: "summary", levels: "1" };
     }
 
-    /** @override */
-    static get defaultOptions() {
-        return foundry.utils.mergeObject(super.defaultOptions, {
-            classes: ["swse", "sheet", "item"],
-            width: 520,
-            height: 480,
-            tabs: [{navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "summary"},
-                {navSelector: ".level-tabs", contentSelector: ".level-body", initial: "1"}],
-            debug: false
-        });
-    }
+    static DEFAULT_OPTIONS = {
+        classes: ["swse", "sheet", "item"],
+        position: { width: 520, height: 480 },
+        window: { resizable: true },
+        form: {
+            submitOnChange: true,
+            closeOnSubmit: false
+        }
+    };
+
+    static PARTS = {
+        main: {
+            template: "systems/swse/templates/item/item-sheet.hbs"
+        }
+    };
 
     /** @override */
-    get template() {
-        const path = "systems/swse/templates/item";
-        return `${path}/item-sheet.hbs`;
-    }
-
-    /* -------------------------------------------- */
-
-    /** @override */
-    getData(options) {
-        let data = super.getData(options);
-
-        data.modes = Object.entries(CONST.ACTIVE_EFFECT_MODES).reduce((obj, e) => {
-            obj[e[1]] = game.i18n.localize("EFFECT.MODE_"+e[0]);
+    async _prepareContext(options) {
+        const context = await super._prepareContext(options);
+        context.item = this.item;
+        context.cssClass = this.isEditable ? "editable" : "locked";
+        context.options = this.options;
+        context.modes = Object.entries(ACTIVE_EFFECT_MODES).reduce((obj, e) => {
+            obj[e[1]] = game.i18n.localize("EFFECT.MODE_" + e[0]);
             return obj;
-        }, {})
-        return data;
+        }, {});
+        return context;
     }
 
-    /* -------------------------------------------- */
-
     /** @override */
-    setPosition(options = {}) {
-        const position = super.setPosition(options);
-        const sheetBody = this.element.find(".sheet-body");
-        const bodyHeight = position.height - 192;
-        sheetBody.css("height", bodyHeight);
-        return position;
-    }
+    _onRender(context, options) {
+        super._onRender(context, options);
+        const html = this.element;
 
-    /* -------------------------------------------- */
+        // Tab navigation — primary sheet tabs and level sub-tabs
+        this._activateTabGroup(html, ".sheet-tabs", ".sheet-body > .tab", "primary");
+        this._activateTabGroup(html, ".level-tabs", ".level-body .tab", "levels");
 
-    /** @override */
-    activateListeners(html) {
-        super.activateListeners(html);
+        html.querySelector('[data-action="to-chat"]')
+            ?.addEventListener("click", this._onToChat.bind(this));
+        html.querySelectorAll(".collapse-toggle")
+            .forEach(el => el.addEventListener("click", ev => onCollapseToggle(ev)));
 
-        html.find('[data-action="to-chat"]').click(this._onToChat.bind(this));
-
-        html.find(".collapse-toggle").on("click", event => onCollapseToggle(event)) //TODO can i remove this?
-        // Everything below here is only needed if the sheet is editable
         if (!this.isEditable) return;
 
-        html.find(".toggle").on("click", onToggle.bind(this))
-        html.find('.app.sheet.item').each((i, li) => {
-            li.addEventListener("drop", (ev) => this._onDrop(ev));
-        });
+        html.querySelectorAll(".toggle")
+            .forEach(el => el.addEventListener("click", onToggle.bind(this)));
+        html.querySelectorAll(".app.sheet.item")
+            .forEach(el => el.addEventListener("drop", ev => this._onDrop(ev)));
 
-        // Effect Dragging
-        html.find("li.draggable").each((i, li) => {
+        // Drag-start on draggable effect rows
+        html.querySelectorAll("li.draggable").forEach(li => {
             if (li.classList.contains("inventory-header")) return;
             li.setAttribute("draggable", true);
-            li.addEventListener("dragstart", (ev) => this._onDragStart(ev), false);
+            li.addEventListener("dragstart", ev => this._onDragStart(ev), false);
         });
 
-        html.find('[data-action="item-warning"]').click(async (e) => {
-            this.item.resolveWarning(e)
-        })
+        html.querySelectorAll('[data-action="item-warning"]')
+            .forEach(el => el.addEventListener("click", async e => this.item.resolveWarning(e)));
 
-        if (this.actor) {
-            // Update Inventory Item
-            html.find('[data-action="view"]').click(this.actor.sheet._onItemEdit.bind(this.actor.sheet));
-
-            // Delete Inventory Item
-            html.find('.item-delete').click(ev => {
-                const li = $(ev.currentTarget).parents(".item");
-                //let itemToDelete = this.item.items.filter(item => item._id === li.data("itemId"))[0];
-                let ownedItem = this.item.actor.items.get(li.data("itemId"));
-                this.item.revokeOwnership(ownedItem);
-            });
+        if (this.item.actor) {
+            html.querySelectorAll('[data-action="view"]')
+                .forEach(el => el.addEventListener("click",
+                    this.item.actor.sheet._onItemEdit.bind(this.item.actor.sheet)));
+            html.querySelectorAll(".item-delete")
+                .forEach(el => el.addEventListener("click", ev => {
+                    const li = ev.currentTarget.closest(".item");
+                    const ownedItem = this.item.actor.items.get(li.dataset.itemId);
+                    this.item.revokeOwnership(ownedItem);
+                }));
         }
 
-        html.find('[data-action="class-control"]').click(this._onClassControl.bind(this));
-        html.find('[data-action="provided-item-control"]').click(this._onProvidedItemControl.bind(this));
-        html.find('[data-action="prerequisite-control"]').click(this._onPrerequisiteControl.bind(this));
-        html.find('[data-action="modifier-control"]').click(this._onModifierControl.bind(this));
-        html.find('[data-action="effect-control"]').click(onEffectControl.bind(this));
-        html.find('[data-action|="ammunition"]').click(onAmmunition.bind(this));
+        html.querySelectorAll('[data-action="class-control"]')
+            .forEach(el => el.addEventListener("click", this._onClassControl.bind(this)));
+        html.querySelectorAll('[data-action="provided-item-control"]')
+            .forEach(el => el.addEventListener("click", this._onProvidedItemControl.bind(this)));
+        html.querySelectorAll('[data-action="prerequisite-control"]')
+            .forEach(el => el.addEventListener("click", this._onPrerequisiteControl.bind(this)));
+        html.querySelectorAll('[data-action="modifier-control"]')
+            .forEach(el => el.addEventListener("click", this._onModifierControl.bind(this)));
+        html.querySelectorAll('[data-action="effect-control"]')
+            .forEach(el => el.addEventListener("click", onEffectControl.bind(this)));
+        html.querySelectorAll('[data-action|="ammunition"]')
+            .forEach(el => el.addEventListener("click", onAmmunition.bind(this)));
 
+        html.querySelectorAll(".value-plus").forEach(el =>
+            el.addEventListener("click", ev => {
+                const name = ev.currentTarget.name;
+                const current = foundry.utils.getProperty(this.item, name);
+                const highAttr = ev.currentTarget.dataset.high;
+                const value = current + 1;
+                const update = {};
+                foundry.utils.setProperty(update, name,
+                    highAttr !== undefined ? Math.min(value, Number(highAttr)) : value);
+                this.item.safeUpdate(update);
+            }));
 
-        //TODO switch to data action
-        html.find('.value-plus').click(ev => {
-            let target = $(ev.currentTarget)
-            let name = ev.currentTarget.name;
+        html.querySelectorAll(".value-minus").forEach(el =>
+            el.addEventListener("click", ev => {
+                const name = ev.currentTarget.name;
+                const current = foundry.utils.getProperty(this.item, name);
+                const lowAttr = ev.currentTarget.dataset.low;
+                const value = current - 1;
+                const update = {};
+                foundry.utils.setProperty(update, name,
+                    lowAttr !== undefined ? Math.max(value, Number(lowAttr)) : value);
+                this.item.safeUpdate(update);
+            }));
 
-            const current = foundry.utils.getProperty(this.object, name);
-            const update = {};
+        html.querySelectorAll("[data-action=direct-field]")
+            .forEach(el => el.addEventListener("click", ev =>
+                onSpanTextInput.call(this, ev, _adjustPropertyBySpan.bind(this), "text")));
 
-            const value = current + 1;
-            foundry.utils.setProperty(
-                update,
-                name,
-                typeof target.data("high") === "number" ?
-                    Math.min(value, target.data("high")) :
-                    value
-            );
-            this.object.safeUpdate(update);
-        });
-// TODO switch to data action
-        html.find('.value-minus').click(ev => {
-            let target = $(ev.currentTarget)
-            let name = ev.currentTarget.name;
-
-            const current = foundry.utils.getProperty(this.object, name);
-            const update = {};
-
-            const value = current - 1;
-            foundry.utils.setProperty(
-                update,
-                name,
-                typeof target.data("low") === "number" ?
-                    Math.max(value, target.data("low")) :
-                    value
-            );
-            this.object.safeUpdate(update);
-        });
-
-        // Add general text box (span) handler
-        // html.find("span.text-box.direct").on("click", (event) => {
-        //     onSpanTextInput.call(this, event, null, "text"); // this._adjustItemPropertyBySpan.bind(this)
-        // });
-        html.find("[data-action=direct-field]").on("click", (event) => {
-            onSpanTextInput.call(this, event, _adjustPropertyBySpan.bind(this), "text"); // this._adjustItemPropertyBySpan.bind(this)
-        });
-
-
-        // html.find("select").on("change", changeSelect.bind(this));
-        // const numberInputs =  html.find("input[type=number],input[type=text]")
-        // numberInputs.on("change", changeText.bind(this));
-        // numberInputs.on("keydown", (event) => {
-        //     const key = event.which;
-        //     if (key === 13) {
-        //         changeText.call(this, event);
-        //     }
-        // })
-        // html.find("input[type=checkbox]").on("click", changeCheckbox.bind(this));
-        html.find('[data-action="change-control"]').click(onChangeControl.bind(this));
+        html.querySelectorAll('[data-action="change-control"]')
+            .forEach(el => el.addEventListener("click", onChangeControl.bind(this)));
     }
 
+    /**
+     * Activate a tab group: bind click handlers on nav links and show the correct content panel.
+     * State is persisted in this._activeTabGroups[groupKey] across re-renders.
+     */
+    _activateTabGroup(root, navSelector, contentSelector, groupKey) {
+        const nav = root.querySelector(navSelector);
+        if (!nav) return;
+        const links = nav.querySelectorAll("[data-tab]");
+        const contents = root.querySelectorAll(contentSelector);
+        const initial = this._activeTabGroups[groupKey] ?? links[0]?.dataset.tab;
+
+        const activate = (tabId) => {
+            this._activeTabGroups[groupKey] = tabId;
+            links.forEach(l => l.classList.toggle("active", l.dataset.tab === tabId));
+            contents.forEach(c => c.classList.toggle("active", c.dataset.tab === tabId));
+        };
+
+        links.forEach(link =>
+            link.addEventListener("click", ev => activate(ev.currentTarget.dataset.tab)));
+
+        activate(initial);
+    }
+
+    /* -------------------------------------------- */
+    /*  Event Handlers                               */
+    /* -------------------------------------------- */
 
     _onToChat(event) {
         event.preventDefault();
@@ -179,217 +171,155 @@ export class SWSEItemSheet extends foundry.appv1.sheets.ItemSheet {
         const actionCompendium = a.dataset.actionCompendium;
 
         let item;
-
         if (actorId) {
-            const actor = game.actors.get(actorId);
-            item = actor.items.find(item => item._id === itemId);
+            item = game.actors.get(actorId)?.items.find(i => i._id === itemId);
         } else if (actionCompendium) {
-            let compendium = game.packs.find(pack => pack.collection === actionCompendium);
-            item = compendium.get(itemId)
+            item = game.packs.find(p => p.collection === actionCompendium)?.get(itemId);
         } else {
             item = game.items.get(itemId);
         }
 
-        let content = item.description || item.system?.description
-
-        toChat(content, this.object.parent, item.name)
+        const content = item.description || item.system?.description;
+        toChat(content, this.item.parent, item.name);
     }
-
-
-
-
 
     /** @override */
-    _canDragStart(selector) {
-        return true;
-    }
+    _canDragStart(selector) { return true; }
 
-    /* -------------------------------------------- */
     /** @override */
-    _canDragDrop(selector) {
-        return true;
-    }
+    _canDragDrop(selector) { return true; }
 
     /** @override */
     _onDragStart(event) {
-        let dragData = {};
+        const dragData = {};
         const li = event.currentTarget;
-
-        // Create drag data
         dragData.itemId = this.item.id;
-       // dragData.uuid = li.dataset.uuid
 
         const owner = this.item.actor;
-        if(owner){
+        if (owner) {
             dragData.owner = owner;
             dragData.actorId = owner.id;
             dragData.sceneId = owner.isToken ? canvas.scene?.id : null;
-            dragData.tokenId = owner.isToken ? this.actor.token.id : null;
+            dragData.tokenId = owner.isToken ? this.item.actor.token.id : null;
         }
 
-        // Owned Items
         if (li.dataset.itemId) {
             dragData.modId = li.dataset.itemId;
             dragData.type = "Item";
         }
-
-        if(li.dataset.effectId){
-            dragData.effectId = li.dataset.effectId
-            dragData.effectUuid = li.dataset.uuid
+        if (li.dataset.effectId) {
+            dragData.effectId = li.dataset.effectId;
+            dragData.effectUuid = li.dataset.uuid;
             dragData.type = "ActiveEffect";
         }
 
         event.dataTransfer.setData("text/plain", JSON.stringify(dragData));
-        //super._onDragStart(event);
     }
 
-    /* -------------------------------------------- */
     /** @override */
     async _onDrop(event) {
         if (!this.item.canUserModify(game.user, 'update')) return false;
-        // Try to extract the droppedItem
         let droppedItem;
         try {
             droppedItem = JSON.parse(event.dataTransfer.getData("text/plain"));
         } catch (err) {
-            console.error(`Parsing error: ${event.dataTransfer.getData("text/plain")}`)
+            console.error(`Parsing error: ${event.dataTransfer.getData("text/plain")}`);
             return false;
         }
-        // Try to find any specific area that the item is dropped in
-        let effect = getParentByHTMLClass(event, "effect")
-        if(effect){
-            droppedItem.targetEffectUuid = effect.dataset.uuid;
-        }
-        await this.object.handleDroppedItem(droppedItem);
+        const effect = getParentByHTMLClass(event, "effect");
+        if (effect) droppedItem.targetEffectUuid = effect.dataset.uuid;
+        await this.item.handleDroppedItem(droppedItem);
     }
 
-
-
-
+    /* -------------------------------------------- */
+    /*  Item Attachment Helpers                      */
+    /* -------------------------------------------- */
 
     _canAttach(application) {
-        if (!application) {
-            return true;
-        }
+        if (!application) return true;
         application = (application + "").trim();
 
-        let hasParens = this.hasParens(application);
-        if (hasParens) {
-            return this._canAttach(hasParens[1]);
-        }
+        const hasParens = this.hasParens(application);
+        if (hasParens) return this._canAttach(hasParens[1]);
 
-        let ors = this._findZeroDepth(application, " OR ");
+        const ors = this._findZeroDepth(application, " OR ");
         if (ors.length > 0) {
-            for (let or of ors) {
+            for (const or of ors) {
                 for (let i = or.start; i < or.end; i++) {
-                    application = application.substring(0, i) + 'X' + application.substring(i + 1)
+                    application = application.substring(0, i) + 'X' + application.substring(i + 1);
                 }
             }
-
-            let toks = application.split("XXXX");
-            let isTruthy = false;
-            for (let tok of toks) {
-                isTruthy = isTruthy || this._canAttach(tok)
-            }
-            return isTruthy;
+            return application.split("XXXX").some(tok => this._canAttach(tok));
         }
 
-        let ands = this._findZeroDepth(application, " AND ");
+        const ands = this._findZeroDepth(application, " AND ");
         if (ands.length > 0) {
-            for (let or of ors) {
-                for (let i = ands.start; i < ands.end; i++) {
-                    application = application.substring(0, i) + 'X' + application.substring(i + 1)
+            for (const and of ands) {
+                for (let i = and.start; i < and.end; i++) {
+                    application = application.substring(0, i) + 'X' + application.substring(i + 1);
                 }
             }
-
-            let toks = application.split("XXXXX");
-            let isTruthy = true;
-            for (let tok of toks) {
-                isTruthy = isTruthy && this._canAttach(tok)
-            }
-            return isTruthy;
+            return application.split("XXXXX").every(tok => this._canAttach(tok));
         }
 
-        if (application === 'WEAPON') {
-            return this.object.type === 'weapon';
-        }
-        if (application === 'ARMOR') {
-            return this.object.type === 'armor';
-        }
-        if (application === 'ION') {
-            return this.object.system.weapon.type === 'Energy (Ion)';
-        }
-        if (application === 'STUN') {
-            return this.object.system.weapon.stun?.isAvailable;
-        }
+        if (application === 'WEAPON') return this.item.type === 'weapon';
+        if (application === 'ARMOR') return this.item.type === 'armor';
+        if (application === 'ION') return this.item.system.weapon.type === 'Energy (Ion)';
+        if (application === 'STUN') return this.item.system.weapon.stun?.isAvailable;
         return false;
     }
 
     hasParens(application) {
-        if (!application.startsWith("(")) {
-            return false;
-        }
+        if (!application.startsWith("(")) return false;
         let depth = 0;
         for (let i = 0; i < application.length; i++) {
-            let char = application.charAt(i);
-            if (char === '(') {
-                depth++;
-            } else if (char === ')') {
-                depth--;
-            }
-            if (depth === 0) {
-                return application.length - 1 === i;
-            }
-
+            const char = application.charAt(i);
+            if (char === '(') depth++;
+            else if (char === ')') depth--;
+            if (depth === 0) return application.length - 1 === i;
         }
-
         return false;
     }
 
     _findZeroDepth(term, search) {
-        let found = [];
+        const found = [];
         let depth = 0;
         for (let i = 0; i < term.length; i++) {
-            let char = term.charAt(i);
-            if (char === '(') {
-                depth++;
-            } else if (char === ')') {
-                depth--;
-            } else if (term.substring(i).startsWith(search) && depth === 0) {
-                found.push({start: i, end: i + search.length})
+            const char = term.charAt(i);
+            if (char === '(') depth++;
+            else if (char === ')') depth--;
+            else if (term.substring(i).startsWith(search) && depth === 0) {
+                found.push({ start: i, end: i + search.length });
             }
         }
         return found;
     }
 
-    createItemAttribute(attributeId, level, modeId) {
-        let content = `<label>Key:
-            <input id="key">
-            </label>
-            <br/>
-        <label>Value:
-            <input id="value">
-            </label>
-        `;
+    /* -------------------------------------------- */
+    /*  Item Data Control Dialogs                    */
+    /* -------------------------------------------- */
 
-        let options = {
-            title: "New Attribute",
+    createItemAttribute(attributeId, level, modeId) {
+        const content = `<label>Key:<input id="key"></label><br/>
+                         <label>Value:<input id="value"></label>`;
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "New Attribute"},
             content,
-            callback: async (html) => {
-                let key = html.find("#key")[0].value;
-                let value = html.find("#value")[0].value;
+            ok: {label: "Confirm", callback: (event, button, dialog) => {
+                const html = dialog.element;
+                const key = html.querySelector("#key").value;
+                const value = html.querySelector("#value").value;
 
                 let updateData = {};
                 let data = updateData;
                 if (level) {
                     updateData.levels = {};
-                    updateData.levels[level] = {};
-                    updateData.levels[level].data = {};
+                    updateData.levels[level] = { data: {} };
                     data = updateData.levels[level].data;
                 }
 
                 if (modeId !== undefined) {
-                    for (let tok of `${modeId}`.split(".")) {
+                    for (const tok of `${modeId}`.split(".")) {
                         data.modes = {};
                         data.modes[tok] = {};
                         data = data.modes[tok];
@@ -397,28 +327,22 @@ export class SWSEItemSheet extends foundry.appv1.sheets.ItemSheet {
                 }
 
                 data.attributes = {};
-                data.attributes[attributeId] = {key, value};
+                data.attributes[attributeId] = { key, value };
                 this.item.updateData(updateData);
-            }
-        }
-
-        Dialog.prompt(options);
+            }}
+        });
     }
 
     createItemMode(modeId, level, parentModeId) {
-        let content = `
-        <label>Name:</label>
-            <input id="name">
-        <label>Group:</label>
-            <input id="group">
-        `;
-
-        let options = {
-            title: "New Mode",
+        const content = `<label>Name:</label><input id="name">
+                         <label>Group:</label><input id="group">`;
+        foundry.applications.api.DialogV2.prompt({
+            window: {title: "New Mode"},
             content,
-            callback: async (html) => {
-                let name = html.find("#name")[0].value;
-                let group = html.find("#group")[0].value;
+            ok: {label: "Confirm", callback: (event, button, dialog) => {
+                const html = dialog.element;
+                const name = html.querySelector("#name").value;
+                const group = html.querySelector("#group").value;
 
                 let updateData = {};
                 let data = updateData;
@@ -429,9 +353,7 @@ export class SWSEItemSheet extends foundry.appv1.sheets.ItemSheet {
                 }
 
                 if (parentModeId !== undefined) {
-                    let toks = `${parentModeId}`.split(".");
-
-                    for (let tok of toks) {
+                    for (const tok of `${parentModeId}`.split(".")) {
                         data.modes = {};
                         data.modes[tok] = {};
                         data = data.modes[tok];
@@ -439,121 +361,107 @@ export class SWSEItemSheet extends foundry.appv1.sheets.ItemSheet {
                 }
 
                 data.modes = {};
-                data.modes[modeId] = {name, group, attributes: {}};
+                data.modes[modeId] = { name, group, attributes: {} };
                 this.item.updateData(updateData);
-            }
-        }
-
-        Dialog.prompt(options);
+            }}
+        });
     }
 
+    /* -------------------------------------------- */
+    /*  Sheet Control Handlers                       */
+    /* -------------------------------------------- */
 
-    _onPrerequisiteControl(event){
-        let element = $(event.currentTarget);
-        let path = element.data("path");
+    _onPrerequisiteControl(event) {
+        const element = event.currentTarget;
+        const path = element.dataset.path;
 
-        let system = this.item.system || this.item._source.system
-
-        for(let tok of path.substring(5).split(".")){
-            if(!!system[tok]) {
-                system = system[tok];
-            }
+        let system = this.item.system || this.item._source.system;
+        for (const tok of path.substring(5).split(".")) {
+            if (system[tok]) system = system[tok];
         }
 
-        let updateData = {};
-        switch (element.data("type")){
+        const updateData = {};
+        switch (element.dataset.type) {
             case 'remove-this-prerequisite':
                 updateData[path] = null;
                 break;
-            case 'add-child-prerequisite':
-                let maxKey = (Math.max(...Object.keys(system).map(k => toNumber(k))) || 0) +1
+            case 'add-child-prerequisite': {
+                const maxKey = (Math.max(...Object.keys(system).map(k => toNumber(k))) || 0) + 1;
                 let selectedKey = maxKey;
-                for(let i = 0; i <=maxKey; i++){
-                    if(system[i] === undefined || system[i] === null){
-                        selectedKey = i;
-                    }
+                for (let i = 0; i <= maxKey; i++) {
+                    if (system[i] === undefined || system[i] === null) selectedKey = i;
                 }
-                if(path.endsWith("child")){
-
-                    updateData[`${path}`] = {};
-                } else {
-                    updateData[`${path}.${selectedKey}`] = {};
-                }
+                updateData[path.endsWith("child") ? path : `${path}.${selectedKey}`] = {};
                 break;
+            }
         }
         this.item.safeUpdate(updateData);
     }
 
-    _onModifierControl(event){
-        let element = $(event.currentTarget);
-        let path = element.data("path");
+    _onModifierControl(event) {
+        const element = event.currentTarget;
+        const path = element.dataset.path;
 
-        let system = this.item.system || this.item._source.system
-
-        for(let tok of path.substring(5).split(".")){
-            if(!!system[tok]) {
-                system = system[tok];
-            }
+        let system = this.item.system || this.item._source.system;
+        for (const tok of path.substring(5).split(".")) {
+            if (system[tok]) system = system[tok];
         }
 
-        let updateData = {};
-        switch (element.data("type")){
+        const updateData = {};
+        switch (element.dataset.type) {
             case 'remove-this-modifier':
                 updateData[path] = null;
                 break;
-            case 'add-modifier':
-                let maxKey = (Math.max(...Object.keys(system).map(k => toNumber(k))) || 0) +1
+            case 'add-modifier': {
+                const maxKey = (Math.max(...Object.keys(system).map(k => toNumber(k))) || 0) + 1;
                 let selectedKey = maxKey;
-                for(let i = 0; i <=maxKey; i++){
-                    if(system[i] === undefined || system[i] === null){
-                        selectedKey = i;
-                    }
+                for (let i = 0; i <= maxKey; i++) {
+                    if (system[i] === undefined || system[i] === null) selectedKey = i;
                 }
-                if(path.endsWith("child")){
-
-                    updateData[`${path}`] = {};
-                } else {
-                    updateData[`${path}.${selectedKey}`] = {};
-                }
+                updateData[path.endsWith("child") ? path : `${path}.${selectedKey}`] = {};
                 break;
+            }
         }
         this.item.safeUpdate(updateData);
     }
 
     _onClassControl(event) {
-        let element = $(event.currentTarget);
-
-        let highestLevel = this.object.levels.map(c => c.flags.swse.level).reduce((a,b)=> Math.max(a,b),0);
-        switch (element.data("type")){
+        const element = event.currentTarget;
+        const highestLevel = this.item.levels
+            .map(c => c.flags.swse.level)
+            .reduce((a, b) => Math.max(a, b), 0);
+        switch (element.dataset.type) {
             case "add-level":
-                this.object.addClassLevel(highestLevel + 1)
+                this.item.addClassLevel(highestLevel + 1);
                 break;
             case "remove-level":
-                this.object.removeClassLevel(highestLevel)
+                this.item.removeClassLevel(highestLevel);
                 break;
         }
     }
 
     _onProvidedItemControl(event) {
-        let element = $(event.currentTarget);
-
-        let system = this.object.system || this.object._source.system
-        let entityId = element.data("entityId")
-        let updateData = {};
-        switch (element.data("type")){
+        const element = event.currentTarget;
+        const system = this.item.system || this.item._source.system;
+        const entityId = element.dataset.entityId;
+        const updateData = {};
+        switch (element.dataset.type) {
             case "delete-item":
-                if(Array.isArray(system.providedItems)){
-                    system.providedItems.forEach((item, i) => updateData[`system.providedItems.${i}`] = item)
+                if (Array.isArray(system.providedItems)) {
+                    system.providedItems.forEach((item, i) =>
+                        (updateData[`system.providedItems.${i}`] = item));
                 }
                 updateData[`system.providedItems.${entityId}`] = null;
                 break;
-            case "add-item":
-                updateData[`system.providedItems`] = (Array.isArray(system.providedItems) ? system.providedItems : Object.values(system.providedItems || {})) || [];
-                updateData[`system.providedItems`].push({name:"", type:"trait"})
+            case "add-item": {
+                const items = (Array.isArray(system.providedItems)
+                    ? system.providedItems
+                    : Object.values(system.providedItems || {})) || [];
+                items.push({ name: "", type: "trait" });
+                updateData["system.providedItems"] = items;
                 break;
+            }
         }
-        this.object.safeUpdate(updateData);
+        this.item.safeUpdate(updateData);
     }
-
-
 }

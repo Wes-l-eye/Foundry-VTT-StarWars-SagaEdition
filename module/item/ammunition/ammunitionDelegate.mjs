@@ -236,41 +236,28 @@ export class ItemAmmunitionDelegate {
         let result = await this.queueAmmunition(type, ammoItem);
         if (result.fail) {
             if (result.message === "NO ROOM IN QUEUE") {
-                new Dialog({
-                    title: "Weapon is Full",
+                foundry.applications.api.DialogV2.prompt({
+                    window: {title: "Weapon is Full"},
                     content: `There is no additional space in the ${this.item.name} for ${ammoItem.name}.`,
-                    buttons: {
-                        ok: {
-                            label: "Ok", callback: () => {
-                                return false;
-                            }
-                        }
-                    },
-                    default: "ok"
-                }).render(true)
+                    ok: {label: "Ok"}
+                });
             } else {
                 //do something here with a popup
                 console.error("INSUFFICIENT AMMO")
 
-                new Dialog({
-                    title: "Insufficient Ammunition",
+                foundry.applications.api.DialogV2.wait({
+                    window: {title: "Insufficient Ammunition"},
                     content: `You does not have any ${type} ammunition in your.  Clicking "Ignore" will reload your weapon, but weapons with special ammunition might not work as expected.`,
-                    buttons: {
-                        ok: {
-                            label: "Ok", callback: () => {
-                                return false;
-                            }
-                        },
-                        ignore: {
-                            label: "Ignore", callback: async () => {
-
+                    buttons: [
+                        {action: "ok", label: "Ok", default: true, callback: () => false},
+                        {
+                            action: "ignore", label: "Ignore", callback: async () => {
                                 await this.setAmmunition(type, {value: this.getCapacity(type)});
                                 return true;
                             }
                         }
-                    },
-                    default: "ok"
-                }).render(true)
+                    ]
+                });
             }
         } else {
             await this.setAmmunition(type, {value: this.getCapacity(type)});

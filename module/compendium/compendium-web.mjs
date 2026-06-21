@@ -2,9 +2,9 @@ import {getIndexEntriesByTypes} from "./compendium-util.mjs";
 import {meetsPrerequisites} from "../prerequisite.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
 
-export class CompendiumWeb extends Application {
+export class CompendiumWeb extends foundry.appv1.api.Application {
 
-    static _pattern = /\s\([\w#\s]*\)/
+    static _pattern = /\s\([\w#\s]*\)/;
     static _payloadPattern = new RegExp(CompendiumWeb._pattern, "g");
 
     static get defaultOptions() {
@@ -23,56 +23,41 @@ export class CompendiumWeb extends Application {
     constructor(...args) {
         super(...args);
 
-        this.cache = new SimpleCache()
+        this.cache = new SimpleCache();
         Hooks.on("renderApplication", async (event, target) => {
-            if (event.appId !== this.appId) { //is this really the best way to do this?  weird that applications aren't more contained
-                return;
-            }
+            if (event.appId !== this.appId) return;
+
+            // v1 Application render hook passes jQuery; coerce to the DOM element
+            // once here so all downstream native-DOM helpers receive an element.
+            target = (target && target.jquery) ? target[0] : target;
 
             this.options = args[0];
             this.options.homebrewEnabled = game.settings.get("swse", "enableHomebrewContent");
             this.target = target;
 
-            this.types = ['feat', 'talent']
+            this.types = ['feat', 'talent'];
+            if (this.options?.types) this.types = this.options.types;
 
-            if (this.options?.types) {
-                this.types = this.options.types;
-            }
-
-            await this.addFilters(target, this.types)
+            await this.addFilters(target, this.types);
             await this.populateFiltersFromArguments(target, this.options);
             await this.renderWeb(event, target, this.types);
-
-            //currently disabled.  will allow arrows to be drawn in the future
-            // const start = Date.now()
-            // this.drawArrows(target).then(() => console.log( Date.now() - start))
-        })
+        });
     }
 
-    /**
-     *
-     * @type {[{mutation: function(*): function(*): void,
-     *          multiple: boolean,
-     *          name: string,
-     *          options: function(): [{display: string, value: string}],
-     *          selector: string,
-     *          type: string}]}
-     */
     filters = [
         {
             type: "select",
             multiple: false,
             selector: "provider-filter",
             name: "Filter by Provider Source",
-            mutation: (value) => {
-                return (index) => {
-                    index.hide ||= !index.possibleProviders?.includes(value);
-                }
+            mutation: (value) => (index) => {
+                index.hide ||= !index.possibleProviders?.includes(value);
             },
             options: async (types) => {
-                return [...await getIndexEntriesByTypes.call(this, types)].flatMap(([key, item]) => item.system.possibleProviders).distinct().filter(i => !!i).map(book => {
-                    return {value: book, display: book}
-                });
+                return [...await getIndexEntriesByTypes.call(this, types)]
+                    .flatMap(([, item]) => item.system.possibleProviders)
+                    .distinct().filter(i => !!i)
+                    .map(book => ({value: book, display: book}));
             }
         },
         {
@@ -80,26 +65,18 @@ export class CompendiumWeb extends Application {
             multiple: false,
             selector: "species-filter",
             name: "Filter by species",
-            mutation: (value, exclude) => {
-                return (index) => {
-                    if (exclude) {
-                        if(value){
-                            index.hide ||= index.species?.includes(value);
-                        } else {
-                            index.hide ||= !index.species;
-                        }
-                    } else {
-                        index.hide ||= !index.species?.includes(value);
-                    }
+            mutation: (value, exclude) => (index) => {
+                if (exclude) {
+                    index.hide ||= value ? index.species?.includes(value) : !index.species;
+                } else {
+                    index.hide ||= !index.species?.includes(value);
                 }
             },
             options: async (types) => {
-
-                return [...await getIndexEntriesByTypes.call(this, types)].flatMap(([key, item]) => CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, ["SPECIES"])).map(p => p.requirement).distinct().map(s => {
-                    return {display: s, value: s}
-                })
-
-                //return SPECIES;
+                return [...await getIndexEntriesByTypes.call(this, types)]
+                    .flatMap(([, item]) => CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, ["SPECIES"]))
+                    .map(p => p.requirement).distinct()
+                    .map(s => ({display: s, value: s}));
             },
             allowExclude: true
         },
@@ -108,34 +85,24 @@ export class CompendiumWeb extends Application {
             multiple: false,
             selector: "actor-filter",
             name: "Filter out by actor stats",
-            mutation: (value) => {
-                return (index) => {
-                    const actor = game.actors.get(value)
-                    index.hide ||= !(meetsPrerequisites(actor, index.prerequisite, {isAdd: true})).doesFail;
-
-                    for (const item of actor.items) {
-                        if(item.name === index.name){
-                            index.hasItem = true;
-                            break;
-                        }
-                    }
+            mutation: (value) => (index) => {
+                const actor = game.actors.get(value);
+                index.hide ||= !(meetsPrerequisites(actor, index.prerequisite, {isAdd: true})).doesFail;
+                for (const item of actor.items) {
+                    if (item.name === index.name) { index.hasItem = true; break; }
                 }
             },
-            options: () => {
-                return game.actors.filter(a => a.canUserModify(game.user, 'update')).map(a => {
-                    return {value: a.id, display: a.name}
-                });
-            }
+            options: () => game.actors
+                .filter(a => a.canUserModify(game.user, 'update'))
+                .map(a => ({value: a.id, display: a.name}))
         },
         {
             type: "number",
             multiple: false,
             selector: "base-attack-bonus-filter",
             name: "Filter by Base Attack Bonus",
-            mutation: (value) => {
-                return (index) => {
-                    index.hide ||= !(index.baseAttackBonus <= parseInt(value));
-                }
+            mutation: (value) => (index) => {
+                index.hide ||= !(index.baseAttackBonus <= parseInt(value));
             }
         },
         {
@@ -143,22 +110,18 @@ export class CompendiumWeb extends Application {
             multiple: false,
             selector: "book-filter",
             name: "Filter by Book",
-            mutation: (value, exclude) => {
-                return (index) => {
-                    if (exclude) {
-                        index.hide ||= index.book === value;
-                    } else {
-                        index.hide ||= index.book !== value;
-                    }
-                }
+            mutation: (value, exclude) => (index) => {
+                if (exclude) index.hide ||= index.book === value;
+                else index.hide ||= index.book !== value;
             },
             options: async (types) => {
-                return [...await getIndexEntriesByTypes.call(this, types)].map(([key, item]) => item.system.source).distinct().filter(i => !!i).map(book => {
-                    return {
+                return [...await getIndexEntriesByTypes.call(this, types)]
+                    .map(([, item]) => item.system.source)
+                    .distinct().filter(i => !!i)
+                    .map(book => ({
                         value: book,
                         display: book.replace("Star Wars Saga Edition", "SWSE").replace("Clone Wars Saga Edition", "CWSE")
-                    }
-                });
+                    }));
             },
             allowExclude: true
         },
@@ -167,12 +130,8 @@ export class CompendiumWeb extends Application {
             multiple: false,
             selector: "homebrew-filter",
             name: "Filter out Homebrew",
-            mutation: (value) => {
-                return (index) => {
-                    if (value) {
-                        index.hide ||= index.homebrew;
-                    }
-                }
+            mutation: (value) => (index) => {
+                if (value) index.hide ||= index.homebrew;
             }
         },
         {
@@ -180,50 +139,41 @@ export class CompendiumWeb extends Application {
             multiple: false,
             selector: "name-filter",
             name: "Filter by Name",
-            mutation: (value) => {
-                return (index) => {
-                    index.hide ||= !(index.name.toLowerCase().includes(value.toLowerCase()) || (index.talentTree && index.talentTree.toLowerCase().includes(value.toLowerCase())));
-                }
+            mutation: (value) => (index) => {
+                index.hide ||= !(index.name.toLowerCase().includes(value.toLowerCase())
+                    || (index.talentTree && index.talentTree.toLowerCase().includes(value.toLowerCase())));
             }
         }
-    ]
+    ];
 
     getCached(key, fn) {
-        if (!this.cache) {
-            return fn();
-        }
-        return this.cache.getCached(key, fn)
+        return this.cache ? this.cache.getCached(key, fn) : fn();
     }
 
     async renderWeb(e, target, types) {
-        let items = await getIndexEntriesByTypes.call(this, types)
+        const items = await getIndexEntriesByTypes.call(this, types);
 
-        const dependencyMap = new Map()
+        const dependencyMap = new Map();
         const invertedDependencyMap = new Map();
         const itemFilterMeta = new Map();
-
         const rootItems = [];
 
         for (const item of items.values()) {
-
-            itemFilterMeta.set(item.uuid, this.getMeta(item, target))
-            const prerequisites = CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, types)
-
-            if (prerequisites && prerequisites.length > 0) {
-                //dependencyMap[item.name] = prerequisites;
+            itemFilterMeta.set(item.uuid, this.getMeta(item, target));
+            const prerequisites = CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, types);
+            if (prerequisites?.length > 0) {
                 for (const prerequisite of prerequisites) {
                     const requiredItem = this.getItemByPrerequisite(prerequisite, items);
                     if (requiredItem && item) {
                         if (invertedDependencyMap.has(requiredItem.uuid)) {
-                            invertedDependencyMap.get(requiredItem.uuid).push(item.uuid)
+                            invertedDependencyMap.get(requiredItem.uuid).push(item.uuid);
                         } else {
-                            invertedDependencyMap.set(requiredItem.uuid, [item.uuid])
+                            invertedDependencyMap.set(requiredItem.uuid, [item.uuid]);
                         }
-
                         if (dependencyMap.has(item.uuid)) {
-                            dependencyMap.get(item.uuid).push(requiredItem.uuid)
+                            dependencyMap.get(item.uuid).push(requiredItem.uuid);
                         } else {
-                            dependencyMap.set(item.uuid, [requiredItem.uuid])
+                            dependencyMap.set(item.uuid, [requiredItem.uuid]);
                         }
                     }
                 }
@@ -232,101 +182,81 @@ export class CompendiumWeb extends Application {
             }
         }
 
-
-///combine getmeta with this filtering block in the future.  for now it works and i want to release  perfect is enemy of good and all that
-
-
+        // Apply active filter values
         for (const filter of this.filters) {
-            const input = target.find(`.${filter.selector}.value`);
-            const value = filter.type === "boolean" ? input.is(":checked") : input.val()
-            let exclude = target.find(`.${filter.selector}.exclude`).is(":checked")
+            const input = target.querySelector(`.${filter.selector}.value`);
+            if (!input) continue;
+            const value = filter.type === "boolean" ? input.checked : input.value;
+            const exclude = !!target.querySelector(`.${filter.selector}.exclude`)?.checked;
             if (value || exclude) {
                 const test = filter.mutation(value, exclude);
-                [...itemFilterMeta].map(([key, meta]) => meta).forEach(test);
+                [...itemFilterMeta].map(([, meta]) => meta).forEach(test);
             }
         }
 
         const skipLinking = [...invertedDependencyMap]
-            .filter(([key, values]) => values && values.filter(value => this.shouldDraw(value, itemFilterMeta, invertedDependencyMap)).length > 10)
-            .map(([key, values]) => key)
+            .filter(([, values]) => values?.filter(v => this.shouldDraw(v, itemFilterMeta, invertedDependencyMap)).length > 10)
+            .map(([key]) => key);
 
-        this.pruneBisections(invertedDependencyMap)
+        this.pruneBisections(invertedDependencyMap);
 
         const rootUuids = rootItems.map(r => r.uuid);
-        const groupedIds = []
-        const groups = []
+        const groupedIds = [];
+        const groups = [];
 
         for (const rootUuid of rootUuids) {
-            if (groupedIds.includes(rootUuid) || skipLinking.includes(rootUuid)) {
-                continue;
-            }
-
-            const groupNodes = [rootUuid]
-
-            let children = invertedDependencyMap.get(rootUuid)
-            if (!children) {
-                groups.push({groupNodes})
-                continue;
-            }
+            if (groupedIds.includes(rootUuid) || skipLinking.includes(rootUuid)) continue;
+            const groupNodes = [rootUuid];
+            const children = invertedDependencyMap.get(rootUuid);
+            if (!children) { groups.push({groupNodes}); continue; }
 
             let newNodes = children;
             while (newNodes.length > 0) {
-                let activeNodes = newNodes;
+                const activeNodes = newNodes;
                 newNodes = [];
                 for (const activeNode of activeNodes) {
-                    if (groupedIds.includes(activeNode)) {
-                        continue;
-                    }
+                    if (groupedIds.includes(activeNode)) continue;
                     const shouldLink = !skipLinking.includes(activeNode);
-                    if (shouldLink) {
-                        groupedIds.push(activeNode)
-                    }
-                    groupNodes.push(activeNode)
-                    if (dependencyMap.has(activeNode)) {
-                        newNodes.push(...dependencyMap.get(activeNode))
-                    }
-                    if (invertedDependencyMap.has(activeNode) && shouldLink) {
-                        newNodes.push(...invertedDependencyMap.get(activeNode))
-                    }
+                    if (shouldLink) groupedIds.push(activeNode);
+                    groupNodes.push(activeNode);
+                    if (dependencyMap.has(activeNode)) newNodes.push(...dependencyMap.get(activeNode));
+                    if (invertedDependencyMap.has(activeNode) && shouldLink) newNodes.push(...invertedDependencyMap.get(activeNode));
                 }
             }
-
-            groups.push({groupNodes: groupNodes.distinct()})
+            groups.push({groupNodes: groupNodes.distinct()});
         }
 
-        const depths = new Map()
+        const depths = new Map();
         let deepestBranch = 0;
         for (const group of groups) {
             for (const groupNode of group.groupNodes) {
                 const depth = this.getDepth(groupNode, dependencyMap);
-                depths.set(groupNode, depth)
-
-                deepestBranch = Math.max(deepestBranch, depth)
+                depths.set(groupNode, depth);
+                deepestBranch = Math.max(deepestBranch, depth);
             }
         }
 
-        const root = target.find(".web-viewer");
-        root.empty()
+        const root = target.querySelector(".web-viewer");
+        root.innerHTML = '';
         let groupNumber = 0;
         for (const group of groups) {
-            root.append(await this.createGroup(group.groupNodes, deepestBranch, depths, items, groupNumber, invertedDependencyMap, itemFilterMeta))
-            groupNumber = groupNumber + 1
+            const groupEl = await this.createGroup(
+                group.groupNodes, deepestBranch, depths, items,
+                groupNumber, invertedDependencyMap, itemFilterMeta);
+            if (groupEl) root.append(groupEl);
+            groupNumber++;
         }
     }
 
     getMeta(item) {
-        const bab = this.getBabRequirement(item);
-        const speciesPrerequisites = this.getSpeciesRequirement(item);
-
-
         return {
             uuid: item.uuid,
             name: item.name,
             possibleProviders: item.system.possibleProviders,
             book: item.system.source,
             homebrew: item.isHomeBrew,
-            baseAttackBonus: bab,
-            species: speciesPrerequisites,
+            baseAttackBonus: this.getBabRequirement(item),
+            species: this.getSpeciesRequirement(item),
             talentTree: item.system.talentTree,
             prerequisite: item.system.prerequisite
         };
@@ -334,22 +264,14 @@ export class CompendiumWeb extends Application {
 
     getDepth(groupNode, dependencyMap) {
         const children = dependencyMap.get(groupNode);
-        if (!children || children.length === 0) {
-            return 0;
-        }
-        return Math.max(...children.map(child => this.getDepth(child, dependencyMap))) + 1
+        if (!children?.length) return 0;
+        return Math.max(...children.map(c => this.getDepth(c, dependencyMap))) + 1;
     }
 
-    /**
-     *
-     * @param prerequisite
-     * @param items
-     * @return {*}
-     */
     getItemByPrerequisite(prerequisite, items) {
         let key = `${prerequisite.type.toUpperCase()}:${prerequisite.requirement}`;
         if (!items.has(key)) {
-            let payloadFree = prerequisite.requirement.replace(CompendiumWeb._payloadPattern, "");
+            const payloadFree = prerequisite.requirement.replace(CompendiumWeb._payloadPattern, "");
             key = `${prerequisite.type.toUpperCase()}:${payloadFree}`;
         }
         return items.get(key);
@@ -360,129 +282,128 @@ export class CompendiumWeb extends Application {
     }
 
     getBabRequirement(item) {
-        const babPrerequisites = CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, ["BASE ATTACK BONUS"])
-
-        let babs = babPrerequisites.map(p => parseInt(p.requirement));
-        babs.push(0)
+        const babs = CompendiumWeb.getPrerequisitesByType(item.system.prerequisite, ["BASE ATTACK BONUS"])
+            .map(p => parseInt(p.requirement));
+        babs.push(0);
         return Math.max(...babs);
     }
 
     async createGroup(grouping, deepestLevel, levels, items, groupNumber, invertedDependencyMapping, metaMapping) {
         const itemsByLevel = [];
         let shouldDrawGroup = false;
-        for (const groupingElement of grouping) {
-            if (!(this.shouldDraw(groupingElement, metaMapping, invertedDependencyMapping))) continue;
 
+        for (const groupingElement of grouping) {
+            if (!this.shouldDraw(groupingElement, metaMapping, invertedDependencyMapping)) continue;
             shouldDrawGroup = true;
             const level = levels.get(groupingElement);
-            if (itemsByLevel[level]) {
-                itemsByLevel[level].push(groupingElement);
-            } else {
-                itemsByLevel[level] = [groupingElement]
-            }
+            if (itemsByLevel[level]) itemsByLevel[level].push(groupingElement);
+            else itemsByLevel[level] = [groupingElement];
         }
 
-        if (!shouldDrawGroup) {
-            return;
-        }
+        if (!shouldDrawGroup) return null;
 
-        for (let i = 0; i < itemsByLevel.length; i++) {
-            for (let j = 0; j < itemsByLevel[i].length; j++) {
+        const webGroup = document.createElement('div');
+        webGroup.className = 'web-group';
 
-            }
-        }
-
-
-        const webGroup = $(`<div class="web-group"></div>`);
         for (const level of itemsByLevel) {
+            const webLevel = document.createElement('div');
+            webLevel.className = 'web-level';
 
-            const webLevel = $(`<div class="web-level"></div>`);
-            for (let uuid of level) {
-            //for (const uuid of itemsByLevel[i] || []) {
-                //const uuid = itemsByLevel[i][j]
-                if(uuid){
-                    const invertedDependencies = invertedDependencyMapping.get(uuid) || []
-                    webLevel.append(this.getItemBlock(await fromUuid(uuid), groupNumber, invertedDependencies, metaMapping.get(uuid)))
+            for (const uuid of level) {
+                if (uuid) {
+                    const invDeps = invertedDependencyMapping.get(uuid) || [];
+                    const block = this.getItemBlock(
+                        await fromUuid(uuid), groupNumber, invDeps, metaMapping.get(uuid));
+                    if (block) webLevel.append(block);
                 } else {
-
-                    webLevel.append( $(`<div class="web-item"></div>`));
+                    const empty = document.createElement('div');
+                    empty.className = 'web-item';
+                    webLevel.append(empty);
                 }
             }
-
             webGroup.append(webLevel);
         }
-            const wrapper = $(`<div class="web-grouper" ><div style="width: 0; height: 0"><canvas class="web-canvas" style="overflow: visible"></canvas></div></div>`)
-            wrapper.append(webGroup)
-            return wrapper;
 
-
+        const wrapper = document.createElement('div');
+        wrapper.className = 'web-grouper';
+        const inner = document.createElement('div');
+        inner.style.cssText = 'width: 0; height: 0';
+        const canvas = document.createElement('canvas');
+        canvas.className = 'web-canvas';
+        canvas.style.overflow = 'visible';
+        inner.append(canvas);
+        wrapper.append(inner, webGroup);
+        return wrapper;
     }
 
     shouldDraw(uuid, metaMapping, invertedDependencyMapping) {
         const meta = metaMapping.get(uuid);
-        if (!meta.hide) {
-            return true;
-        }
+        if (!meta?.hide) return true;
         for (const mapping of invertedDependencyMapping.get(uuid) || []) {
-            if (this.shouldDraw(mapping, metaMapping, invertedDependencyMapping)) {
-                return true;
-            }
+            if (this.shouldDraw(mapping, metaMapping, invertedDependencyMapping)) return true;
         }
         return false;
     }
 
     getItemBlock(item, groupNumber, invertedDependencies = [], metaData) {
-        const img = $(`<img src="${item.img}" alt="${item.name}">`);
-        // const itemBlock = $(`<div class="icon"></div>`);
+        const safeId = `${item.uuid.replaceAll(".", "-")}-${groupNumber}`;
 
-        img.attr("title", item.system.prerequisite?.text)
-        img.attr("draggable", "true")
-        img.attr("id", `${item.uuid.replaceAll("\.", "-")}-${groupNumber}`);
-        img.addClass(`${item.uuid.replaceAll("\.", "-")}-${groupNumber}`);
-        if (invertedDependencies && invertedDependencies.length > 0) {
-            img.attr("data-draw-to", invertedDependencies.map(d => `${d.replaceAll("\.", "-")}-${groupNumber}`).join(","))
-            img.addClass("mappable")
+        const img = document.createElement('img');
+        img.src = item.img;
+        img.alt = item.name;
+        img.title = item.system.prerequisite?.text ?? '';
+        img.draggable = true;
+        img.id = safeId;
+        img.classList.add(safeId);
 
+        if (invertedDependencies?.length > 0) {
+            img.dataset.drawTo = invertedDependencies
+                .map(d => `${d.replaceAll(".", "-")}-${groupNumber}`).join(",");
+            img.classList.add("mappable");
         }
-        img.attr("data-uuid", item.uuid)
-        img.on("dragstart", (event) => this._onDragStart(event))
-        img.on("dblclick", (event) => item.sheet.render(true))
-        img.addClass(item.type)
 
-        const itemArea = $(`<div class="web-item"></div>`);
-        itemArea.append(img)
+        img.dataset.uuid = item.uuid;
+        img.addEventListener("dragstart", ev => this._onDragStart(ev));
+        img.addEventListener("dblclick", () => item.sheet.render(true));
+        img.classList.add(item.type);
+
+        const itemArea = document.createElement('div');
+        itemArea.className = 'web-item';
+        itemArea.append(img);
+
         if (item.type === "talent") {
-            itemArea.append($(`<div class="text talent">${item.system.talentTree}:</div>`))
+            const talentDiv = document.createElement('div');
+            talentDiv.className = 'text talent';
+            talentDiv.textContent = `${item.system.talentTree}:`;
+            itemArea.append(talentDiv);
         }
-        itemArea.append($(`<div class="text">${item.name}</div>`))
 
-        if(metaData.hasItem){
-            itemArea.addClass("owned");
-        }
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'text';
+        nameDiv.textContent = item.name;
+        itemArea.append(nameDiv);
+
+        if (metaData?.hasItem) itemArea.classList.add("owned");
 
         return itemArea;
     }
 
     _onDragStart(event) {
-        const dataTransfer = event.dataTransfer || event.originalEvent.dataTransfer
+        const dataTransfer = event.dataTransfer;
         let dragData = JSON.parse(dataTransfer.getData("text/plain") || "{}");
-        dragData.uuid = event.currentTarget.dataset.uuid
-        dragData.type = "Item"
-
+        dragData.uuid = event.currentTarget.dataset.uuid;
+        dragData.type = "Item";
         dataTransfer.setData("text/plain", JSON.stringify(dragData));
     }
 
     static getPrerequisitesByType(prerequisite, type = []) {
-        if (!prerequisite) {
-            return [];
-        }
-
+        if (!prerequisite) return [];
         const prerequisites = [];
-        if (type.map(t => t.toLowerCase()).includes(prerequisite.type.toLowerCase())) {
+        if (type.map(t => t.toLowerCase()).includes(prerequisite.type?.toLowerCase())) {
             prerequisites.push(prerequisite);
         } else if (prerequisite.children) {
             for (const child of prerequisite.children) {
-                prerequisites.push(...CompendiumWeb.getPrerequisitesByType(child, type))
+                prerequisites.push(...CompendiumWeb.getPrerequisitesByType(child, type));
             }
         }
         return prerequisites;
@@ -499,204 +420,177 @@ export class CompendiumWeb extends Application {
             user: game.user
         };
     }
+
     async populateFiltersFromArguments(target, options) {
-
         if (options.webFilters) {
-            for (const webFilter of Object.entries(options.webFilters)) {
-
-                const input = target.find(`.${webFilter[0]}`);
-                input.val(webFilter[1]);
+            for (const [key, val] of Object.entries(options.webFilters)) {
+                const input = target.querySelector(`.${key}`);
+                if (input) input.value = val;
             }
         }
-
-        if(!options.homebrewEnabled){
-            const input = target.find(`.homebrew-filter`);
-            input.prop('checked', true);
-            input.prop('disabled', true);
+        if (!options.homebrewEnabled) {
+            const input = target.querySelector('.homebrew-filter');
+            if (input) { input.checked = true; input.disabled = true; }
         }
     }
 
     async addFilters(target, types) {
-        const root = target.find(".web-filters");
-        root.empty()
+        const root = target.querySelector(".web-filters");
+        if (!root) return;
+        root.innerHTML = '';
         for (const filter of this.filters) {
-            root.append(await this.createFilter(filter, target, types))
+            root.append(await this.createFilter(filter, target, types));
         }
     }
 
-    /**
-     *
-     * @param filter
-     * @param target
-     * @param {string} filter.type the type of filter it will be
-     * @param {Array.<{value: string, display: string}>} filter.options things that the user can select
-     * @param {boolean} filter.multiple selections can the user choose multiple?
-     * @param {string} filter.selector the class that this filter object will use to find  the created element.
-     *
-     * @return {jQuery|HTMLElement}
-     */
     async createFilter(filter, target, types) {
         let filterComponent;
+        const onChange = ev => this.renderWeb(ev, target, this.types);
+
         switch (filter.type) {
-            case "select":
-                filterComponent = $(`<select></select>`)
-
-                if (filter.multiple) {
-                    filterComponent.attr("multiple", true)
+            case "select": {
+                filterComponent = document.createElement('select');
+                if (filter.multiple) filterComponent.multiple = true;
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.textContent = ' -- ';
+                filterComponent.append(defaultOpt);
+                const opts = (await filter.options(types)).sort((a, b) => a.display > b.display ? 1 : -1);
+                for (const opt of opts) {
+                    const o = document.createElement('option');
+                    o.value = opt.value;
+                    o.textContent = opt.display;
+                    filterComponent.append(o);
                 }
-
-                filterComponent.append($(`<option value=""> -- </option>`))
-
-                for (const option of (await filter.options(types)).sort((a, b) => a.display > b.display ? 1 : -1) || []) {
-                    filterComponent.append($(`<option value="${option.value}">${option.display}</option>`))
-                }
-                filterComponent.on("change", (event) => this.renderWeb(event, target, this.types))
+                filterComponent.addEventListener("change", onChange);
                 break;
+            }
             case "number":
-                filterComponent = $(`<input type="number">`)
-
-                filterComponent.on("change", (event) => this.renderWeb(event, target, this.types))
+                filterComponent = document.createElement('input');
+                filterComponent.type = 'number';
+                filterComponent.addEventListener("change", onChange);
                 break;
             case "text":
-                filterComponent = $(`<input type="text">`)
-
-                filterComponent.on("change", (event) => this.renderWeb(event, target, this.types))
+                filterComponent = document.createElement('input');
+                filterComponent.type = 'text';
+                filterComponent.addEventListener("change", onChange);
                 break;
             case "boolean":
-                filterComponent = $(`<input type="checkbox">`)
-
-                filterComponent.on("change", (event) => this.renderWeb(event, target, this.types))
+                filterComponent = document.createElement('input');
+                filterComponent.type = 'checkbox';
+                filterComponent.addEventListener("change", onChange);
                 break;
             default:
-                filterComponent = $(`<div>unsupported filter type</div>`)
+                filterComponent = document.createElement('div');
+                filterComponent.textContent = 'unsupported filter type';
         }
-        const containerId = `${filter.selector}`
 
-        filterComponent.addClass(filter.selector)
-        filterComponent.addClass("value")
-        filterComponent.attr("id", containerId)
+        const containerId = filter.selector;
+        filterComponent.classList.add(filter.selector, "value");
+        filterComponent.id = containerId;
 
-        const container = $(`<div class="labeled-input"><label for="${containerId}">${filter.name}</label></div>`);
+        const label = document.createElement('label');
+        label.htmlFor = containerId;
+        label.textContent = filter.name;
 
-        container.append(filterComponent)
+        const container = document.createElement('div');
+        container.className = 'labeled-input';
+        container.append(label, filterComponent);
 
-        const topContainer = $(`<div class="flex-row flex"></div>`);
-        topContainer.append(container)
+        const topContainer = document.createElement('div');
+        topContainer.className = 'flex-row flex';
+        topContainer.append(container);
+
         if (filter.allowExclude) {
-            const excludeComponent = $(`<input type="checkbox" class="${filter.selector} exclude">`)
-            excludeComponent.on("change", (event) => this.renderWeb(event, target, this.types))
+            const excludeComp = document.createElement('input');
+            excludeComp.type = 'checkbox';
+            excludeComp.classList.add(filter.selector, "exclude");
+            excludeComp.addEventListener("change", onChange);
 
-            const excludeContainer = $(`<div class="labeled-input"><label>exclude</label></div>`);
-            excludeContainer.append(excludeComponent)
-            topContainer.append(excludeContainer)
+            const excludeLabel = document.createElement('label');
+            excludeLabel.textContent = 'exclude';
+
+            const excludeContainer = document.createElement('div');
+            excludeContainer.className = 'labeled-input';
+            excludeContainer.append(excludeLabel, excludeComp);
+            topContainer.append(excludeContainer);
         }
 
         return topContainer;
     }
 
+    // drawArrows is disabled (canvas arrow drawing feature - not yet in use)
     async drawArrows(target) {
+        const groupers = target.querySelectorAll(".web-grouper");
+        groupers.forEach(grouperElement => {
+            const found = grouperElement.querySelectorAll(".mappable");
+            const webCanvas = grouperElement.querySelector(".web-canvas");
+            if (!webCanvas) return;
+            webCanvas.width = target.clientWidth;
+            webCanvas.height = target.clientHeight;
+            const ctx = webCanvas.getContext("2d");
 
-
-
-        const grouper = target.find(".web-grouper")
-
-        grouper.each((index, grouperElement) => {
-            const grouper = $(grouperElement)
-            const found = grouper.find(".mappable")
-            const webviewer = target
-            const webCanvas = grouper.find(".web-canvas")
-            webCanvas.attr("width", webviewer.width())
-            webCanvas.attr("height", webviewer.height())
-
-            const ctx = webCanvas[0].getContext("2d");
-
-
-            //const arrows = $(`<div class="arrows"></div>`)
             for (const from of found) {
-                let drawto = from.dataset.drawTo?.split(",")
+                const drawto = from.dataset.drawTo?.split(",") ?? [];
                 for (const drawtoElement of drawto) {
-                    const to = $(target.find(`#${drawtoElement}`))[0]
-                    if (to) {
-                        this.drawLine(webCanvas[0], ctx, from, to)
-
-                        //this.connect(from, to, "black", 2)
-                        //console.log(`<svg width="500" height="500"><line x1="${from.offsetLeft}" y1="${from.offsetTop }" x2="${to.offsetLeft }" y2="${to.offsetTop}" stroke="black"/></svg>`)
-                        //arrows.append($(`<svg><line x1="${from.offsetLeft}" y1="${from.offsetTop }" x2="${to.offsetLeft }" y2="${to.offsetTop}" stroke="black"/></svg>`))
-                        //new LeaderLine(from, to)
-                    }
+                    const to = target.querySelector(`#${drawtoElement}`);
+                    if (to) this.drawLine(webCanvas, ctx, from, to);
                 }
             }
-            //webviewer.append(arrows)
-
-        })
-
-
-        for (const grouperElement of grouper) {
-
-        }
-
-
+        });
     }
 
     drawLine(canvas, ctx, from, to) {
-        const canvasXOffset = $(canvas).offset().left;
-        const canvasYOffset = $(canvas).offset().top;
-        const fromX = $(from).width()/2 + $(from).offset().left - canvasXOffset;
-        const fromY = $(from).height()/2 + $(from).offset().top - canvasYOffset;
+        const cRect = canvas.getBoundingClientRect();
+        const fromRect = from.getBoundingClientRect();
+        const toRect = to.getBoundingClientRect();
+        const fromX = fromRect.left + fromRect.width / 2 - cRect.left;
+        const fromY = fromRect.top + fromRect.height / 2 - cRect.top;
+        const toX = toRect.left + toRect.width / 2 - cRect.left;
+        const toY = toRect.top + toRect.height / 2 - cRect.top;
         ctx.moveTo(fromX, fromY);
-        const toX = $(to).width()/2 + $(to).offset().left - canvasXOffset;
-        const toY = $(to).height()/2 + $(to).offset().top - canvasYOffset;
         ctx.lineTo(toX, toY);
         ctx.stroke();
     }
 
     pruneBisections(invertedDependencyMap) {
-        const keys = invertedDependencyMap.keys();
-        for (const key of keys) {
+        for (const key of invertedDependencyMap.keys()) {
             const bisected = this.findBisected(key, invertedDependencyMap);
-            if(bisected.length > 0){
+            if (bisected.length > 0) {
                 const existing = invertedDependencyMap.get(key);
-                invertedDependencyMap.set(key, existing.filter(dep => !bisected.includes(dep)))
-                //console.log(invertedDependencyMap.get(key), bisected, existing)
+                invertedDependencyMap.set(key, existing.filter(dep => !bisected.includes(dep)));
             }
         }
     }
 
     findBisected(key, invertedDependencyMap) {
         const bisected = [];
-        const deps = invertedDependencyMap.get(key);
+        const deps = invertedDependencyMap.get(key) ?? [];
         for (const dep of deps) {
-            if(this.isBisected(key, dep, invertedDependencyMap)){
-                bisected.push(dep);
-            }
+            if (this.isBisected(key, dep, invertedDependencyMap)) bisected.push(dep);
         }
-
         return bisected;
     }
 
     isBisected(key, dep, invertedDependencyMap) {
-        const nonChildrenDescendents = this.allNonChildDescendents(key, invertedDependencyMap)
-
-        return nonChildrenDescendents.includes(dep);
+        return this.allNonChildDescendents(key, invertedDependencyMap).includes(dep);
     }
 
     allNonChildDescendents(key, invertedDependencyMap) {
         const descendents = [];
-        for (const child of invertedDependencyMap.get(key)) {
-            descendents.push(...this.getDescendents(child, invertedDependencyMap))
+        for (const child of invertedDependencyMap.get(key) ?? []) {
+            descendents.push(...this.getDescendents(child, invertedDependencyMap));
         }
-
-
         return descendents;
     }
 
     getDescendents(key, invertedDependencyMap) {
         const descendents = [];
         const children = invertedDependencyMap.get(key);
-        if(children){
-            descendents.push(...children)
+        if (children) {
+            descendents.push(...children);
             for (const child of children) {
-                descendents.push(...this.getDescendents(child, invertedDependencyMap))
+                descendents.push(...this.getDescendents(child, invertedDependencyMap));
             }
         }
         return descendents;
@@ -704,32 +598,19 @@ export class CompendiumWeb extends Application {
 }
 
 export function initializeCompendiumButtons() {
-    Hooks.on("renderCompendiumDirectory", (function (e, t) {
-        const featTalentButton = $(`<button type="button" class="feat-web-button constant-button" data-tooltip="SWSE.TALENT_AND_FEAT_WEB"><b class="button-text">Talent and Feat Web</b></button>`);
-        featTalentButton.on("click", (function () {
-            const options = {
-                types: ['feat', "talent"]
-            }
-            new CompendiumWeb(options).render(!0)
-        }))
-        t.append(featTalentButton)
+    Hooks.on("renderCompendiumDirectory", (e, t) => {
+        const makeBtn = (tooltip, label, types) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `${types[0]}-web-button constant-button`;
+            btn.dataset.tooltip = tooltip;
+            btn.innerHTML = `<b class="button-text">${label}</b>`;
+            btn.addEventListener("click", () => new CompendiumWeb({types}).render(true));
+            return btn;
+        };
 
-        const featButton = $(`<button type="button" class="feat-web-button constant-button" data-tooltip="SWSE.FEAT_WEB"><b class="button-text">Feat Web</b></button>`);
-        featButton.on("click", (function () {
-            const options = {
-                types: ['feat']
-            }
-            new CompendiumWeb(options).render(!0)
-        }))
-        t.append(featButton)
-
-        const talentButton = $(`<button type="button" class="talent-web-button constant-button" data-tooltip="SWSE.TALENT_WEB"><b class="button-text">Talent Web</b></button>`);
-        talentButton.on("click", (function () {
-            const options = {
-                types: ['talent']
-            }
-            new CompendiumWeb(options).render(!0)
-        }))
-        t.append(talentButton)
-    }))
+        t.append(makeBtn("SWSE.TALENT_AND_FEAT_WEB", "Talent and Feat Web", ['feat', 'talent']));
+        t.append(makeBtn("SWSE.FEAT_WEB", "Feat Web", ['feat']));
+        t.append(makeBtn("SWSE.TALENT_WEB", "Talent Web", ['talent']));
+    });
 }

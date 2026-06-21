@@ -99,10 +99,10 @@
     <div class="flex-row">
         <div class="labeled-input">
             <label for="forcePoints">Force Points</label>
-            <input id="forcePoints" class="left-input" type="number" name="system.forcePoints.quantity" value="{{actor.forcePoints.quantity}}"
+            <input id="forcePoints" class="left-input" type="number" name="system.forcePoints" value="{{actor.forcePoints.quantity}}"
                    data-dtype="Number"/>
             <div class="control-0">
-                <a class="rollable" title="Roll {{actor.forcePoints.roll}}" data-label="Force Point" data-roll="{{actor.forcePoints.roll}}"><i class="fas fa-dice-d20"></i></a>
+                <a class="rollable force-point-spend" title="Spend a Force Point (roll {{actor.forcePoints.roll}})" data-label="Force Point" data-roll="{{actor.forcePoints.roll}}"><i class="fas fa-dice-d20"></i></a>
             </div>
         </div>
         <div class="labeled-input">

@@ -3,15 +3,10 @@ export function suppressibleDialog(entity, message, title, suppress) {
         console.error(message, entity)
         throw Error(message);
     } else {
-        new Dialog({
-            title: title,
+        new foundry.applications.api.DialogV2({
+            window: {title},
             content: message,
-            buttons: {
-                ok: {
-                    icon: '<i class="fas fa-check"></i>',
-                    label: 'Ok'
-                }
-            }
-        }).render(true);
+            buttons: [{action: "ok", label: "Ok", icon: "fas fa-check", default: true}]
+        }).render({force: true});
     }
 }

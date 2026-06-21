@@ -137,38 +137,38 @@ export function initializeStatusEffects(config){
     config.statusEffects.push(...[
         {
             id: "condition-1",
-            label: "EFFECT.StatusCondition-1",
-            icon: "systems/swse/icon/status/condition-1.png",
+            name: "EFFECT.StatusCondition-1",
+            img: "systems/swse/icon/status/condition-1.png",
             changes: [{key: "condition", value:"-1"}]
         },
         {
             id: "condition-2",
-            label: "EFFECT.StatusCondition-2",
-            icon: "systems/swse/icon/status/condition-2.png",
+            name: "EFFECT.StatusCondition-2",
+            img: "systems/swse/icon/status/condition-2.png",
             changes: [{key: "condition", value:"-2"}]
         },
         {
             id: "condition-5",
-            label: "EFFECT.StatusCondition-5",
-            icon: "systems/swse/icon/status/condition-5.png",
+            name: "EFFECT.StatusCondition-5",
+            img: "systems/swse/icon/status/condition-5.png",
             changes: [{key: "condition", value:"-5"}]
         },
         {
             id: "condition-10",
-            label: "EFFECT.StatusCondition-10",
-            icon: "systems/swse/icon/status/condition-10.png",
+            name: "EFFECT.StatusCondition-10",
+            img: "systems/swse/icon/status/condition-10.png",
             changes: [{key: "condition", value:"-10"}, {key: "speedMultiplier", value: "0.5"}]
         },
         {
             id: "conditionHelpless",
-            label: "EFFECT.StatusConditionHelpless",
-            icon: "systems/swse/icon/status/helpless.png",
+            name: "EFFECT.StatusConditionHelpless",
+            img: "systems/swse/icon/status/helpless.png",
             changes: [{key: "condition", value:"OUT"}, {key: "dexterityMax", value: "0"}, {key: "dexterityMaxBonus", value: "0"}]
         },
         {
             id: "gravityLow",
-            label: "EFFECT.StatusGravityLow",
-            icon: "systems/swse/icon/status/low-gravity.png",
+            name: "EFFECT.StatusGravityLow",
+            img: "systems/swse/icon/status/low-gravity.png",
             changes: [
                 {key: "gravity", value:"Low"},
                 {key: "speedMultiplier", value: "1.25:min 1"},
@@ -179,8 +179,8 @@ export function initializeStatusEffects(config){
         },
         {
             id: "gravityHigh",
-            label: "EFFECT.StatusGravityHigh",
-            icon: "systems/swse/icon/status/high-gravity.png",
+            name: "EFFECT.StatusGravityHigh",
+            img: "systems/swse/icon/status/high-gravity.png",
             changes: [
                 {key: "gravity", value:"High"},
                 {key: "speedMultiplier", value: "0.75:min 1"},
@@ -191,8 +191,8 @@ export function initializeStatusEffects(config){
         },
         {
             id: "gravityZero",
-            label: "EFFECT.StatusGravityZero",
-            icon: "systems/swse/icon/status/zero-gravity.png",
+            name: "EFFECT.StatusGravityZero",
+            img: "systems/swse/icon/status/zero-gravity.png",
             changes: [
                 {key: "gravity", value:"Zero"},
                 {key: "speed", value: "Base Speed/Walking Speed/Wheeled Speed/Tracked Speed/Hovering Speed -> Flying Speed"},
@@ -203,25 +203,25 @@ export function initializeStatusEffects(config){
         },
         {
             id: "shield",
-            label: "EFFECT.StatusShield",
-            icon: "icons/svg/shield.svg"
+            name: "EFFECT.StatusShield",
+            img: "icons/svg/shield.svg"
         },
         {
             id: "cover",
-            label: "EFFECT.StatusCover",
-            icon: "systems/swse/icon/status/cover.png",
+            name: "EFFECT.StatusCover",
+            img: "systems/swse/icon/status/cover.png",
             changes: [{key: "dexterityBonus", value:"5"}]
         },
         {
             id: "improvedCover",
-            label: "EFFECT.StatusImprovedCover",
-            icon: "systems/swse/icon/status/improved-cover.png",
+            name: "EFFECT.StatusImprovedCover",
+            img: "systems/swse/icon/status/improved-cover.png",
             changes: [{key: "dexterityBonus", value:"10"}]
         },
         {
             id: "totalCover",
-            label: "EFFECT.StatusTotalCover",
-            icon: "systems/swse/icon/status/total-cover.png"
+            name: "EFFECT.StatusTotalCover",
+            img: "systems/swse/icon/status/total-cover.png"
         }
     ])
 }

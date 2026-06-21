@@ -1,69 +1,68 @@
 import {SWSEActiveEffect} from "../active-effect/active-effect.mjs";
+import {ACTIVE_EFFECT_MODES} from "./constants.mjs";
 import {addBlankMode, addBlankModificationEffect} from "./util.mjs";
 
 export function onChangeControl(event) {
     event.preventDefault();
 
-    let element = $(event.currentTarget);
-    let type = element.data("action-type")
+    const element = event.currentTarget;
+    const type = element.dataset.actionType;
     const {changes, updatePath} = getChanges.call(this);
     let update;
     switch (type) {
         case 'add':
             update = {};
             update[updatePath] = changes;
-            update[updatePath].push({key: "", mode: 2, value: ""});
+            update[updatePath].push({key: "", mode: ACTIVE_EFFECT_MODES.ADD, value: ""});
             break;
-        case 'delete':
-            let index = element.data("index")
+        case 'delete': {
+            const index = parseInt(element.dataset.index);
             update = {};
             update[updatePath] = [];
             for (let i = 0; i < changes.length; i++) {
-                if (index !== i) {
-                    update[updatePath].push(changes[i]);
-                }
+                if (index !== i) update[updatePath].push(changes[i]);
             }
             break;
+        }
         default:
             return;
     }
-    this.object.safeUpdate(update);
+    this.document.safeUpdate(update);
 }
 
 export function _onLinkControl(event) {
     event.preventDefault();
 
-    let element = $(event.currentTarget);
-    let type = element.data("action-type")
+    const element = event.currentTarget;
+    const type = element.dataset.actionType;
     if ('delete' === type) {
-        let name = element.data("name")
-        this.object.deleteReciprocalLinks(name)
-
+        this.document.deleteReciprocalLinks(element.dataset.name);
     }
 }
 
-export function onEffectControl(event){
+export function onEffectControl(event) {
     event.stopPropagation();
-    let element = $(event.currentTarget);
-    let effectId = element.data("effectId");
-    if(effectId){
-        console.warn("onEffectControl should not use effectId")
-    }
-    let effectUuid = element.data("effectUuid");
+    const element = event.currentTarget;
+    let effectId = element.dataset.effectId;
+    // Prefer the full UUID (resolves effects on items as well as the actor); fall back to the local
+    // effect id for actor-owned effects. The UUID is carried on the row (`data-uuid`).
+    const effectUuid = element.dataset.effectUuid
+        || element.dataset.uuid
+        || element.closest("[data-uuid]")?.dataset.uuid;
 
     let doc;
     let parentDoc;
-    if(effectUuid){
+    if (effectUuid) {
         doc = fromUuidSync(effectUuid);
-        let toks = effectUuid.split(".");
-        effectId = toks[toks.length-1]
+        const toks = effectUuid.split(".");
+        effectId = toks[toks.length - 1];
         parentDoc = doc?.parent;
     } else {
-        parentDoc = this.object;
-        doc = this.object.effects.get(effectId)
+        parentDoc = this.document;
+        doc = this.document.effects.get(effectId);
     }
 
-    switch (element.data("type")){
+    switch (element.dataset.type) {
         case 'view':
             doc.sheet.render(true);
             break;
@@ -71,7 +70,7 @@ export function onEffectControl(event){
             parentDoc.deleteEmbeddedDocuments("ActiveEffect", [effectId]);
             break;
         case 'disable':
-            doc.disable(!event.currentTarget.checked)
+            doc.disable(!event.currentTarget.checked);
             break;
         case "add-modification":
             addBlankModificationEffect.call(parentDoc);
@@ -81,39 +80,33 @@ export function onEffectControl(event){
             break;
     }
 }
+
 export function _adjustPropertyBySpan(event) {
     event.preventDefault();
     const el = event.currentTarget;
 
     const value = el.tagName.toUpperCase() === "INPUT" ? el.value : el.innerText;
-
-    let name = el.getAttribute("name");
-    if (el.dataset.name) {
-        name = el.dataset.name;
-    }
+    const name = el.dataset.name || el.getAttribute("name");
 
     if (name) {
-        let updateTarget = this.object;
-        let data = {};
+        const data = {};
         data[name] = value;
-        updateTarget.safeUpdate(data);
+        this.document.safeUpdate(data);
     }
 
-    // Update on lose focus
-    if (event.originalEvent instanceof MouseEvent) {
+    if (event instanceof MouseEvent) {
         if (!this._submitQueued) {
-            $(el).one("mouseleave", (event) => {
-                this._onSubmit(event, {preventClose: true});
-            });
+            el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
         }
-    } else this._onSubmit(event, {preventClose: true});
+    } else {
+        this._onSubmit(event);
+    }
 }
 
 export function onSpanTextInput(event, callback = null, type) {
     const el = event.currentTarget;
     const parent = el.parentElement;
 
-    // Replace span element with an input (text) element
     const newEl = document.createElement(`INPUT`);
     newEl.type = type;
     if (el.dataset) {
@@ -122,155 +115,102 @@ export function onSpanTextInput(event, callback = null, type) {
         }
     }
 
-    // Set value of new input element
     let prevValue = el.innerText;
     if (el.classList.contains("placeholder")) prevValue = "";
-
     newEl.value = el.dataset.editableValue || prevValue;
 
-    // Toggle classes
     const forbiddenClasses = ["placeholder", "direct", "allow-relative"];
     for (let cls of el.classList) {
         if (!forbiddenClasses.includes(cls)) newEl.classList.add(cls);
     }
 
-    // Replace span with input element
     parent.replaceChild(newEl, el);
     let changed = false;
     let hasRun = false;
     if (callback) {
         newEl.addEventListener("change", (...args) => {
-            if(hasRun) return;
-            hasRun = true
+            if (hasRun) return;
+            hasRun = true;
             changed = true;
-
-            if (newEl.value === prevValue) {
-                this._render();
-            } else {
-                callback.call(this, ...args);
-            }
+            if (newEl.value === prevValue) this._render();
+            else callback.call(this, ...args);
         });
         newEl.addEventListener("keyup", (...args) => {
-            let event = args[0];
-            if (['Enter', 'NumpadEnter'].includes(event.code)) {
-                if(hasRun) return;
-                hasRun = true
+            const ev = args[0];
+            if (['Enter', 'NumpadEnter'].includes(ev.code)) {
+                if (hasRun) return;
+                hasRun = true;
                 changed = true;
-
-                if (newEl.value === prevValue) {
-                    this._render();
-                } else {
-                    callback.call(this, ...args);
-                }
+                if (newEl.value === prevValue) this._render();
+                else callback.call(this, ...args);
             }
         });
     }
-    //newEl.addEventListener("focusout", _onFocusOut.bind(this));
-   // newEl.addEventListener("keyup", _onEnter.bind(this));
 
-    // Select text inside new element
     newEl.focus();
     newEl.select();
 }
 
-function _onEnter(event, changed)  {
-    if (event.code === 'Enter' || event.code === 'NumpadEnter') {
-        event.stopPropagation();
-        if (!changed) {
-            let data = {}
-            data[event.currentTarget.dataset.name] = event.currentTarget.value
-            this.document.safeUpdate(data);
-            this._render()
-        }
-
-    }
-}
-
-function _onFocusOut(event, changed)  {
-    event.stopPropagation();
-    if (!changed) {
-        let data = {}
-        data[event.currentTarget.dataset.name] = event.currentTarget.value
-        this.document.safeUpdate(data);
-        this._render()
-    }
-
-}
-
 export function onToggle(event) {
     event.stopPropagation();
-    const target = $(event.currentTarget)
-    let toggleId = target.data("toggleId")
-    let data = {};
+    const target = event.currentTarget;
+    const toggleId = target.dataset.toggleId;
     const {system, updatePath} = getSystem.call(this);
-
-    let toggles = system.toggles || {};
-    data[`${updatePath}.toggles.${toggleId}`] = !(toggles[toggleId] || false)
-
-    this.object.safeUpdate(data);
+    const toggles = system.toggles || {};
+    const data = {};
+    data[`${updatePath}.toggles.${toggleId}`] = !(toggles[toggleId] || false);
+    this.document.safeUpdate(data);
 }
 
 function getChanges() {
-    if (this.object instanceof SWSEActiveEffect) {
-        return {changes: this.object.changes || [], updatePath: 'changes'}
+    if (this.document instanceof SWSEActiveEffect) {
+        return {changes: this.document.changes || [], updatePath: 'changes'};
     }
-    return {changes: this.object.system.changes || [], updatePath: 'system.changes'}
+    return {changes: this.document.system.changes || [], updatePath: 'system.changes'};
 }
 
 function getSystem() {
-    if (this.object instanceof SWSEActiveEffect) {
-        return {system: this.object.flags.swse, updatePath: 'flags.swse'}
+    if (this.document instanceof SWSEActiveEffect) {
+        return {system: this.document.flags.swse, updatePath: 'flags.swse'};
     }
-    return {system: this.object.system, updatePath: 'system'}
+    return {system: this.document.system, updatePath: 'system'};
 }
 
 function getRoot(path = "") {
-    if (this.object instanceof SWSEActiveEffect) {
-        return {root: this.object, updatePath: ''}
+    if (this.document instanceof SWSEActiveEffect) {
+        return {root: this.document, updatePath: ''};
     }
-    return {root: this.object.system, updatePath: ""}
+    return {root: this.document.system, updatePath: ""};
 }
 
 export function changeText(event) {
-    let {system, updatePath} = getRoot.call(this);
-    const target = event.target
-    const name = target.name || $(target).data("name");
-    if(!name){
-        return;
-    }
-    const update = {}
-
-    update[`${updatePath}${name}`] = target.value
-
-    this.object.safeUpdate(update);
+    const {updatePath} = getRoot.call(this);
+    const target = event.target;
+    const name = target.name || target.dataset.name;
+    if (!name) return;
+    const update = {};
+    update[`${updatePath}${name}`] = target.value;
+    this.document.safeUpdate(update);
 }
 
 export function changeSelect(event) {
-    let {system, updatePath} = getRoot.call(this);
-    const target = event.target
-    const name = target.name || $(target).data("name");
-    if(!name){
-        return;
-    }
-    const update = {}
-
-    update[`${updatePath}${name}`] = target.value
-
-    this.object.safeUpdate(update);
+    const {updatePath} = getRoot.call(this);
+    const target = event.target;
+    const name = target.name || target.dataset.name;
+    if (!name) return;
+    const update = {};
+    update[`${updatePath}${name}`] = target.value;
+    this.document.safeUpdate(update);
 }
 
 export function uniqueSelection(selects) {
     const selectedValues = [];
-    for(const select of selects){
-        if(!select.value || select.value === "--"){
-            continue;
-        }
-        selectedValues.push( select.value);
+    for (const select of selects) {
+        if (!select.value || select.value === "--") continue;
+        selectedValues.push(select.value);
     }
-
-    for (const select of selects){
-        for (const option of select.options){
-
+    for (const select of selects) {
+        for (const option of select.options) {
             option.disabled = select.value !== option.value && selectedValues.includes(option.value);
         }
     }
@@ -285,38 +225,29 @@ export function initializeUniqueSelection(selects) {
                 break;
             }
         }
-        selected.push(select.value)
+        selected.push(select.value);
     }
-    uniqueSelection(selects)
+    uniqueSelection(selects);
 }
 
 export function changeCheckbox(event) {
-    const target = event.target
-    const name = target.name || $(target).data("name");
-    if(!name){
-        return;
-    }
-    let {system, updatePath} = getRoot.call(this, name);
-    const type = $(target).data("type");
+    const target = event.target;
+    const name = target.name || target.dataset.name;
+    if (!name) return;
+    const {updatePath} = getRoot.call(this, name);
+    const type = target.dataset.type;
     const checked = type === "inverse" ? !target.checked : target.checked;
-    const update = {}
-
-    update[`${updatePath}${name}`] = checked
-
-    this.object.safeUpdate(update);
+    const update = {};
+    update[`${updatePath}${name}`] = checked;
+    this.document.safeUpdate(update);
 }
 
 export function changeRadio(event) {
-    const target = event.target
-    const name = target.name || $(target).data("name");
-    if(!name){
-        return;
-    }
-    let {system, updatePath} = getRoot.call(this, name);
-
-    const update = {}
-
-    update[`${updatePath}${name}`] =  target.value
-
-    this.object.safeUpdate(update);
+    const target = event.target;
+    const name = target.name || target.dataset.name;
+    if (!name) return;
+    const {updatePath} = getRoot.call(this, name);
+    const update = {};
+    update[`${updatePath}${name}`] = target.value;
+    this.document.safeUpdate(update);
 }

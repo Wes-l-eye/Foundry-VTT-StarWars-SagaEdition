@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import {SWSE} from "./config.mjs";
-import {dieSize_vanilla, dieType} from "./constants.mjs";
+import {dieSize_vanilla, dieType, ACTIVE_EFFECT_MODES} from "./constants.mjs";
 import SWSEActor from "../actor/actor.mjs";
 import {SWSEItem} from "../item/item.mjs";
 import {meetsPrerequisites} from "../prerequisite.mjs";
@@ -688,11 +688,11 @@ export function getTokenDistanceInSquares(source, target) {
 }
 
 const ATTRIBUTE_RESOLUTION_ORDER = [
-    CONST.ACTIVE_EFFECT_MODES.ADD,
-    CONST.ACTIVE_EFFECT_MODES.DOWNGRADE,
-    CONST.ACTIVE_EFFECT_MODES.UPGRADE,
-    CONST.ACTIVE_EFFECT_MODES.MULTIPLY,
-    CONST.ACTIVE_EFFECT_MODES.OVERRIDE,
+    ACTIVE_EFFECT_MODES.ADD,
+    ACTIVE_EFFECT_MODES.DOWNGRADE,
+    ACTIVE_EFFECT_MODES.UPGRADE,
+    ACTIVE_EFFECT_MODES.MULTIPLY,
+    ACTIVE_EFFECT_MODES.OVERRIDE,
     6,
 ];
 
@@ -932,7 +932,7 @@ export function resolveExpressionReduce(values, actor) {
     for (const value of values) {
         const priority = value.priority || 1;
         resolutionSorting[priority] = resolutionSorting[priority] || {};
-        const mode = value.mode || 2;
+        const mode = value.mode || ACTIVE_EFFECT_MODES.ADD;
         resolutionSorting[priority][mode] = resolutionSorting[priority][mode] || [];
         value.value = resolveExpression(value, actor)
         resolutionSorting[priority][mode].push(value)
@@ -945,19 +945,19 @@ export function resolveExpressionReduce(values, actor) {
         for (const mode of ATTRIBUTE_RESOLUTION_ORDER) {
             for (const value of z[mode] || []) {
                 switch (mode) {
-                    case CONST.ACTIVE_EFFECT_MODES.ADD:
+                    case ACTIVE_EFFECT_MODES.ADD:
                         currentValue = addValues(currentValue, value.value);
                         break;
-                    case CONST.ACTIVE_EFFECT_MODES.DOWNGRADE:
+                    case ACTIVE_EFFECT_MODES.DOWNGRADE:
                         currentValue = downgradeValues(currentValue, value.value);
                         break;
-                    case CONST.ACTIVE_EFFECT_MODES.UPGRADE:
+                    case ACTIVE_EFFECT_MODES.UPGRADE:
                         currentValue = upgradeValues(currentValue, value.value);
                         break;
-                    case CONST.ACTIVE_EFFECT_MODES.MULTIPLY:
+                    case ACTIVE_EFFECT_MODES.MULTIPLY:
                         currentValue = multiplyValues(currentValue, value.value);
                         break;
-                    case CONST.ACTIVE_EFFECT_MODES.OVERRIDE:
+                    case ACTIVE_EFFECT_MODES.OVERRIDE:
                         currentValue = value.value;
                         break;
                     case 6:
@@ -1000,7 +1000,7 @@ function resolveValuesReduce(values, actor) {
         for (const value of values) {
             const priority = value.priority || 1;
             resolutionSorting[priority] = resolutionSorting[priority] || {};
-            const mode = value.mode || 2;
+            const mode = value.mode || ACTIVE_EFFECT_MODES.ADD;
             resolutionSorting[priority][mode] = resolutionSorting[priority][mode] || [];
             resolutionSorting[priority][mode].push(value)
         }
@@ -1012,7 +1012,7 @@ function resolveValuesReduce(values, actor) {
             let z = resolutionSorting[priority];
             for (const mode of ATTRIBUTE_RESOLUTION_ORDER) {
                 for (const value of z[mode] || []) {
-                    if(mode === CONST.ACTIVE_EFFECT_MODES.OVERRIDE){
+                    if(mode === ACTIVE_EFFECT_MODES.OVERRIDE){
                         if(!lastPriority || lastPriority < priority) {
                             currentValue = [];
                         }
@@ -1196,6 +1196,13 @@ const ALWAYS_INHERITABLE_TYPES = ["background", "destiny", "class", "forcePower"
     "beastQuality"];
 
 export function inheritableItems(actor, options={}) {
+    // Prerequisite checks can target an Item, not just an Actor — e.g. a modification's prerequisites
+    // are evaluated against the item being modified. Items have no itemsWithTypes()/equippable inventory,
+    // so they contribute no actor-style inheritable items; item-relevant prereqs (TYPE/SUBTYPE/…) read the
+    // target item directly, and getInheritableAttribute still reads the item's own changes/effects.
+    if (typeof actor?.itemsWithTypes !== "function") {
+        return [];
+    }
     let fn = () => {
         let possibleInheritableItems = actor.itemsWithTypes(CONDITIONALLY_INHERITABLE_TYPES);
         let actualInheritable = equippedItems(actor);
@@ -1273,31 +1280,23 @@ export function viewableEntityFromEntityType(type) {
 }
 
 export function onCollapseToggle(event) {
-    let down = "fa-minus";
-    let up = "fa-plus";
+    const down = "fa-minus";
+    const up = "fa-plus";
     event.stopPropagation();
-    let button = $(event.currentTarget);
+    const button = event.currentTarget;
 
-    let children = button.find("i.fas");
-    children.each((i, e) => {
+    button.querySelectorAll("i.fas").forEach(e => {
         if (e.classList.contains(down)) {
-            e.classList.remove(down);
-            e.classList.add(up);
+            e.classList.replace(down, up);
         } else if (e.classList.contains(up)) {
-            e.classList.remove(up);
-            e.classList.add(down);
+            e.classList.replace(up, down);
         }
-    })
+    });
 
-    let container = button.closest(".collapsible-container")
-    let collapsible = container.find(".collapsible")
-    collapsible.each((i, div) => {
-        if (div.style.display === "grid") {
-            div.style.display = "none"
-        } else {
-            div.style.display = "grid"
-        }
-    })
+    const container = button.closest(".collapsible-container");
+    container?.querySelectorAll(".collapsible").forEach(div => {
+        div.style.display = div.style.display === "grid" ? "none" : "grid";
+    });
 }
 
 export function convertOverrideToMode(changes) {
@@ -1309,9 +1308,9 @@ export function convertOverrideToMode(changes) {
             let override = change.override;
             delete change.override;
             if (override) {
-                change.mode = CONST.ACTIVE_EFFECT_MODES.OVERRIDE;
+                change.mode = ACTIVE_EFFECT_MODES.OVERRIDE;
             } else {
-                change.mode = CONST.ACTIVE_EFFECT_MODES.ADD;
+                change.mode = ACTIVE_EFFECT_MODES.ADD;
             }
         }
         return changes;
@@ -1401,40 +1400,22 @@ export function linkEffects(effectId1, effectId2) {
     const title = "Create Link";
     const content = `<div class="flex-row">${effectBlock1}${comboBlock}${effectBlock2}</div>`
 
-    let data = {
-        title,
+    foundry.applications.api.DialogV2.wait({
+        window: {title, resizable: true},
+        classes: ["swse", "dialog"],
         content,
-        buttons: {
-            attack: {
+        buttons: [
+            {
+                action: "create",
                 label: "Create Links",
-                callback: (html) => {
-                    let select = html.find("select")[0];
-
-                    effect1.addLinks(effect2, select.value);
+                default: true,
+                callback: (event, button, dialog) => {
+                    effect1.addLinks(effect2, dialog.element.querySelector("select").value);
                 }
             },
-            saveMacro: {
-                label: "Cancel",
-                callback: (html) => {
-
-                }
-            }
-        },
-        render: async (html) => {
-
-        },
-        callback: () => {
-        },
-        options: {}
-    };
-
-    const options = {
-        classes: ["swse", "dialog"],
-        resizable: true,
-        popOut: true
-    };
-
-    new Dialog(data, options).render(true);
+            {action: "cancel", label: "Cancel"}
+        ]
+    });
 }
 
 
@@ -1481,6 +1462,13 @@ function numeric(num, flavor, modifiers, evaluated = false) {
 }
 
 export function appendTerms(value, flavor, modifiers) {
+    // Conditional-modifier shorthand "<value>:<TYPE>:<requirement>" (e.g. "1:RANGE:Point-Blank") must
+    // NOT be operator-split — the hyphen in "Point-Blank" would be torn apart. Hand it to appendTerm
+    // whole, which parses the condition into a prerequisite.
+    if (`${value}`.split(":").length >= 3) {
+        return appendTerm(value, flavor, modifiers);
+    }
+
     let toks = `${value}`.replace(/\+/g, " + ").replace(/-/g, " - ").replace(/\*/g, " * ").replace(/\//g, " / ").split(" ")
 
     let terms = [];
@@ -1509,6 +1497,17 @@ export function appendTerms(value, flavor, modifiers) {
 export function appendTerm(value, flavor, modifiers = [], evaluated = false) {
     if(!value)
         return [];
+
+    // Conditional-modifier shorthand: "<rollValue>:<TYPE>:<requirement>" (e.g. "1:RANGE:Point-Blank"
+    // from Point-Blank Shot). Parse the leading roll value and carry the condition as a prerequisite
+    // so makeVariantRoll only includes it when the condition (e.g. range) matches. Without this the
+    // value reaches the roll parser verbatim and is mangled ("unknown term" on the hyphen).
+    const parts = `${value}`.split(":");
+    if (parts.length >= 3) {
+        const [rollValue, type, ...rest] = parts;
+        return appendTerm(rollValue, flavor,
+            [...modifiers, {modType: "prerequisite", type, requirement: rest.join(":")}], evaluated);
+    }
 
     if (`${parseInt(value)}` === `${value}`) {
         return appendNumericTerm(value, flavor, modifiers, evaluated);
@@ -1590,7 +1589,7 @@ export function toChat(content, actor = undefined, flavor="", context={}) {
     let speaker = ChatMessage.getSpeaker({actor: actor || this.object.parent});
 
     let messageData = {
-        user: game.user.id,
+        author: game.user.id,
         speaker: speaker,
         flavor: flavor,
         style: getChatType(context),
@@ -1600,17 +1599,20 @@ export function toChat(content, actor = undefined, flavor="", context={}) {
     }
 
     let cls = getDocumentClass("ChatMessage");
-    ChatMessage.applyRollMode(messageData, "roll")
-    let msg = new cls(messageData);
-
-    return cls.create(msg, {});
+    // v14: apply the user's current message/roll mode via the create option (the old
+    // `ChatMessage.applyMode(data, "roll")` passed an invalid mode and threw). v14 renamed the
+    // setting `core.rollMode` -> `core.messageMode`; read the new one when present, else fall back.
+    const rollMode = game.settings.settings.has("core.messageMode")
+        ? game.settings.get("core", "messageMode")
+        : game.settings.get("core", "rollMode");
+    return cls.create(messageData, {rollMode});
 }
 
 function performAttack(actor, type, attackKey, macro) {
     return async html => {
-        let macroName = html.find("#macro-name")[0];
-        let attackRoll = html.find("#attack-roll")[0];
-        let damageRoll = html.find("#damage-roll")[0];
+        let macroName = html.querySelector("#macro-name");
+        let attackRoll = html.querySelector("#attack-roll");
+        let damageRoll = html.querySelector("#damage-roll");
         let changes = [
             {key: "toHitModifier", value: attackRoll.value},
             {key: "damage", value: damageRoll.value}
@@ -1643,11 +1645,11 @@ export function attackOptions(actor) {
     
     
     options.push({
-        name: "Attack or Add Macro with options",
+        label: "Attack or Add Macro with options",
         icon: '<i class="fas fa-edit">',
         callback: async (html) => {
-            const type = html.data('action')
-            const attackKey = html.data('attackKey')
+            const type = html.dataset.action
+            const attackKey = html.dataset.attackKey
 
             const attackName = actor.attack.attacks.find(a => a.attackKey === attackKey)?.name;
 
@@ -1667,21 +1669,22 @@ export function attackOptions(actor) {
     </div>
 </div>`
 
-            await Dialog.wait({
-                title: `Attack or Add Macro with options`,
+            await foundry.applications.api.DialogV2.wait({
+                window: {title: `Attack or Add Macro with options`},
                 content: attackWithOptions,
-                buttons: {
-                    attack:{
+                buttons: [
+                    {
+                        action: "attack",
                         label: "Attack",
-                        callback: performAttack(actor, type, attackKey)
+                        default: true,
+                        callback: (event, button, dialog) => performAttack(actor, type, attackKey)(dialog.element)
                     },
-                    saveMacro:{
+                    {
+                        action: "saveMacro",
                         label: "Save Macro",
-                        callback: performAttack(actor, type, attackKey, true)
+                        callback: (event, button, dialog) => performAttack(actor, type, attackKey, true)(dialog.element)
                     }
-                },
-                callback: performAttack(actor, type, attackKey)
-
+                ]
             })
         }
     })
@@ -1692,21 +1695,18 @@ export function attackOptions(actor) {
 export function numericOverrideOptions(actor) {
     let options = [];
     options.push({
-        name: "Set Override",
+        label: "Set Override",
         icon: '<i class="fas fa-edit">',
         callback: async element => {
             let overrideKey = element.dataset['overrideKey'];
             let overrideName = element.dataset['overrideName'];
             let context = element.dataset['context'];
-            let value = await Dialog.prompt({
-                title: `Set ${overrideName}`,
+            let value = await foundry.applications.api.DialogV2.prompt({
+                window: {title: `Set ${overrideName}`},
                 content: `<p>Set ${overrideName}</p><br/><input class="choice" type="number" data-option-key="">`,
-                callback: html => {
-                    let find = html.find(".choice");
-
-                    for (let foundElement of find) {
-                        return foundElement.value;
-                    }
+                ok: {
+                    label: "Confirm",
+                    callback: (event, button, dialog) => dialog.element.querySelector(".choice")?.value
                 }
             })
 
@@ -1724,7 +1724,7 @@ export function numericOverrideOptions(actor) {
     })
 
     options.push({
-        name: `Remove Override`,
+        label: `Remove Override`,
         icon: '<i class="fas fa-delete">',
         callback: element => {
 
@@ -1742,7 +1742,7 @@ export function numericOverrideOptions(actor) {
 
             actor.safeUpdate(data);
         },
-        condition: element => {
+        visible: element => {
             let override = element.dataset["override"]
             return !!override
         }
