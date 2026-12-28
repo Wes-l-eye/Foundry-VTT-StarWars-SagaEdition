@@ -42,6 +42,20 @@ export class DetailFields {
         }
 
         DetailFields.migrateDescription(source);
+        DetailFields.migrateBiography(source);
+    }
+
+    /**
+     * The biography used to be stored on `system.biography`, and by some modules as `{value: html}`; the data
+     * model keeps it as a string on `system.details.biography`. Without this it would be dropped on load.
+     */
+    static migrateBiography(source) {
+        const text = (biography) => (typeof biography === "string" ? biography : biography?.value);
+        const details = source.details;
+        if (details.biography && typeof details.biography === "object") details.biography = text(details.biography) ?? "";
+        if (source.biography === undefined) return;
+        if (!details.biography && text(source.biography)) details.biography = text(source.biography);
+        delete source.biography;
     }
 
     /**

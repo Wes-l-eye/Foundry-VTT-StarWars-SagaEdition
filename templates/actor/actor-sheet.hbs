@@ -90,6 +90,10 @@
                 {{!-- Biography Tab --}}
                 <div class="tab biography" data-group="primary" data-tab="description">
                     {{#if editable}}<prose-mirror name="system.details.description" value="{{actor._source.system.details.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
+                    {{!-- Only imported stat blocks have a biography besides the notes --}}
+                    {{#if actor._source.system.details.biography}}
+                    {{#if editable}}<prose-mirror name="system.details.biography" value="{{actor._source.system.details.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.biography}}}</div>{{/if}}
+                    {{/if}}
                 </div>
 
                 {{!-- Owned Equipment Tab --}} {{!-- TODO break this out into a seperate file--}}
