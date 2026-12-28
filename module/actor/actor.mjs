@@ -1,4 +1,5 @@
-import {fillMissingDamage, migrateMounts, mountStation} from "./data/legacy.mjs";
+import {migrateMounts, mountStation} from "./data/legacy.mjs";
+import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
 import {
     ALPHA_FINAL_NAME,
@@ -35,7 +36,7 @@ import {WeightDelegate} from "./weightDelegate.mjs";
 import {getGridSizeFromSize} from "./size.mjs";
 import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
-import {CrewDelegate} from "./crewDelegate.mjs";
+import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
 import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
@@ -157,7 +158,7 @@ class SWSEActor extends Actor {
     /** @override */
     static migrateData(source) {
         migrateMounts(source);
-        fillMissingDamage(source);
+        correctVehicle(source);
         return super.migrateData(source);
     }
 
@@ -589,10 +590,10 @@ class SWSEActor extends Actor {
             if(condition === "OUT"){
                 condition = 0;
             }
-            // Vehicles use the pilot's BAB for grapple (SWSE: pilot BAB + vehicle Str mod + special size mod).
-            // The vehicle's own BAB is normally 0 (no heroic classes); adding the pilot's BAB realises the rule.
-            const pilotBab = (["vehicle", "npc-vehicle"].includes(this.type) && this.pilot)
-                ? (this.pilot.baseAttackBonus || 0) : 0;
+            // A vehicle grapples with its pilot's base attack bonus (its own is normally 0). Without a pilot, the
+            // generic crew's quality gives it.
+            const pilotBab = ["vehicle", "npc-vehicle"].includes(this.type)
+                ? ((this.pilot ?? getCrewByQuality(this.system.crewQuality?.quality)).baseAttackBonus || 0) : 0;
             return this.baseAttackBonus + pilotBab + Math.max(this.attributes.str.mod, this.attributes.dex.mod) + getInheritableAttribute({
                 entity: this,
                 attributeKey: "grappleBonus",
