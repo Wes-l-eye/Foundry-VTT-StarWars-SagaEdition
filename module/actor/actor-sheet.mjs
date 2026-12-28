@@ -99,6 +99,13 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
         context.actor = actor;
         context.system = systemDerived;
+        if (actor.type === "computer") {
+            // A computer is only a page of content: it has no abilities, health, shields or skills to prepare.
+            context.cssClass = this.isEditable ? "editable" : "locked";
+            context.editable = this.isEditable;
+            context.enriched = {content: await enrichForSheet(actor._source.system?.content, actor)};
+            return context;
+        }
         context.flags = actor.flags;
         context.abilities = systemDerived.abilities;
         context.health = systemDerived.health;
@@ -107,8 +114,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         context.cssClass = this.isEditable ? "editable" : "locked";
         context.editable = this.isEditable;
         context.enriched = {
-            description: await enrichForSheet(actor._source.system?.description, actor),
-            content: await enrichForSheet(actor._source.system?.content, actor)
+            description: await enrichForSheet(actor._source.system?.details?.description, actor)
         };
         context.options = this.options;
         context.modes = changeModeChoices();
@@ -158,7 +164,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
         if (!this.isEditable) return;
 
-        html.querySelectorAll(".toggle")
+        html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
 
         new foundry.applications.ux.ContextMenu(
@@ -575,6 +581,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         dragData.itemId = elem.dataset.itemId;
         dragData.providerId = elem.dataset.providerId;
         dragData.actorId = this.actor.id;
+        dragData.actorUUID = this.actor.uuid;
         dragData.actorName = this.actor.name;
         dragData.attacks = elem.dataset.attacks ? JSON.parse(unescape(elem.dataset.attacks)) : [];
         if (this.actor.isToken) {

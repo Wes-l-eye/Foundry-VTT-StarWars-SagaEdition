@@ -40,6 +40,21 @@ export class DetailFields {
             source.details.cl = source.cl;
             source.cl = null;
         }
+
+        DetailFields.migrateDescription(source);
+    }
+
+    /**
+     * Notes used to be stored on `system.description`; the data model keeps them on `system.details.description`.
+     * Only touches source data that still has the old key, so partial updates pass through unchanged.
+     */
+    static migrateDescription(source) {
+        if (typeof source?.description !== "string") return;
+        if (source.description) {
+            source.details = source.details ?? {};
+            if (!source.details.description) source.details.description = source.description;
+        }
+        delete source.description;
     }
 
 

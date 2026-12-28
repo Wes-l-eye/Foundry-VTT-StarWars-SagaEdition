@@ -123,7 +123,10 @@ export class SWSEItem extends Item {
     }
 
     get changes() {
-        return this.system.changes;
+        // Owned items can be read before their own prepareData has run, and older sheets saved this array as an
+        // index-keyed object ({0: ..., 1: ...}), so always hand back an array.
+        const changes = this.system.changes;
+        return Array.isArray(changes) ? changes : Object.values(changes ?? {});
     }
 
     get defaultChanges() {

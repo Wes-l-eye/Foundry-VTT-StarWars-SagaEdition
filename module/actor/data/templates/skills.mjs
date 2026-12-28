@@ -250,6 +250,9 @@ export class SkillFunctions {
             reduce: "VALUES",
         }).map((skill) => (skill || "").toLowerCase());
 
+        // The condition track lives on a status effect; nothing stores it on system.health.
+        // "OUT" is not numeric and carries no skill penalty of its own.
+        const conditionPenalty = toNumber(actor.condition === "OUT" ? 0 : actor.condition);
         let acPenalty = generateArmorCheckPenalties(actor);
         let builtSkills = {};
 
@@ -337,9 +340,8 @@ export class SkillFunctions {
 
             //Condition modifier - always
             bonuses.push({
-                value: system.health?.condition ?? 0,
-                description: `Condition Modifier: ${system.health?.condition ?? 0
-                    }`,
+                value: conditionPenalty,
+                description: `Condition Modifier: ${conditionPenalty}`,
             });
 
             //Armor and Weight penalty - only if exists

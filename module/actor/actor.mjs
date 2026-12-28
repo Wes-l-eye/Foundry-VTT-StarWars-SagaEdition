@@ -24,7 +24,7 @@ import {activateChoices} from "../choice/choice.mjs";
 import {errorsFromActor, warningsFromActor} from "./warnings.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
 import {SWSE} from "../common/config.mjs";
-import {AttackDelegate} from "./attack/attackDelegate.mjs";
+import {AttackDelegate, makeAttack} from "./attack/attackDelegate.mjs";
 import {cleanItemName, resolveEntity} from "../compendium/compendium-util.mjs";
 import {DarksideDelegate} from "./darkside-delegate.js";
 import {VALIDATORS} from "./actor-item-validation.js";
@@ -793,7 +793,7 @@ class SWSEActor extends Actor {
             slot
         })
         let update = {};
-        const links = this.actorLinks.filter(link => link.uuid !== actor.uuid && !(link.position === position && link.slot === slot));
+        const links = this.actorLinks.filter(link => link.uuid !== actor.uuid && !(link.position === position && `${link.slot}` === `${slot}`));
         links.push(link)
         update['system.actorLinks'] = links;
 
@@ -1029,6 +1029,8 @@ class SWSEActor extends Actor {
 
     initializeCharacterSettings() {
         this.settings = [];
+        // Computers have no data model and no per-actor settings.
+        if (!this.system?.settings) return;
         this.settings.push({type: "boolean", path: "system.settings.isNPC", label: "Is NPC", value: this.system.settings.isNPC})
         this.settings.push({type: "boolean", path: "system.settings.autoSizeToken", label: "Autosize Token based on actor size?", value: this.system.settings.autoSizeToken})
         this.settings.push({type: "boolean", path: "system.settings.allowSheetLighting", label: "Allow Sheet to modify token lighting", value: this.system.settings.allowSheetLighting})
@@ -2121,29 +2123,23 @@ class SWSEActor extends Actor {
         return titleCase(key).replace("Knowledge ", "K").replace("(", "").replace(")", "").replace(" ", "").replace(" ", "")
     }
     /**
-     *
-     * @param itemIds
+     * Run the item macros made by dragging an item to the hotbar. A weapon attacks; anything else opens its sheet,
+     * which is what Foundry's own macro for a dropped item does.
+     * @param itemIds {[{id: string, provider: string}]}
      */
-    rollOwnedItem(itemIds) {
-        let items = [];
-        for (let itemId of itemIds) {
-            let actor = this;
-            if (itemId.provider) {
-                actor = getActorFromId(itemId.provider);
-            }
-            items.push(actor.items.get(itemId.id));
-        }
-
-        items = items.filter(item => !!item && item.type !== "weapon" && item.system.subtype !== "weapon systems");
-
-        //let items = itemIds.map(itemId => this.items.get(itemId)).filter(item => !!item && item.type !== "weapon");
-
-        if (items.length > 0) {
-            for (let item of items) {
-                item.rollItem(this).render(true);
+    async rollOwnedItem(itemIds) {
+        for (const {id, provider} of itemIds) {
+            const owner = provider ? getActorFromId(provider) : this;
+            const item = owner?.items.get(id);
+            const attack = this.attack.attacks.find(a => a.weaponId === (item?.uuid ?? id));
+            if (attack) {
+                await makeAttack({actorUUID: this.uuid, attackKeys: [attack.attackKey]});
+            } else if (item) {
+                await item.sheet.render(true);
+            } else {
+                ui.notifications.warn(`${this.name} no longer has this item.`);
             }
         }
-
     }
 
     async sendRollToChat(template, formula, modifications, notes, name, actor) {
@@ -2725,7 +2721,9 @@ class SWSEActor extends Actor {
         }
         entity.prepareData();
 
-        entity.addItemAttributes(item.changes);
+        // Extra changes come only from plain descriptors ({name, type, changes}). A sheet drop passes the Item document
+        // itself, and `entity` is a clone of it, so adding its changes again would double every bonus it grants.
+        if (!(item instanceof SWSEItem)) entity.addItemAttributes(item.changes);
         const providedItems = item.providedItems || [];
         const automaticItems = game.generated.autoItemMapping.has(getEntityKey(entity)) ? game.generated.autoItemMapping.get(getEntityKey(entity)) : [];
 
@@ -3025,6 +3023,7 @@ class SWSEActor extends Actor {
     }
 
     handleAbilityScore() {
+        if (!this.system?.settings) return; // computers have no ability scores
 
         const attributeGeneration = this.system.settings.attributeGeneration;
         this.system.finalAttributeGenerationType = attributeGeneration;

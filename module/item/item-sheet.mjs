@@ -49,6 +49,23 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
         return context;
     }
 
+    /**
+     * Change rows submit as `system.changes.<n>.<field>`, which expands to an index-keyed object. Save it as the array
+     * the rest of the system expects, keeping any stored fields that have no input.
+     * @override
+     */
+    _processFormData(event, form, formData) {
+        const data = super._processFormData(event, form, formData);
+        const submitted = data?.system?.changes;
+        if (submitted && !Array.isArray(submitted) && typeof submitted === "object") {
+            const stored = Object.values(this.item._source.system?.changes ?? {});
+            data.system.changes = Object.entries(submitted)
+                .sort(([a], [b]) => Number(a) - Number(b))
+                .map(([i, change]) => ({...(stored[i] ?? {}), ...change}));
+        }
+        return data;
+    }
+
     /** @override */
     _onRender(context, options) {
         super._onRender(context, options);
@@ -65,7 +82,7 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
 
         if (!this.isEditable) return;
 
-        html.querySelectorAll(".toggle")
+        html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
         html.querySelectorAll(".app.sheet.item")
             .forEach(el => el.addEventListener("drop", ev => this._onDrop(ev)));

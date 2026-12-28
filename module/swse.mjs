@@ -89,7 +89,7 @@ Hooks.once('init', async function () {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(ActiveEffect, "swse", SWSEActiveEffectConfig, { makeDefault: true })
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEActorSheet, {
         label: "SWSE Actor Sheet",
-        types: ["character", "npc", "vehicle", "vehicle-npc"], // adjust types as appropriate for your system
+        types: ["character", "npc", "vehicle", "npc-vehicle", "computer"],
         makeDefault: true
     });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Item, "swse", SWSEItemSheet, {
@@ -535,7 +535,8 @@ if(Roll.prototype.formattedFormula === undefined){
 // Hooks.call only honours a synchronous `false`; an async handler returns a Promise, so core went on to create its
 // own macro as well. Decide synchronously and create the SWSE macro in the background.
 Hooks.on("hotbarDrop", (bar, data, slot) => {
-    const type = `${data?.type ?? ""}`.toLowerCase();
+    // Item rows on the actor sheet carry an itemId but no type.
+    const type = `${data?.type ?? (data?.itemId ? "item" : "")}`.toLowerCase();
     const creators = {
         skill: createVariableMacro,
         ability: createVariableMacro,
@@ -589,10 +590,10 @@ async function createItemMacro(data, slot) {
     if (data.label === 'Unarmed Attack') {
         id.push({id: 'Unarmed Attack'});
     } else {
-        id.push({id: data.itemId, provider: data.provider});
+        id.push({id: data.itemId, provider: data.providerId});
     }
 
-    const command = `game.swse.rollItem("${actorId}", [${id.map(id => `{id:"${id.id}",provider:"${id.provider}"}`).join(`","`)}]);`;
+    const command = `game.swse.rollItem("${actorId}", ${JSON.stringify(id)});`;
     const name = `${actor.name}: ${data?.data?.name || data.label}`
     let macro = game.macros.find((m) => m.name === name && m.command === command);
     if (!macro) {
@@ -651,19 +652,19 @@ export async function createAttackMacro(data, slot = getAvailableMacroSlot()) {
     };
     const command = `game.swse.makeAttack(${JSON.stringify(context)});`;
     const name = data.macroName ? data.macroName : `${data.actorName}: ${(data.label)}`
-    if (game.macros.find((m) => m.name === name && m.command === command)) {
-        return;
+    let macro = game.macros.find((m) => m.name === name && m.command === command);
+    if (!macro) {
+        macro = await Macro.create(
+            {
+                name: name,
+                type: "script",
+                img: data.img || "systems/swse/icon/skill/default.png", //should refer constant
+                command: command,
+                flags: {"swse.itemMacro": true},
+            },
+            {displaySheet: false}
+        );
     }
-    let macro = await Macro.create(
-        {
-            name: name,
-            type: "script",
-            img: data.img || "systems/swse/icon/skill/default.png", //should refer constant
-            command: command,
-            flags: {"swse.itemMacro": true},
-        },
-        {displaySheet: false}
-    );
     await game.user.assignHotbarMacro(macro, slot);
 }
 
@@ -770,8 +771,8 @@ async function rollVariable(actorId, variable) {
         }
 
         let cls = getDocumentClass("ChatMessage");
-        // No message mode: post publicly (the old `rollMode: false` meant the same, and the option is deprecated in v14).
-        cls.create(messageData);
+        // Same as a roll from the sheet: follow the message mode chosen in the chat controls.
+        await cls.create(messageData, {messageMode: game.settings.get("core", "messageMode")});
     }
 }
 

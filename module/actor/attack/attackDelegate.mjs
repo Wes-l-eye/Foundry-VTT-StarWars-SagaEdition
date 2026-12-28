@@ -565,13 +565,18 @@ async function getAttacks(attack, data) {
  *
  * @param data
  * @param data.actorUUID the UUID of the actor that should make the attack
+ * @param data.actorId fallback for macros that only stored the world actor's id
  * @param data.rollMode
  * @param data.attackKeys {[string]}
  * @param data.changes {[(string, string)]}
  * @return {Promise<abstract.Document|abstract.Document[]|undefined>}
  */
 export async function makeAttack(data) {
-    const actor = fromUuidSync(data.actorUUID)
+    const actor = data.actorUUID ? fromUuidSync(data.actorUUID) : game.actors.get(data.actorId);
+    if (!actor) {
+        ui.notifications.warn("The actor for this attack no longer exists.");
+        return;
+    }
     let attacks = await getAttacks(actor.attack, data);
 
     if (!attacks.length) {

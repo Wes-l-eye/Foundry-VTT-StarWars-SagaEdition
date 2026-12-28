@@ -150,6 +150,11 @@ export function onSpanTextInput(event, callback = null, type) {
     newEl.select();
 }
 
+/**
+ * Flip a stored collapse toggle. Bind this to `.toggle[data-toggle-id]`, never to a bare `.toggle`: the edit button
+ * inside a core `<prose-mirror toggled>` also has the class `toggle`, and updating the document from its click
+ * re-renders the sheet and destroys the editor that was just opened.
+ */
 export function onToggle(event) {
     event.stopPropagation();
     const target = event.currentTarget;

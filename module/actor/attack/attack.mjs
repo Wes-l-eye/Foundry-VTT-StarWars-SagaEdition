@@ -1258,6 +1258,9 @@ export class Attack {
      * @return {Promise<penalty:number|range:string>}
      */
     async getDistanceModifier(actor, location) {
+        // Vehicle weapons have no entry in the range table: no range category and no penalty.
+        if (!CONFIG.SWSE.Combat.range[this.range]) return {penalty: 0, range: ""};
+
         let token;
         if (actor.isToken) {
             token = actor.token.object;
@@ -1272,10 +1275,9 @@ export class Attack {
         if (!token) {
             let options = [];
             let range = CONFIG.SWSE.Combat.range[this.range]
-            let rangePenalty = CONFIG.SWSE.Combat.rangePenalty
             for (const entry of Object.entries(range)) {
                 options.push({
-                    value: rangePenalty[entry[0]],
+                    value: entry[1].low, // a distance inside the category; rangePenalty() turns it into the penalty
                     display: `${entry[0].titleCase()}: ${entry[1].string.titleCase()}`
                 })
             }

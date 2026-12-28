@@ -68,6 +68,23 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
         return context;
     }
 
+    /**
+     * Core replaces the description editor's menu with one that has no save button, because its own sheet has a footer
+     * Save button. This sheet has no footer (it submits on change), so put the save button back. This listener is added
+     * after core's, so it has the last word.
+     * @override
+     */
+    _attachFrameListeners() {
+        super._attachFrameListeners();
+        this.element.addEventListener("plugins", event => {
+            const editor = event.target;
+            event.detail.menu = ProseMirror.ProseMirrorMenu.build(ProseMirror.defaultSchema, {
+                destroyOnSave: true,
+                onSave: () => editor.save()
+            });
+        });
+    }
+
     /** @override */
     _onRender(context, options) {
         super._onRender(context, options);
@@ -92,7 +109,7 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
         html.querySelectorAll('[data-action="link-control"]')
             .forEach(el => el.addEventListener("click", _onLinkControl.bind(this)));
 
-        html.querySelectorAll(".toggle")
+        html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
 
         // The enabled box is unnamed (it is the inverse of `disabled`), so it writes through the effect's own
