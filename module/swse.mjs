@@ -769,7 +769,7 @@ async function rollVariable(actorId, variable) {
             style: CONST.CHAT_MESSAGE_STYLES.ROLL,
             content,
             sound: CONFIG.sounds.dice,
-            roll
+            rolls: [roll]
         }
 
         let cls = getDocumentClass("ChatMessage");

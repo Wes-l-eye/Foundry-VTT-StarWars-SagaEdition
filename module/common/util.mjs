@@ -1595,6 +1595,7 @@ export function toChat(content, actor = undefined, flavor="", context={}) {
         style: getChatType(context),
         content,
         sound: CONFIG.sounds.dice,
+        rolls: context.rollResult ? [context.rollResult] : [],
         flags: context.flags
     }
 
