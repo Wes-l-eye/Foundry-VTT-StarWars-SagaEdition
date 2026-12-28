@@ -254,15 +254,36 @@ class SWSEActor extends Actor {
     async _onDelete(options, userId) {
         const links = [];
         for (const actorLink of this.actorLinks) {
+            // Only the other actor needs updating: this one is already gone, and the other may be gone too. One client,
+            // the one that asked for the deletion, does it for everybody.
             const actor = game.actors.get(actorLink.id);
-            links.push(this.removeActorLink(actor))
+            if (actor && userId === game.user.id) {
+                links.push(actor.removeActorLink(this, {skipReciprocal: true}));
+            }
         }
         await Promise.all(links)
         return super._onDelete(options, userId);
     }
 
+    /** A vehicle's skills use its crew's skills, so recalculate the vehicles this actor is crewing. */
+    refreshCrewedVehicles() {
+        if (this.isToken || this.pack || !["character", "npc"].includes(this.type)) return;
+        for (const link of this.actorLinks) {
+            const vehicle = game.actors.get(link.id);
+            if (!vehicle || !["vehicle", "npc-vehicle"].includes(vehicle.type)) continue;
+            vehicle.reset();
+            if (vehicle.sheet?.rendered) vehicle.sheet.render();
+        }
+    }
+
+    _onDeleteDescendantDocuments(parent, collection, documents, ids, options, userId) {
+        super._onDeleteDescendantDocuments(parent, collection, documents, ids, options, userId);
+        this.refreshCrewedVehicles();
+    }
+
     _onCreateDescendantDocuments(parent, collection, documents, data, options, userId) {
         super._onCreateDescendantDocuments(parent, collection, documents, data, options, userId);
+        this.refreshCrewedVehicles();
 
         //remove other condition ActiveEffects.  should identifying a condition ActiveEffect be done differently?
         if ("effects" === collection) {
@@ -277,12 +298,14 @@ class SWSEActor extends Actor {
 
     _onUpdate(changed, options, userId) {
         depthMerge(this._pendingUpdates, changed);
-        return super._onUpdate(changed, options, userId);
+        super._onUpdate(changed, options, userId);
+        this.refreshCrewedVehicles();
     }
 
     _onUpdateDescendantDocuments(parent, collection, documents, changes, options, userId) {
         super._onUpdateDescendantDocuments(parent, collection, documents, changes, options, userId);
         this.reset()
+        this.refreshCrewedVehicles();
     }
 
     getRollData() {
@@ -1778,8 +1801,8 @@ class SWSEActor extends Actor {
     }
 
     ignoreCon() {
-        let skip = this.attributes.con?.skip;
-        return skip === undefined ? true : skip;
+        // Droids and vehicles have no Constitution score.
+        return this.isDroid || ["vehicle", "npc-vehicle"].includes(this.type);
     }
 
 
@@ -2747,7 +2770,6 @@ class SWSEActor extends Actor {
         }
 
         entity.system.equipped = item.equip || undefined
-        entity.handleLegacyData()
 
         delete options.actor;
         let childOptions = JSON.parse(JSON.stringify(options))

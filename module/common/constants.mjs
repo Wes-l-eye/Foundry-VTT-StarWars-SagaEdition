@@ -635,6 +635,23 @@ export const defaultSkills = ["Acrobatics", "Climb", "Deception", "Endurance", "
     "Persuasion", "Pilot", "Ride", "Stealth", "Survival", "Swim", "Treat Injury", "Use Computer", "Use the Force"];
 export const defaultVehicleSkills = ["Pilot (Pilot)", "Initiative (Pilot)", "Stealth (Pilot)", "Deception (Pilot)", "Pilot (Copilot)", "Use Computer (Commander)", "Knowledge (Tactics) (Commander)", "Mechanics (System Operator)", "Use Computer (System Operator)", "Mechanics (Engineer)"];
 
+/**
+ * How each vehicle station skill is built. The crew member's skill always counts. `ability` is the vehicle's own ability
+ * modifier and `sizeMod` its size modifier; stations without them use the crew member's skill alone.
+ */
+export const vehicleSkillDetails = {
+    "Pilot (Pilot)": {position: "Pilot", crewSkill: "Pilot", ability: "dex", sizeMod: true, uut: true, link: "https://swse.fandom.com/wiki/Pilot"},
+    "Initiative (Pilot)": {position: "Pilot", crewSkill: "Initiative", ability: "dex", sizeMod: true, uut: true, link: "https://swse.fandom.com/wiki/Initiative"},
+    "Stealth (Pilot)": {position: "Pilot", crewSkill: "Stealth", ability: "dex", sizeMod: true, uut: true, link: "https://swse.fandom.com/wiki/Stealth#Starship_Stealth"},
+    "Deception (Pilot)": {position: "Pilot", crewSkill: "Deception", ability: "dex", sizeMod: true, uut: true, link: "https://swse.fandom.com/wiki/Starship_Deception"},
+    "Pilot (Copilot)": {position: "Copilot", crewSkill: "Pilot", uut: true, link: "https://swse.fandom.com/wiki/Pilot"},
+    "Use Computer (Commander)": {position: "Commander", crewSkill: "Use Computer", ability: "int", uut: true, link: "https://swse.fandom.com/wiki/Use_Computer"},
+    "Knowledge (Tactics) (Commander)": {position: "Commander", crewSkill: "Knowledge (Tactics)", uut: true, link: "https://swse.fandom.com/wiki/Knowledge"},
+    "Mechanics (System Operator)": {position: "System Operator", crewSkill: "Mechanics", uut: false, link: "https://swse.fandom.com/wiki/Mechanics"},
+    "Use Computer (System Operator)": {position: "System Operator", crewSkill: "Use Computer", ability: "int", uut: true, link: "https://swse.fandom.com/wiki/Use_Computer"},
+    "Mechanics (Engineer)": {position: "Engineer", crewSkill: "Mechanics", uut: false, link: "https://swse.fandom.com/wiki/Mechanics"},
+};
+
 export const allDefaultSkills = [...defaultSkills, ...defaultVehicleSkills];
     export function getGroupedSkillMap() {
     if (game.settings.get("swse", "homebrewUseLilLiteralistSkills")) {

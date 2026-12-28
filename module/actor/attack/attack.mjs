@@ -847,9 +847,12 @@ export class Attack {
                 break;
             }
         }
+        // Inaccurate weapons can't fire at long range; accurate weapons take no penalty at short range.
+        if (rangeDescription === "long" && this.isInaccurate) rangeDescription = outOfRange;
+        const ignorePenalty = rangeDescription === "short" && this.isAccurate;
 
         return {
-            penalty: SWSE.Combat.rangePenalty[rangeDescription] || 0,
+            penalty: ignorePenalty ? 0 : (SWSE.Combat.rangePenalty[rangeDescription] || 0),
             range: rangeDescription.titleCase()
         };
     }
@@ -1361,9 +1364,9 @@ export class Attack {
             let {penalty, range} = await this.getDistanceModifier(this.actor, location);
 
             let found = response.rangeBreakdown.find(rb => rb.range === range)
-            let modifiedRoll = found ? found.attack : this.makeVariantRoll(attackRoll, {range: range});
+            let modifiedRoll = found ? found.attack : this.makeVariantRoll(attackRoll, {range: range}, penalty);
 
-            let modifiedDamageRoll = found ? found.attack : this.makeVariantRoll(damageRoll, {range: range});
+            let modifiedDamageRoll = found ? found.damage : this.makeVariantRoll(damageRoll, {range: range});
             const targets = toTargets(actors, modifiedRoll, autoMiss, autoHit, critical, areaAttack, modifiedDamageRoll, this)
             attackSummaries.push(...targets);
             if (found) {
@@ -1406,7 +1409,7 @@ export class Attack {
         return damageRoll;
     }
 
-    makeVariantRoll(rollResult, context) {
+    makeVariantRoll(rollResult, context, rangePenalty = 0) {
         const resultingTerms = [];
 
         let cache = [];
@@ -1436,7 +1439,7 @@ export class Attack {
             cache = [];
         }
 
-        //return resultingTerms;
+        resultingTerms.push(...appendNumericTerm(rangePenalty, "Range Penalty"));
         resultingTerms.forEach(t => t._evaluated = true)
         return Roll.fromTerms(resultingTerms);
 

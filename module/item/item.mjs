@@ -42,6 +42,26 @@ export class SWSEItem extends Item {
 
 
     /**
+     * Items made before `changes` existed keep their modifiers in `attributes`, as an index-keyed object with an
+     * `override` flag instead of a mode. The items on every shipped vehicle are like this.
+     * @override
+     */
+    static migrateData(source) {
+        const system = source?.system;
+        const legacy = Object.values(system?.attributes ?? {}).filter(change => change?.key);
+        if (legacy.length > 0) {
+            if (Object.keys(system.changes ?? {}).length === 0) {
+                system.changes = legacy.map(({override, ...change}) => ({
+                    ...change,
+                    mode: change.mode ?? (override ? ACTIVE_EFFECT_MODES.OVERRIDE : ACTIVE_EFFECT_MODES.ADD)
+                }));
+            }
+            system.attributes = {}; // some code reads both lists, so never leave the modifiers in two places
+        }
+        return super.migrateData(source);
+    }
+
+    /**
      * Augment the basic Item data model with additional dynamic data.
      */
     prepareData() {
@@ -946,11 +966,6 @@ export class SWSEItem extends Item {
         });
     }
 
-    handleLegacyData(){
-        if((!this.system.changes || this.system.changes.length === 0) && this.system.attributes && this.system.attributes.length > 0){
-             this.system.changes = this.system.attributes;
-        }
-    }
     async handleDroppedItem(droppedItem, options = {}) {
         if(droppedItem.effectUuid && droppedItem.targetEffectUuid){
             linkEffects.call(this, droppedItem.effectUuid, droppedItem.targetEffectUuid);

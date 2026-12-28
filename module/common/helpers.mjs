@@ -189,9 +189,10 @@ export const registerHandlebarsHelpers = function () {
 
 
     Handlebars.registerHelper('radio', function( value, options ){
-        const _el = document.createElement('div');
+        // A <template> keeps table cells, which a <div> would drop.
+        const _el = document.createElement('template');
         _el.innerHTML = options.fn(this);
-        const _input = _el.querySelector('[value="' + value + '"]');
+        const _input = _el.content.querySelector('[value="' + value + '"]');
         if (_input) _input.setAttribute('checked', 'checked');
         return _el.innerHTML;
     });

@@ -37,7 +37,7 @@ export default class CommonActorData {
                 label: "Actor Links",
                 initial: []
             }),
-            changes: new fields.ArrayField(new fields.SchemaField({})),
+            changes: new fields.ArrayField(new fields.ObjectField()),
             settings: new fields.SchemaField({
                 isNPC: new fields.BooleanField({
                     initial: false

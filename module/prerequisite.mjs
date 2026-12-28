@@ -209,7 +209,9 @@ function meetsPrerequisite(prereq, target, options) {
                     attributeKey: ["weaponProficiency", "armorProficiency"],
                     reduce: "VALUES_TO_LOWERCASE"
                 })
-                if (proficiencies.includes(prereq.requirement.toLowerCase())) {
+                // "#payload#" is a choice not made yet, so any proficiency will do until it is.
+                if (proficiencies.includes(prereq.requirement.toLowerCase())
+                    || (prereq.requirement === "#payload#" && proficiencies.length > 0)) {
                     successList.push({prereq, count: 1});
                     break;
                 }
@@ -623,7 +625,8 @@ export function formatPrerequisites(failureList, type = "html") {
 
     let format = "<ul>";
     for (let fail of failureList) {
-        format = format + `<li>${fail.message}`;
+        // "#payload#" stands for a choice the player makes when the item is added.
+        format = format + `<li>${fail.message?.replace(/#payload#/gi, "(your choice)")}`;
         if (fail.children && fail.children.length > 0) {
             format = format + "</br>" + formatPrerequisites(fail.children, type);
         }

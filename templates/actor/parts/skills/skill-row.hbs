@@ -20,7 +20,7 @@
     </th>
     <td title="{{skill.title}}">{{skill.value}}</td>
     <td>
-        <div class="background-text-container">{{toUpperCase skill.attribute}} ({{skill.abilityBonus}})</div>
+        <div class="background-text-container">{{#if skill.ability}}{{toUpperCase skill.ability}} ({{skill.abilityBonus}}){{/if}}</div>
     </td>
 
 {{#unless disableTrained}}

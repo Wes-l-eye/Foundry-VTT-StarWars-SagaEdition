@@ -7,7 +7,8 @@ import {
     NEW_LINE,
     PHYSICAL_SKILLS,
     skillDetails,
-    skills
+    skills,
+    vehicleSkillDetails
 } from "../../../common/constants.mjs";
 import {resolveValueArray, toNumber} from "../../../common/util.mjs";
 import {generateArmorCheckPenalties} from "../../armor-check-penalty.mjs";
@@ -108,13 +109,8 @@ export class SkillFields {
 
     static get vehicle() {
         return {
-            Initiative: this.#_skillProperties("dex", "Initiative"),
-            Mechanics: this.#_skillProperties("int", "Mechanics"),
-            Perception: this.#_skillProperties("wis", "Perception"),
-            Pilot: this.#_skillProperties("dex", "Pilot"),
-            Ride: this.#_skillProperties("dex", "Ride"),
-            Stealth: this.#_skillProperties("dex", "Stealth"),
-            "Use Computer": this.#_skillProperties("int", "Use Computer"),
+            ...Object.fromEntries(Object.entries(vehicleSkillDetails)
+                .map(([name, {ability}]) => [name, this.#_skillProperties(ability ?? "int", name)])),
         };
     }
 }
@@ -460,6 +456,47 @@ export class SkillFunctions {
         //Remaining Skills
         system._prepareRemainingSkills();
         system.skills = builtSkills;
+    }
+
+    /** Station skills of a vehicle: the crew member's skill plus what the vehicle itself adds. */
+    _prepareVehicleSkillDerivedData() {
+        const actor = this.parent;
+        const conditionPenalty = toNumber(actor.condition === "OUT" ? 0 : actor.condition);
+        const sizeModifier = toNumber(getInheritableAttribute({
+            entity: actor,
+            attributeKey: "shipSkillModifier",
+            reduce: "SUM"
+        }));
+        const skillBonuses = getInheritableAttribute({entity: actor, attributeKey: "skillBonus", reduce: "VALUES"})
+            .map(bonus => `${bonus}`.split(":"));
+
+        const builtSkills = {};
+        for (const [name, details] of Object.entries(vehicleSkillDetails)) {
+            const {position, crewSkill, ability, sizeMod} = details;
+            const skill = {...DEFAULT_SKILL, ...(this.skills[name] ?? {}), ...details, ability: ability ?? ""};
+            const crew = actor.crew.crewman(position);
+            const crewSkills = crew?.system?.skills ?? {};
+            // Characters key their skills by name, generic crew by lower-case name.
+            const crewBonus = toNumber((crewSkills[crewSkill] ?? crewSkills[crewSkill.toLowerCase()])?.value);
+            const abilityMod = ability ? this.abilities[ability].mod : 0;
+            const miscBonus = skillBonuses
+                .filter(([key]) => [name.toLowerCase(), "all"].includes(key.trim().toLowerCase()))
+                .reduce((sum, [, value]) => sum + toNumber(value), 0);
+
+            const bonuses = [
+                {value: crewBonus, description: `${position} (${crew?.name ?? "-"}): ${crewBonus}`},
+                {value: abilityMod, description: `Ability Mod: ${abilityMod}`},
+                {value: sizeMod ? sizeModifier : 0, description: `Ship Size Modifier: ${sizeModifier}`},
+                {value: conditionPenalty, description: `Condition Modifier: ${conditionPenalty}`},
+                {value: miscBonus, description: `Miscellaneous Bonus: ${miscBonus}`},
+                {value: skill.manualBonus ?? 0, description: `Manual Bonus: ${skill.manualBonus}`},
+            ].filter(bonus => bonus.value !== 0);
+
+            this.configureSkill(skill, bonuses, actor, name, abilityMod);
+            this._prepareSkillRollData(name.toLowerCase(), skill, []);
+            builtSkills[name] = skill;
+        }
+        this.skills = builtSkills;
     }
 
     configureSkill(skill, nonZeroBonuses, actor, label, skillAttributeMod) {

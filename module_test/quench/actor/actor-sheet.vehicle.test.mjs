@@ -25,9 +25,9 @@ export async function vehicleSheetTests(quench) {
                                 hasItems(assert, actor.items, ["Colossal"])
                                 assert.equal(actor.size.name, "Colossal")
 
-                                assert.equal(actor.attributes.str.total, 42);
-                                assert.equal(actor.attributes.dex.total, 10);
-                                assert.equal(actor.attributes.int.total, 12);
+                                assert.equal(actor.attributes.str.value, 42);
+                                assert.equal(actor.attributes.dex.value, 10);
+                                assert.equal(actor.attributes.int.value, 12);
                                 assert.equal(actor.health.max, 120);
 
                                 //assert.equal(actor.system.defense.reflex.total, 10)

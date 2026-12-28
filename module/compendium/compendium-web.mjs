@@ -2,46 +2,49 @@ import {getIndexEntriesByTypes} from "./compendium-util.mjs";
 import {meetsPrerequisites} from "../prerequisite.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
 
-export class CompendiumWeb extends foundry.appv1.api.Application {
+const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
+
+export class CompendiumWeb extends HandlebarsApplicationMixin(ApplicationV2) {
 
     static _pattern = /\s\([\w#\s]*\)/;
     static _payloadPattern = new RegExp(CompendiumWeb._pattern, "g");
 
-    static get defaultOptions() {
-        return foundry.utils.mergeObject(super.defaultOptions, {
-            template: "systems/swse/templates/compendium/compendium-web.hbs",
-            id: null,
-            popOut: true,
-            width: 700,
-            height: 1400,
-            classes: ["web", "swse"],
-            resizable: true,
-            baseApplication: "CompendiumWeb"
-        });
+    static DEFAULT_OPTIONS = {
+        id: "swse-compendium-web-{id}",
+        classes: ["web", "swse"],
+        position: {width: 700, height: 900},
+        window: {resizable: true}
+    };
+
+    static PARTS = {
+        main: {template: "systems/swse/templates/compendium/compendium-web.hbs", scrollable: [""]}
+    };
+
+    /**
+     * @param options {object}
+     * @param options.types {[string]} item types to show, "feat" and "talent" by default
+     * @param options.webFilters {object} starting filter values, keyed by filter selector
+     */
+    constructor({types = ["feat", "talent"], webFilters = {}, ...options} = {}) {
+        super(options);
+        this.types = types;
+        this.webFilters = webFilters;
+        this.cache = new SimpleCache();
     }
 
-    constructor(...args) {
-        super(...args);
+    /** @override */
+    get title() {
+        const names = this.types.map(type => game.i18n.localize(`TYPES.Item.${type}`));
+        return `${names.reverse().join(" and ")} Web`;
+    }
 
-        this.cache = new SimpleCache();
-        Hooks.on("renderApplication", async (event, target) => {
-            if (event.appId !== this.appId) return;
-
-            // v1 Application render hook passes jQuery; coerce to the DOM element
-            // once here so all downstream native-DOM helpers receive an element.
-            target = (target && target.jquery) ? target[0] : target;
-
-            this.options = args[0];
-            this.options.homebrewEnabled = game.settings.get("swse", "enableHomebrewContent");
-            this.target = target;
-
-            this.types = ['feat', 'talent'];
-            if (this.options?.types) this.types = this.options.types;
-
-            await this.addFilters(target, this.types);
-            await this.populateFiltersFromArguments(target, this.options);
-            await this.renderWeb(event, target, this.types);
-        });
+    /** @override */
+    async _onRender(context, options) {
+        await super._onRender(context, options);
+        const target = this.element;
+        await this.addFilters(target, this.types);
+        this.populateFiltersFromArguments(target);
+        await this.renderWeb(null, target, this.types);
     }
 
     filters = [
@@ -87,7 +90,7 @@ export class CompendiumWeb extends foundry.appv1.api.Application {
             name: "Filter out by actor stats",
             mutation: (value) => (index) => {
                 const actor = game.actors.get(value);
-                index.hide ||= !(meetsPrerequisites(actor, index.prerequisite, {isAdd: true})).doesFail;
+                index.hide ||= meetsPrerequisites(actor, index.prerequisite, {isAdd: true}).doesFail;
                 for (const item of actor.items) {
                     if (item.name === index.name) { index.hasItem = true; break; }
                 }
@@ -409,26 +412,12 @@ export class CompendiumWeb extends foundry.appv1.api.Application {
         return prerequisites;
     }
 
-    get id() {
-        return `${this.options.id}${this._original ? "-popout" : ""}`;
-    }
-
-    async getData(options = {}) {
-        return {
-            cssId: this.id,
-            cssClass: this.options.classes.join(" "),
-            user: game.user
-        };
-    }
-
-    async populateFiltersFromArguments(target, options) {
-        if (options.webFilters) {
-            for (const [key, val] of Object.entries(options.webFilters)) {
-                const input = target.querySelector(`.${key}`);
-                if (input) input.value = val;
-            }
+    populateFiltersFromArguments(target) {
+        for (const [key, val] of Object.entries(this.webFilters)) {
+            const input = target.querySelector(`.${key}`);
+            if (input) input.value = val;
         }
-        if (!options.homebrewEnabled) {
+        if (!game.settings.get("swse", "enableHomebrewContent")) {
             const input = target.querySelector('.homebrew-filter');
             if (input) { input.checked = true; input.disabled = true; }
         }

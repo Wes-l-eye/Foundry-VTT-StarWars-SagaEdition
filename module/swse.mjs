@@ -319,6 +319,8 @@ Hooks.on('renderChatMessageHTML', async (message, html) => {
 })
 
 Hooks.on("ready", async function () {
+    // Vehicles may have been prepared before their crew; recalculate them now that every actor is loaded.
+    game.actors.forEach(actor => actor.refreshCrewedVehicles());
 
 
     let startTime = new Date();
