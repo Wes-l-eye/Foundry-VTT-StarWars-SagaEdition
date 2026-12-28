@@ -1,4 +1,4 @@
-export function buildRollContent(formula, roll, notes = [], itemFlavor) {
+export function buildRollContent(formula, roll, notes = [], itemFlavor = "") {
     const tooltip = getTooltipSections(roll)
     return `<div class="message-content">
 ${itemFlavor}

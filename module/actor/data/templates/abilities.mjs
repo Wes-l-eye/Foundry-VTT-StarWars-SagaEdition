@@ -142,7 +142,7 @@ export class AbilityFunctions {
 
             // Prepare the roll data
             let totalModifiers = ability.mod + conditionPenalty;
-            let label = CONFIG.SWSE.Abilities.abilitiesShort[key];
+            let label = game.i18n.localize(CONFIG.SWSE.Abilities.abilitiesShort[key]);
 
             // The sheet's ability rollable renders `data-roll="1d20 + {{attribute.roll}}"`,
             // so expose the modifier here (was undefined -> produced the invalid "1d20 + " formula).
