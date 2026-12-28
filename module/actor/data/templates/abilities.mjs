@@ -1,3 +1,4 @@
+import {keepTypedTens} from "../legacy.mjs";
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
 import {getLongKey, inheritableItems, resolveValueArray, toNumber} from "../../../common/util.mjs";
 
@@ -22,6 +23,7 @@ export class AbilityFields {
         if (source.attributes) {
             if (source.abilities === undefined) {
                 source.abilities = coerceOldAttributes(source.attributes);
+                keepTypedTens(source);
             }
             delete source.attributes;
         }

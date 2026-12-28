@@ -522,7 +522,9 @@ export class Attack {
             }
         }
 
-        terms.push(...appendNumericTerm(actor.halfHeroicLevel, "Half Heroic Level"));
+        // A mounted weapon deals the same damage from the gunner's sheet as from the vehicle's.
+        const isMounted = item.type === "vehicleSystem";
+        terms.push(...appendNumericTerm(isMounted ? 0 : actor.halfHeroicLevel, "Half Heroic Level"));
 
         if (item.type === 'beastAttack') {
             let beastClassLevels = (actor?.items || []).filter(item => item.type === 'class' && item.name === "Beast")

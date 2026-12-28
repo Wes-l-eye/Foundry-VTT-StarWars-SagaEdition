@@ -180,6 +180,9 @@ function getLocalChangesOnDocument(document, flags) {
 
         if(sizeValues.length > 0){
             values = sizeValues;
+        } else if (document.type === "trait") {
+            // The size traits on shipped vehicles have the modifiers but never say which size they are.
+            values.push({key: "sizeIndex", value: sizeArray.indexOf(document.name)});
         }
     }
 

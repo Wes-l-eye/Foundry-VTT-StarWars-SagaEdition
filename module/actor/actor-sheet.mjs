@@ -1,4 +1,4 @@
-import {COMBAT_ACTIONS, prepareSidebar, prepareStrikes} from "./sheet-data.mjs";
+import {COMBAT_ACTIONS, prepareVehicleStations, VEHICLE_ACTIONS, prepareSidebar, prepareStrikes} from "./sheet-data.mjs";
 import {rollWeaponDamage} from "./attack/strike.mjs";
 import {
     attackOptions,
@@ -161,6 +161,11 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             context.sidebar = prepareSidebar(actor);
             context.strikes = prepareStrikes(actor);
             context.combatActions = COMBAT_ACTIONS;
+        } else if (vehicleActorTypes.includes(actor.type)) {
+            context.sidebar = prepareSidebar(actor);
+            context.strikes = prepareStrikes(actor);
+            context.combatActions = VEHICLE_ACTIONS;
+            context.vehicleStations = prepareVehicleStations(actor);
         }
 
         return context;
@@ -383,16 +388,6 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
                         }
                     }
                 });
-            }));
-        html.querySelectorAll('[data-action="remove-vehicleBaseType"]')
-            .forEach(el => el.addEventListener("click", async () => {
-                const items = this.actor.itemTypes['vehicleBaseType'];
-                const ids = [];
-                for (const item of items) {
-                    await this.actor.applyVehicleAttributes(item);
-                    ids.push(item.id);
-                }
-                this.actor.deleteEmbeddedDocuments("Item", ids);
             }));
         html.querySelectorAll('[data-action="item-warning"]')
             .forEach(el => el.addEventListener("click", async ev => {
@@ -958,7 +953,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             const item = this.actor.items.get(itemId);
 
             const equipTypes = ["equipped", "installed"];
-            const weaponSystemOnlyTypes = ["pilotInstalled"];
+            const weaponSystemOnlyTypes = ["pilotInstalled", ...prepareVehicleStations(this.actor).map(s => s.id)];
             const gunnerPositions = this.actor.gunnerPositions || [];
             weaponSystemOnlyTypes.push(
                 ...gunnerPositions.filter(e => !!e.id).map(e => e.id).filter(unique));

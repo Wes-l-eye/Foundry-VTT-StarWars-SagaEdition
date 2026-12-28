@@ -5,6 +5,7 @@ import {equippedItems, toNumber} from "../../common/util.mjs";
 import {fullAttackModifiers, plainFormula, signed} from "../../roll/roll-parts.mjs";
 import {rollAttack} from "./strike.mjs";
 import {createAttackMacro} from "../../swse.mjs";
+import {mountStation} from "../data/legacy.mjs";
 
 
 export class AttackDelegate {
@@ -66,15 +67,9 @@ export class AttackDelegate {
     }
 
     getCrewPosition(equipmentSlot) {
-
-        if (equipmentSlot === "pilotInstalled") {
-            return "Pilot";
-        } else if (equipmentSlot.startsWith("gunnerInstalled")) {
-            return equipmentSlot.replace("gunnerInstalled", "Gunner")
-        } else {
-            console.log(equipmentSlot)
-        }
-        return undefined;
+        const station = mountStation(equipmentSlot);
+        if (!station) return "";
+        return station.position === "Gunner" ? `Gunner${station.slot}` : station.position;
     }
 
     /**

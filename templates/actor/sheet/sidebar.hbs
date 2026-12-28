@@ -61,6 +61,7 @@
         <div class="quick-roll" title="{{actor.speed}}"><span>Speed</span><b>{{sidebar.speed}}</b></div>
     </section>
 
+    {{#unless sidebar.isVehicle}}
     <section class="sidebar-box resources">
         {{#unless actor.isFollower}}
         <div class="resource-line">
@@ -90,4 +91,5 @@
             </span>
         </div>
     </section>
+    {{/unless}}
 </aside>

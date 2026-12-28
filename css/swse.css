@@ -1701,14 +1701,98 @@
   .swse .attribute-right-button {
     grid-area: 1/5/2/10;
   }
-  .swse .vehicle-station {
-    width: 200px;
-    height: 250px;
+  .swse .vehicle-stations-header {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 8px;
   }
-  .swse .crew-member-portrait {
-    height: 200px;
-    background-position: center center;
-    background-repeat: no-repeat;
+  .swse .vehicle-station {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+  }
+  .swse .vehicle-station.empty {
+    border-style: dashed;
+  }
+  .swse .vehicle-station .station-heading {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-pack: justify;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+  }
+  .swse .vehicle-station .station-heading h3 {
+    margin: 0;
+    border: none;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
+  .swse .vehicle-station .station-crew {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    font-weight: 700;
+  }
+  .swse .vehicle-station .station-crew img {
+    -webkit-box-flex: 0;
+    -ms-flex: 0 0 48px;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    -o-object-fit: cover;
+    object-fit: cover;
+    border: 1px solid var(--sheet-line);
+    border-radius: 4px;
+  }
+  .swse .vehicle-station .station-crew i {
+    -webkit-box-flex: 0;
+    -ms-flex: 0 0 48px;
+    flex: 0 0 48px;
+    text-align: center;
+    font-size: 1.25rem;
+  }
+  .swse .vehicle-station.empty .station-crew {
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: var(--sheet-muted);
+  }
+  .swse .vehicle-station .station-cover {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+  .swse .vehicle-station .station-cover label {
+    color: var(--sheet-muted);
+  }
+  .swse .vehicle-station .station-cover select {
+    -webkit-box-flex: 1;
+    -ms-flex: 1;
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    font-size: 0.8125rem;
   }
   .swse #compendium .constant-button {
     -webkit-box-flex: 0;

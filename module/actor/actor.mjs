@@ -1,3 +1,4 @@
+import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {resolveShield} from "./health.mjs";
 import {
     ALPHA_FINAL_NAME,
@@ -140,6 +141,23 @@ class SWSEActor extends Actor {
                 this.setActorLinkOnActorAndTokens(documents, true);
             }
         }
+    }
+
+    /** @override */
+    async _preCreate(data, options, user) {
+        if (await super._preCreate(data, options, user) === false) return false;
+        // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0.
+        const {health, shields} = this.system;
+        if (!options.fromCompendium || !["vehicle", "npc-vehicle"].includes(this.type)) return;
+        const stored = this._source.system;
+        if (stored.health?.value === 10 && health.max > 0) this.updateSource({"system.health.value": health.max});
+        if (!stored.shields?.value && shields?.max > 0) this.updateSource({"system.shields.value": shields.max});
+    }
+
+    /** @override */
+    static migrateData(source) {
+        migrateMounts(source);
+        return super.migrateData(source);
     }
 
     /**
@@ -476,35 +494,25 @@ class SWSEActor extends Actor {
 
     //>>>>>>> actorlinks
 
-    //>>>>>>>
+    /**
+     * The mounted weapons this actor can fire: a vehicle's own, or for a character those of the stations it crews.
+     */
     getItemsFromRelationships() {
-        if (['vehicle', 'npc-vehicle'].includes(this.type)) {
-            return this.items.filter(item => item.type === "vehicleSystem" && item.system.subtype && item.system.subtype.toLowerCase() === 'weapon systems' && !!item.system.equipped)
-        }
-        if (['character', 'npc'].includes(this.type)) {
-            let availableItems = []
-            for (let crew of this.crew.members) {
-                let vehicle = game.actors.get(crew.id);
-                if (vehicle) {
-                    let itemIds = vehicle.system.equippedIds.filter(id => id.position.toLowerCase() === crew.position.toLowerCase() && `${id.slot}` === `${crew.slot}`).map(id => id.id)
+        const mountedWeapons = vehicle => vehicle.items.filter(item => item.type === "vehicleSystem"
+            && item.system.subtype?.toLowerCase() === 'weapon systems' && !!item.system.equipped);
+        if (['vehicle', 'npc-vehicle'].includes(this.type)) return mountedWeapons(this);
 
-                    let items = itemIds.map(id => vehicle.items.find(item => item._id === id))
-                    items.forEach(item => item.parentId = vehicle._id)
-                    items.forEach(item => item.position = crew.position)
-                    availableItems.push(...items)
-                } else {
-                    //Remove?
-                }
-            }
-            return availableItems;
+        const weapons = [];
+        for (const link of this.actorLinks) {
+            const vehicle = fromUuidSync(link.uuid) ?? game.actors?.get(link.id);
+            if (!['vehicle', 'npc-vehicle'].includes(vehicle?.type)) continue;
+            weapons.push(...mountedWeapons(vehicle).filter(item => {
+                const station = mountStation(item.system.equipped);
+                return station?.position === link.position && station.slot === toNumber(link.slot);
+            }));
         }
+        return weapons;
     }
-
-
-
-
-
-
 
     get passengers() {
         return this.getCached("passengers", () => {
