@@ -1,4 +1,4 @@
-import {describeParts, joinParts, meetsPrerequisites, signed, splitTerms} from "./roll-parts.mjs";
+import {describeParts, joinParts, meetsPrerequisites, multiplyPart, signed, splitTerms, weaponMultiplier} from "./roll-parts.mjs";
 
 const TEMPLATE = "systems/swse/templates/chat/roll-dialog.hbs";
 
@@ -163,6 +163,7 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
 export function applyChoices(roll, choices) {
     if (!choices) return roll;
     const {Die, NumericTerm, OperatorTerm} = foundry.dice.terms;
+    const multiplier = weaponMultiplier(roll.terms);
     const parts = splitTerms(roll.terms).filter((part, i) => i === 0 || !choices.disabled?.includes(i));
     if (choices.fate && parts[0]?.terms[0]?.faces === 20) {
         parts[0] = {...parts[0], terms: [new Die({number: 2, faces: 20, modifiers: [choices.fate]})]};
@@ -172,7 +173,8 @@ export function applyChoices(roll, choices) {
         const [number, faces] = `${value}`.replace(/^[+-]/, "").toLowerCase().split("d").map(Number);
         const options = {flavor: label};
         const term = faces ? new Die({number, faces, options}) : new NumericTerm({number, options});
-        parts.push({sign, operator: new OperatorTerm({operator: sign}), terms: [term]});
+        // Extra damage for a "4d10x2" weapon is multiplied like its other bonuses.
+        parts.push(multiplyPart({sign, operator: new OperatorTerm({operator: sign}), terms: [term]}, multiplier));
     }
     return Roll.fromTerms(joinParts(parts));
 }

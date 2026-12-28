@@ -84,6 +84,38 @@ export function shortFormula(terms) {
     return dice.join(" ");
 }
 
+/** The multiplier a weapon's own damage carries: 2 for "4d10x2", 1 for most weapons. */
+export function weaponMultiplier(terms) {
+    const [base] = splitTerms(terms ?? []);
+    return (base?.terms ?? []).reduce((total, term, i, all) =>
+        all[i - 1]?.operator === "*" && Number.isFinite(term.number) && !term.faces ? total * term.number : total, 1);
+}
+
+/** Multiply one part: a flat bonus becomes the multiplied number, dice get a "* 2" behind them. */
+export function multiplyPart(part, multiplier) {
+    if (multiplier === 1) return part;
+    const [first] = part.terms;
+    if (part.terms.length === 1 && !first.faces && Number.isFinite(first.number)) {
+        first.number *= multiplier;
+        return part;
+    }
+    const {NumericTerm, OperatorTerm} = foundry.dice.terms;
+    return {...part, terms: [...part.terms, new OperatorTerm({operator: "*"}),
+        new NumericTerm({number: multiplier, options: {flavor: "multiplier"}})]};
+}
+
+/**
+ * Vehicle weapons deal (weapon + half heroic level + bonuses) x multiplier, so everything added to the weapon's own
+ * "4d10 * 2" is multiplied as well. Every bonus stays a separate part, already multiplied, so that it can be left out.
+ * @param {RollTerm[]} terms flat bonuses are changed in place
+ * @return {RollTerm[]}
+ */
+export function multiplyBonuses(terms) {
+    const multiplier = weaponMultiplier(terms);
+    if (multiplier === 1) return terms;
+    return joinParts(splitTerms(terms).map((part, i) => i ? multiplyPart(part, multiplier) : part));
+}
+
 /** The formula without bonuses that only count in some situations, such as at close range. */
 export function plainFormula(roll) {
     return shortFormula(joinParts(splitTerms(roll.terms).filter(part => meetsPrerequisites(part, {range: ""}))));

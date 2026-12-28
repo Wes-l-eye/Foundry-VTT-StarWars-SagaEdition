@@ -1,6 +1,6 @@
 import test from "node:test";
 import {expect} from "chai";
-import {attackOutcome, fullAttackModifiers, shareOfDamage, shortFormula, signed, splitTerms} from "../module/roll/roll-parts.mjs";
+import {attackOutcome, fullAttackModifiers, multiplyBonuses, shareOfDamage, shortFormula, signed, splitTerms, weaponMultiplier} from "../module/roll/roll-parts.mjs";
 
 const n = (number, flavor) => ({number, expression: `${number}`, options: {flavor}});
 const d = (number, faces) => ({number, faces, expression: `${number}d${faces}`, options: {}});
@@ -53,4 +53,18 @@ test("a formula adds up its flat bonuses and leaves dice and multipliers alone",
     expect(shortFormula([d(1, 20), op("-"), n(4)])).to.equal("1d20 - 4");
     expect(splitTerms([d(4, 10), op("*"), n(2), op("+"), n(3)])).to.have.length(2);
     expect(signed(-3)).to.equal("-3");
+});
+
+test("bonuses to a vehicle weapon are multiplied with it, as the errata says", () => {
+    foundry.dice = {terms: {
+        NumericTerm: class { constructor({number, options}) { Object.assign(this, n(number), {options}); } },
+        OperatorTerm: class { constructor({operator}) { this.operator = operator; } }
+    }};
+    const weapon = () => [d(4, 10), op("*"), n(2)];
+    expect(weaponMultiplier(weapon())).to.equal(2);
+    expect(weaponMultiplier([d(3, 8), op("+"), n(2)])).to.equal(1);
+    const total = multiplyBonuses([...weapon(), op("+"), n(5), op("-"), n(1), op("+"), d(1, 6)]);
+    expect(total.filter(t => !t.operator).map(t => t.faces ? `${t.number}d${t.faces}` : t.number)).to.deep.equal(["4d10", 2, 10, 2, "1d6", 2]);
+    const plain = [d(3, 8), op("+"), n(2)];
+    expect(multiplyBonuses(plain)).to.equal(plain);
 });

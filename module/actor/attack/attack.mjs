@@ -39,6 +39,7 @@ import SWSETemplate from "../../template/SWSETemplate.mjs";
 
 import {selectOption} from "../../common/helpers.mjs";
 import {getCrewByQuality} from "../crewDelegate.mjs";
+import {multiplyBonuses, splitTerms} from "../../roll/roll-parts.mjs";
 
 
 export const outOfRange = "out of range";
@@ -522,9 +523,9 @@ export class Attack {
             }
         }
 
-        // A mounted weapon deals the same damage from the gunner's sheet as from the vehicle's.
+        // A mounted weapon uses its gunner's level. Generic crews only have nonheroic levels, so they add nothing.
         const isMounted = item.type === "vehicleSystem";
-        terms.push(...appendNumericTerm(isMounted ? 0 : actor.halfHeroicLevel, "Half Heroic Level"));
+        terms.push(...appendNumericTerm((isMounted ? this.operator : actor)?.halfHeroicLevel, "Half Heroic Level"));
 
         if (item.type === 'beastAttack') {
             let beastClassLevels = (actor?.items || []).filter(item => item.type === 'class' && item.name === "Beast")
@@ -563,6 +564,7 @@ export class Attack {
             .filter(term => !!term);
 
         terms = terms.length > 0 ? terms : [new foundry.dice.terms.NumericTerm({number: 0})]
+        if (isMounted) terms = multiplyBonuses(terms);
         let roll = Roll.fromTerms(terms);
 
         let bonusDamageDice = getInheritableAttribute({
@@ -1424,6 +1426,9 @@ export function getDiceTermsFromString(dieString) {
         } else if (dieTerm === "x") {
             dice.push(mult())
             lastOperator = "x"
+        } else if (!/^\d+d\d+/.test(dieTerm)) {
+            // Words such as "Special" or "Ion" are notes, not dice.
+            if (dice.at(-1)?.operator) dice.pop();
         } else {
             let diceTokens = dieTerm.split("/");
             diceTokens.forEach((token, i) => {
@@ -1534,14 +1539,11 @@ export function crunchyCrit(roll) {
     const terms = [];
     let max = 0;
 
-    for (let term of roll.terms) {
-        terms.push(term);
-        if (term instanceof foundry.dice.terms.DiceTerm) {
-            max += term.faces * term.number
-        } else if (term instanceof foundry.dice.terms.NumericTerm) {
-            max += term.number
-        }
+    for (const part of splitTerms(roll.terms)) {
+        const highest = part.terms.reduce((total, term) => term.operator ? total : total * (term.faces ?? 1) * term.number, 1);
+        max += part.sign === "-" ? -highest : highest;
     }
+    terms.push(...roll.terms);
     terms.push(new foundry.dice.terms.OperatorTerm({operator: "+"}))
     terms.push(new foundry.dice.terms.NumericTerm({number: max}))
 

@@ -986,7 +986,10 @@ export class SWSEItem extends Item {
         }
 
         let isItemMod = Object.values(item.system.attributes ? item.system.attributes : []).find(attr => attr.key === "itemMod") || Object.values(item.system.changes).find(attr => attr.key === "itemMod");
-        if (!!isItemMod?.value || isItemMod?.value === "true") {
+        // "Cannon, Double" and "Cannon, Quad" are templates without the itemMod flag.
+        const isCannonUpgrade = item.type === "template" && this.type === "vehicleSystem"
+            && !!item.system.subtype && item.system.subtype === this.system.subtype;
+        if (isCannonUpgrade || !!isItemMod?.value || isItemMod?.value === "true") {
             let meetsPrereqs = meetsPrerequisites(this, item.system.prerequisite)
 
             if (meetsPrereqs.doesFail) {
