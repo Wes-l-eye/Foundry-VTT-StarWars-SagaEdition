@@ -219,7 +219,7 @@ export async function actorSheetTests(quench) {
 
                                 const lightsaber = actor.items.find(item => item.name === "Lightsaber")
 
-                                assert.equal(lightsaber.effects.find(effect => effect.name === "Ignite").changes.find(c => c.key === "auraColor").value, "blue")
+                                assert.equal(lightsaber.effects.find(effect => effect.name === "Ignite").swseChanges.find(c => c.key === "auraColor").value, "blue")
 
                             });
                         });
@@ -234,7 +234,7 @@ export async function actorSheetTests(quench) {
 
                                 const lightsaber = actor.items.find(item => item.name === "Lightsaber")
 
-                                assert.equal(lightsaber.effects.find(effect => effect.name === "Ignite").changes.find(c => c.key === "auraColor").value, "red")
+                                assert.equal(lightsaber.effects.find(effect => effect.name === "Ignite").swseChanges.find(c => c.key === "auraColor").value, "red")
 
                             });
                         });

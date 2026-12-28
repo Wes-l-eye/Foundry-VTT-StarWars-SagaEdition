@@ -30,5 +30,21 @@
   "SWSE.FEAT_WEB": "Select feats based on availability",
   "SWSE.TALENT_WEB": "Select Talents based on availability",
   "SWSE.TALENT_AND_FEAT_WEB": "Select Feats and Talents based on availability (this is processing a lot of data and may take time)",
-  "TYPES.Actor.character": "character"
+  "TYPES.Actor.character": "character",
+  "SWSE.ChangeMode.CUSTOM": "Custom",
+  "SWSE.ChangeMode.MULTIPLY": "Multiply",
+  "SWSE.ChangeMode.ADD": "Add",
+  "SWSE.ChangeMode.DOWNGRADE": "Downgrade",
+  "SWSE.ChangeMode.UPGRADE": "Upgrade",
+  "SWSE.ChangeMode.OVERRIDE": "Override",
+  "SWSE.Effect.TabDetails": "Details",
+  "SWSE.Effect.TabDuration": "Duration",
+  "SWSE.Effect.TabChanges": "Changes",
+  "SWSE.Effect.TabLinks": "Links",
+  "SWSE.Effect.Duration": "Duration",
+  "SWSE.Effect.DurationUnits": "Units",
+  "SWSE.Effect.DurationNone": "None",
+  "SWSE.Effect.Start": "Started",
+  "SWSE.Effect.StartRoundTurn": "Round {round}, turn {turn}",
+  "SWSE.Effect.Enabled": "Enabled"
 }

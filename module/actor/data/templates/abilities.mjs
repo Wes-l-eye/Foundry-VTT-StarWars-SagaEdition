@@ -1,5 +1,5 @@
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
-import {getLongKey, inheritableItems, resolveValueArray} from "../../../common/util.mjs";
+import {getLongKey, inheritableItems, resolveValueArray, toNumber} from "../../../common/util.mjs";
 
 const fields = foundry.data.fields;
 
@@ -96,6 +96,10 @@ export class AbilityFunctions {
         }
 
 
+        // The condition track lives on a status effect; nothing stores it on system.health.
+        // It lowers ability checks (the ROLL value), not the modifier used for damage and prerequisites.
+        const conditionPenalty = toNumber(actor.condition === "OUT" ? 0 : actor.condition);
+
         // Loop through ability scores, and add their modifiers to our sheet output.
         for (let [key, ability] of Object.entries(this.abilities)) {
             if (abilityGenType !== "Manual") {
@@ -137,7 +141,7 @@ export class AbilityFunctions {
             );
 
             // Prepare the roll data
-            let totalModifiers = ability.mod + (this.health.condition ?? 0);
+            let totalModifiers = ability.mod + conditionPenalty;
             let label = CONFIG.SWSE.Abilities.abilitiesShort[key];
 
             // The sheet's ability rollable renders `data-roll="1d20 + {{attribute.roll}}"`,
@@ -155,7 +159,7 @@ export class AbilityFunctions {
             rollLabel = label + " Modifer";
             actor.setResolvedVariable(
                 "@" + key.toUpperCase() + "MOD",
-                totalModifiers,
+                ability.mod,
                 rollLabel,
                 rollLabel
             );

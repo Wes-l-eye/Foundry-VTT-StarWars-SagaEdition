@@ -22,6 +22,8 @@ import {makeAttack} from "./attack/attackDelegate.mjs";
 import {Attack} from "./attack/attack.mjs";
 import {buildRollContent} from "../common/chatMessageHelpers.mjs";
 import {toNumber} from "../common/util.mjs";
+import {enrichForSheet} from "../common/enrich.mjs";
+import {changeModeChoices, effectChangesUpdate, getEffectChanges} from "../active-effect/effect-changes.mjs";
 
 
 function getRollFromDataSet(dataset) {
@@ -97,17 +99,25 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
         context.actor = actor;
         context.system = systemDerived;
+        if (actor.type === "computer") {
+            // A computer is only a page of content: it has no abilities, health, shields or skills to prepare.
+            context.cssClass = this.isEditable ? "editable" : "locked";
+            context.editable = this.isEditable;
+            context.enriched = {content: await enrichForSheet(actor._source.system?.content, actor)};
+            return context;
+        }
         context.flags = actor.flags;
         context.abilities = systemDerived.abilities;
         context.health = systemDerived.health;
         context.shields = systemDerived.shields;
         context.settings = systemDerived.settings;
         context.cssClass = this.isEditable ? "editable" : "locked";
+        context.editable = this.isEditable;
+        context.enriched = {
+            description: await enrichForSheet(actor._source.system?.details?.description, actor)
+        };
         context.options = this.options;
-        context.modes = Object.entries(ACTIVE_EFFECT_MODES).reduce((obj, e) => {
-            obj[e[1]] = game.i18n.localize("EFFECT.MODE_" + e[0]);
-            return obj;
-        }, {});
+        context.modes = changeModeChoices();
 
         // Grapple and speed
         context.grapple = actor.grapple;
@@ -125,7 +135,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             e => !!e && !!e.statuses?.find(s => s.startsWith("condition"))
         );
         if (conditionEffect) {
-            context.condition = conditionEffect.changes.find(c => c.key === "condition")?.value ?? 0;
+            context.condition = getEffectChanges(conditionEffect).find(c => c.key === "condition")?.value ?? 0;
         }
 
         // Ability labels
@@ -167,7 +177,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
         if (!this.isEditable) return;
 
-        html.querySelectorAll(".toggle")
+        html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
 
         new foundry.applications.ux.ContextMenu(
@@ -472,16 +482,16 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
         const classObject = this.document.items.get(itemId);
         const levelEffect = classObject.level(level);
-        let change = levelEffect.changes.find(c => c.key === attributeKey);
-        const data = {changes: levelEffect.changes};
+        const changes = getEffectChanges(levelEffect);
+        let change = changes.find(c => c.key === attributeKey);
         if (!change) {
             change = {key: attributeKey, mode: ACTIVE_EFFECT_MODES.ADD, value};
-            data.changes.push(change);
+            changes.push(change);
         } else {
             change.value = value;
         }
-        levelEffect.safeUpdate(data);
-        this._render();
+        levelEffect.safeUpdate(effectChangesUpdate(changes));
+        this.render();
     }
 
     _onToChat(event) {
@@ -584,6 +594,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         dragData.itemId = elem.dataset.itemId;
         dragData.providerId = elem.dataset.providerId;
         dragData.actorId = this.actor.id;
+        dragData.actorUUID = this.actor.uuid;
         dragData.actorName = this.actor.name;
         dragData.attacks = elem.dataset.attacks ? JSON.parse(unescape(elem.dataset.attacks)) : [];
         if (this.actor.isToken) {
@@ -1360,13 +1371,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             updateTarget.safeUpdate({[name]: value});
         }
 
-        if (event instanceof MouseEvent) {
-            if (!this._submitQueued) {
-                el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
-            }
-        } else {
-            this._onSubmit(event);
-        }
+        // ApplicationV2 has no _onSubmit: the update above is the write, and the sheet re-renders from it.
     }
 
     _adjustItemAttributeBySpan(event) {
@@ -1383,13 +1388,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             this.actor.items.get(item).setAttribute(itemAttribute, value);
         }
 
-        if (event instanceof MouseEvent) {
-            if (!this._submitQueued) {
-                el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
-            }
-        } else {
-            this._onSubmit(event);
-        }
+        // ApplicationV2 has no _onSubmit: the update above is the write, and the sheet re-renders from it.
     }
 
     _mouseWheelAdd(event, el) {

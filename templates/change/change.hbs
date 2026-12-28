@@ -7,9 +7,15 @@
         </div>
 
         <div class="mode" title="{{localize EFFECT.ModeDescription}}">
+            {{#if (eq modefield "type")}}
+            <select class="direct" {{#if inherited}}disabled{{else}}name="{{changepath}}.{{index}}.type"{{/if}}>
+                {{selectOptions modes selected=change.type}}
+            </select>
+            {{else}}
             <select class="direct" {{#if inherited}}disabled{{else}}name="{{changepath}}.{{index}}.mode"{{/if}} data-dtype="Number">
                 {{selectOptions modes selected=change.mode}}
             </select>
+            {{/if}}
         </div>
         <div class="priority" title="{{localize EFFECT.PriorityDescription}}">
             <input class="direct{{#if inherited}} disabled{{/if}}" type="number"

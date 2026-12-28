@@ -655,6 +655,9 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
         }
         const countEl = this.rootElement?.querySelector('span[data-type="filterItemCount"]');
         if (countEl) countEl.textContent = itemCount;
+        // The items load after the first render, so the template's total is 0 until it is set here.
+        const totalEl = this.rootElement?.querySelector('span[data-type="itemCount"]');
+        if (totalEl) totalEl.textContent = this.items.length;
     }
 
     _passesFilters(item) {

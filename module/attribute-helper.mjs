@@ -11,6 +11,7 @@ import {
 } from "./common/constants.mjs";
 import SWSEActor from "./actor/actor.mjs";
 import {SWSEActiveEffect} from "./active-effect/active-effect.mjs";
+import {getChangeMode, getEffectChanges} from "./active-effect/effect-changes.mjs";
 import {UnarmedAttack} from "./actor/unarmed-attack.mjs";
 
 /**
@@ -34,6 +35,11 @@ export function appendSourceMeta(attribute, source, sourceString, sourceDescript
     
     // Create a deep copy
     attribute = JSON.parse(JSON.stringify(attribute));
+
+    // v14 Active Effect changes carry a string `type` instead of the numeric `mode` the resolver groups by.
+    if ((attribute.mode === undefined || attribute.mode === null) && typeof attribute.type === "string") {
+        attribute.mode = getChangeMode(attribute);
+    }
     
     // Add metadata properties if they don't exist
     attribute.source = attribute.source || source;
@@ -151,11 +157,15 @@ function getLocalChangesOnDocument(document, flags) {
         return [];
     }
 
-    values = document.changes || document.system?.changes || document._source?.system?.changes || [];
-
-    if (!Array.isArray(values)) {
-        values = Object.values(values)
+    if (document instanceof ActiveEffect) {
+        // v14 stores effect changes on `system.changes` with string types and deserialized values.
+        values = getEffectChanges(document);
+    } else {
+        values = document.changes || document.system?.changes || document._source?.system?.changes || [];
     }
+
+    // Copy: pushing default changes onto the document's own array grew it on every resolution.
+    values = Array.isArray(values) ? [...values] : Object.values(values);
 
     values.push(...(document.defaultChanges || []))
 
@@ -214,7 +224,10 @@ function getClassItemFromClassLevel(effect) {
     if (effect.parent instanceof SWSEItem) {
         return effect.parent
     }
-    const split = effect.origin.split(".");
+    // v14 stores an unparseable origin in flags.core.originText and sets origin to null.
+    const origin = effect.origin ?? effect.flags?.core?.originText;
+    if (!origin) return undefined;
+    const split = `${origin}`.split(".");
     return effect.parent.items.get(split[split.length - 1]);
 }
 

@@ -6,6 +6,7 @@ import {
     unique
 } from "../common/util.mjs";
 import {sizeArray, uniqueKey, ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
+import {getEffectChanges} from "../active-effect/effect-changes.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {changeSize} from "../actor/size.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
@@ -122,7 +123,10 @@ export class SWSEItem extends Item {
     }
 
     get changes() {
-        return this.system.changes;
+        // Owned items can be read before their own prepareData has run, and older sheets saved this array as an
+        // index-keyed object ({0: ..., 1: ...}), so always hand back an array.
+        const changes = this.system.changes;
+        return Array.isArray(changes) ? changes : Object.values(changes ?? {});
     }
 
     get defaultChanges() {
@@ -283,9 +287,11 @@ export class SWSEItem extends Item {
 
     addClassLevel(level){
         let changes = [];
-        let activeEffect = {...DEFAULT_LEVEL_EFFECT};
+        let activeEffect = foundry.utils.deepClone(DEFAULT_LEVEL_EFFECT);
         activeEffect.name = `Level ${level}`;
-        activeEffect.level = level;
+        // Level lookups (levels, level(), removeClassLevel) read flags.swse.level; a top-level `level` key is
+        // not part of the ActiveEffect schema and is dropped on create.
+        activeEffect.flags.swse.level = level;
         activeEffect.changes = changes;
         activeEffect.disabled = true;
 
@@ -1631,7 +1637,8 @@ export class SWSEItem extends Item {
             let changes = [];
             changes.push(...Object.values(item.system.attributes || {}))
             changes.push(...item.system.changes)
-            let activeEffect = DEFAULT_MODIFICATION_EFFECT;
+            // deepClone: DEFAULT_MODIFICATION_EFFECT is a shared module constant.
+            let activeEffect = foundry.utils.deepClone(DEFAULT_MODIFICATION_EFFECT);
             activeEffect.name = item.name;
             activeEffect.changes = changes;
             activeEffect.img = item.img;
@@ -1653,12 +1660,13 @@ export class SWSEItem extends Item {
             let item = itemMap[createdEffect.origin]
             if (item.effects && item.effects.filter(i => i).length > 0) {
                 item.effects.forEach(effect => {
-                    let activeEffect = {...DEFAULT_MODE_EFFECT};
+                    let activeEffect = foundry.utils.deepClone(DEFAULT_MODE_EFFECT);
                     activeEffect.name = effect.name;
                     activeEffect.disabled = effect.disabled;
-                    activeEffect.changes = effect.changes;
+                    activeEffect.changes = getEffectChanges(effect);
                     activeEffect.img = effect.img;
-                    activeEffect.origin = createdEffect.id
+                    // v14: origin is a DocumentUUIDField; a bare id is rejected (moved to flags.core.originText).
+                    activeEffect.origin = createdEffect.uuid
                     activeEffect.flags.swse.providedBy = createdEffect.id
                     activeEffect.flags.swse.description =
                         effect.flags.swse.description || "";
@@ -1702,10 +1710,10 @@ export class SWSEItem extends Item {
                 let activeEffect = foundry.utils.deepClone(DEFAULT_MODE_EFFECT);
                 activeEffect.name = effect.name;
                 activeEffect.disabled = effect.disabled;
-                activeEffect.changes = effect.changes;
+                activeEffect.changes = getEffectChanges(effect);
                 activeEffect.img = effect.img;
-                activeEffect.origin = item.uuid;
-                activeEffect.origin = createdEffect[0].id
+                // v14: origin is a DocumentUUIDField; a bare id is rejected (moved to flags.core.originText).
+                activeEffect.origin = createdEffect[0].uuid
                 activeEffect.flags.swse.providedBy = createdEffect[0].id
                 activeEffect.flags.swse.description =
                     effect.flags.swse.description || "";

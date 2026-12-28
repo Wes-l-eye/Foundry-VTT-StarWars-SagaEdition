@@ -92,7 +92,8 @@ export class CrewDelegate {
                 let slotId = `${position}${numericSlot}`
 
 
-                let crewMember = this.actor.actorLinks.find(crewMember => crewMember.position === position && crewMember.slot === numericSlot);
+                // Links store the slot as a string (the field also holds item ids), so compare as strings.
+                let crewMember = this.actor.actorLinks.find(crewMember => crewMember.position === position && `${crewMember.slot}` === `${numericSlot}`);
 
 
                 this.actor.system.crewCover = this.actor.system.crewCover || {}
@@ -186,13 +187,14 @@ export class CrewDelegate {
                 return this.#crewman("Engineer", "Astromech Droid");
             case "Astromech Droid":
                 return this.#crewman("Astromech Droid");
+            case "System Operator": // the station's name in crewPositions, and so in the crew links
             case "Systems Operator":
             case "SystemsOperator":
-                return this.#crewman("Systems Operator", "Astromech Droid");
+                return this.#crewman("System Operator", "Astromech Droid");
             case "Gunner":
                 return this.gunner(slot)
         }
-        return getCrewByQuality(this.actor.system.crew.quality().quality);
+        return getCrewByQuality(this.actor.system.crewQuality.quality);
     }
 
     #crewman(position, backup, third) {
@@ -211,10 +213,10 @@ export class CrewDelegate {
     }
 
     gunner (index){
-        let actor = this.actor.actorLinks.find(c => c.position === 'Gunner' && c.slot === (index || 0))
+        let actor = this.actor.actorLinks.find(c => c.position === 'Gunner' && `${c.slot}` === `${index || 0}`)
 
         if (!actor) {
-            actor = getCrewByQuality(this.actor.system.crew.quality().quality);
+            actor = getCrewByQuality(this.actor.system.crewQuality.quality);
         }
 
         return actor;

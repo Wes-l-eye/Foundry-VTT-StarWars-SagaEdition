@@ -1,6 +1,7 @@
 import {SWSEActiveEffect} from "../active-effect/active-effect.mjs";
 import {ACTIVE_EFFECT_MODES} from "./constants.mjs";
 import {addBlankMode, addBlankModificationEffect} from "./util.mjs";
+import {getEffectChanges, toEffectChanges} from "../active-effect/effect-changes.mjs";
 
 export function onChangeControl(event) {
     event.preventDefault();
@@ -26,6 +27,10 @@ export function onChangeControl(event) {
         }
         default:
             return;
+    }
+    if (this.document instanceof SWSEActiveEffect) {
+        // v14 effect changes live on system.changes with string types.
+        update[updatePath] = toEffectChanges(update[updatePath]);
     }
     this.document.safeUpdate(update);
 }
@@ -94,13 +99,7 @@ export function _adjustPropertyBySpan(event) {
         this.document.safeUpdate(data);
     }
 
-    if (event instanceof MouseEvent) {
-        if (!this._submitQueued) {
-            el.addEventListener("mouseleave", ev => this._onSubmit(ev), {once: true});
-        }
-    } else {
-        this._onSubmit(event);
-    }
+    // ApplicationV2 has no _onSubmit: the update above is the write, and the sheet re-renders from it.
 }
 
 export function onSpanTextInput(event, callback = null, type) {
@@ -132,7 +131,7 @@ export function onSpanTextInput(event, callback = null, type) {
             if (hasRun) return;
             hasRun = true;
             changed = true;
-            if (newEl.value === prevValue) this._render();
+            if (newEl.value === prevValue) this.render();
             else callback.call(this, ...args);
         });
         newEl.addEventListener("keyup", (...args) => {
@@ -141,7 +140,7 @@ export function onSpanTextInput(event, callback = null, type) {
                 if (hasRun) return;
                 hasRun = true;
                 changed = true;
-                if (newEl.value === prevValue) this._render();
+                if (newEl.value === prevValue) this.render();
                 else callback.call(this, ...args);
             }
         });
@@ -151,6 +150,11 @@ export function onSpanTextInput(event, callback = null, type) {
     newEl.select();
 }
 
+/**
+ * Flip a stored collapse toggle. Bind this to `.toggle[data-toggle-id]`, never to a bare `.toggle`: the edit button
+ * inside a core `<prose-mirror toggled>` also has the class `toggle`, and updating the document from its click
+ * re-renders the sheet and destroys the editor that was just opened.
+ */
 export function onToggle(event) {
     event.stopPropagation();
     const target = event.currentTarget;
@@ -164,7 +168,7 @@ export function onToggle(event) {
 
 function getChanges() {
     if (this.document instanceof SWSEActiveEffect) {
-        return {changes: this.document.changes || [], updatePath: 'changes'};
+        return {changes: getEffectChanges(this.document), updatePath: 'system.changes'};
     }
     return {changes: this.document.system.changes || [], updatePath: 'system.changes'};
 }

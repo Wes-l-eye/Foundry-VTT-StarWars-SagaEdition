@@ -1,5 +1,7 @@
 import {getParentByHTMLClass, onCollapseToggle, toChat, toNumber} from "../common/util.mjs";
 import {ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
+import {changeModeChoices} from "../active-effect/effect-changes.mjs";
+import {enrichForSheet} from "../common/enrich.mjs";
 import {
     _adjustPropertyBySpan,
     onChangeControl,
@@ -40,12 +42,28 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
         const context = await super._prepareContext(options);
         context.item = this.item;
         context.cssClass = this.isEditable ? "editable" : "locked";
+        context.editable = this.isEditable;
+        context.enriched = {description: await enrichForSheet(this.item._source.system?.description, this.item)};
         context.options = this.options;
-        context.modes = Object.entries(ACTIVE_EFFECT_MODES).reduce((obj, e) => {
-            obj[e[1]] = game.i18n.localize("EFFECT.MODE_" + e[0]);
-            return obj;
-        }, {});
+        context.modes = changeModeChoices();
         return context;
+    }
+
+    /**
+     * Change rows submit as `system.changes.<n>.<field>`, which expands to an index-keyed object. Save it as the array
+     * the rest of the system expects, keeping any stored fields that have no input.
+     * @override
+     */
+    _processFormData(event, form, formData) {
+        const data = super._processFormData(event, form, formData);
+        const submitted = data?.system?.changes;
+        if (submitted && !Array.isArray(submitted) && typeof submitted === "object") {
+            const stored = Object.values(this.item._source.system?.changes ?? {});
+            data.system.changes = Object.entries(submitted)
+                .sort(([a], [b]) => Number(a) - Number(b))
+                .map(([i, change]) => ({...(stored[i] ?? {}), ...change}));
+        }
+        return data;
     }
 
     /** @override */
@@ -64,7 +82,7 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
 
         if (!this.isEditable) return;
 
-        html.querySelectorAll(".toggle")
+        html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
         html.querySelectorAll(".app.sheet.item")
             .forEach(el => el.addEventListener("drop", ev => this._onDrop(ev)));

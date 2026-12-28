@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {generateAction} from "../action/generate-action.mjs";
+import {effectChangesUpdate, getEffectChanges, prepareEffectCreateData} from "./effect-changes.mjs";
 
 //import * as fields from "../data/fields.mjs";
 
@@ -22,6 +23,24 @@ export class SWSEActiveEffect extends ActiveEffect {
         return super.migrateData(source);
     }
 
+    /**
+     * v14: accept legacy create data that still carries a top-level `changes` array (numeric modes),
+     * converting it to `system.changes` with string types before validation.
+     * @inheritdoc
+     */
+    static async createDocuments(data = [], operation = {}) {
+        return super.createDocuments(data.map(d => (d instanceof foundry.abstract.DataModel) ? d : prepareEffectCreateData(d)), operation);
+    }
+
+    /**
+     * This effect's changes in the SWSE (v13) shape: numeric `mode` and string `value`.
+     * Use this instead of the deprecated v14 `ActiveEffect#changes` getter.
+     * @return {object[]}
+     */
+    get swseChanges() {
+        return getEffectChanges(this);
+    }
+
     async safeUpdate(data={}, context={}) {
         if(this.canUserModify(game.user, 'update')){
             await this.update(data, context);
@@ -34,21 +53,16 @@ export class SWSEActiveEffect extends ActiveEffect {
 
     async setPayload(pattern, payload) {
         let regExp = new RegExp(pattern, "g");
-        for(const change of this.changes){
+        const changes = this.swseChanges;
+        for(const change of changes){
             if (change.value) {
                 change.key = change.key.replace(regExp, payload);
-                if (Array.isArray(change.value)) {
-                    change.value = change.value.map(val => `${val}`.replace(regExp, payload));
-                } else {
-                    change.value = `${change.value}`.replace(regExp, payload);
-                }
+                change.value = `${change.value}`.replace(regExp, payload);
             }
         }
 
-
         if(!this.pack){
-            let data = {"changes" : this.changes};
-            await this.safeUpdate(data);
+            await this.safeUpdate(effectChangesUpdate(changes));
         }
     }
 
@@ -58,7 +72,7 @@ export class SWSEActiveEffect extends ActiveEffect {
         return this.transfer ? (this.parent.parent ?? null) : this.parent;
     }
     get transfer(){
-        const inheritableAttribute = this.changes.find(change => change.key === "transfer")
+        const inheritableAttribute = this.swseChanges.find(change => change.key === "transfer")
         return inheritableAttribute?.value === "true"
     }
 
@@ -68,7 +82,7 @@ export class SWSEActiveEffect extends ActiveEffect {
 
     get actions(){
         let actions = [];
-        actions.push(...generateAction(this, this.changes))
+        actions.push(...generateAction(this, this.swseChanges))
         return actions;
     }
 

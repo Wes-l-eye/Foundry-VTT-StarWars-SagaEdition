@@ -89,7 +89,7 @@ Hooks.once('init', async function () {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(ActiveEffect, "swse", SWSEActiveEffectConfig, { makeDefault: true })
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEActorSheet, {
         label: "SWSE Actor Sheet",
-        types: ["character", "npc", "vehicle", "vehicle-npc"], // adjust types as appropriate for your system
+        types: ["character", "npc", "vehicle", "npc-vehicle", "computer"],
         makeDefault: true
     });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Item, "swse", SWSEItemSheet, {
@@ -532,28 +532,22 @@ if(Roll.prototype.formattedFormula === undefined){
 // };
 
 
-Hooks.on("hotbarDrop", async (bar, data, slot) => {
-
-    let type = data.type.toLowerCase();
-    if (type === "skill" || type === "ability") {
-        await createVariableMacro(data, slot);
-        return false;
-
-    }
-    if (type === "item") {
-        await createItemMacro(data, slot);
-        return false;
-
-    }
-    if (type === "attack") {
-        await createAttackMacro(data, slot);
-        return false;
-
-    } if(type === "activeeffect"){
-        await createEffectToggleMacro(data, slot);
-        return false;
-    }
-    return true;
+// Hooks.call only honours a synchronous `false`; an async handler returns a Promise, so core went on to create its
+// own macro as well. Decide synchronously and create the SWSE macro in the background.
+Hooks.on("hotbarDrop", (bar, data, slot) => {
+    // Item rows on the actor sheet carry an itemId but no type.
+    const type = `${data?.type ?? (data?.itemId ? "item" : "")}`.toLowerCase();
+    const creators = {
+        skill: createVariableMacro,
+        ability: createVariableMacro,
+        item: createItemMacro,
+        attack: createAttackMacro,
+        activeeffect: createEffectToggleMacro
+    };
+    const create = creators[type];
+    if (!create) return true;
+    Promise.resolve(create(data, slot)).catch(err => console.error("SWSE | could not create hotbar macro", err));
+    return false;
 });
 
 
@@ -564,7 +558,7 @@ async function createVariableMacro(data, slot) {
 
     const command = `game.swse.rollVariable("${actorId}", "${data.variable}");`;
     const name = `${actor.name}: ${data.label}`
-    let macro = game.macros._source.find((m) => m.name === name && m.command === command);
+    let macro = game.macros.find((m) => m.name === name && m.command === command);
     if (!macro) {
         macro = await Macro.create(
             {
@@ -596,10 +590,10 @@ async function createItemMacro(data, slot) {
     if (data.label === 'Unarmed Attack') {
         id.push({id: 'Unarmed Attack'});
     } else {
-        id.push({id: data.itemId, provider: data.provider});
+        id.push({id: data.itemId, provider: data.providerId});
     }
 
-    const command = `game.swse.rollItem("${actorId}", [${id.map(id => `{id:"${id.id}",provider:"${id.provider}"}`).join(`","`)}]);`;
+    const command = `game.swse.rollItem("${actorId}", ${JSON.stringify(id)});`;
     const name = `${actor.name}: ${data?.data?.name || data.label}`
     let macro = game.macros.find((m) => m.name === name && m.command === command);
     if (!macro) {
@@ -658,19 +652,19 @@ export async function createAttackMacro(data, slot = getAvailableMacroSlot()) {
     };
     const command = `game.swse.makeAttack(${JSON.stringify(context)});`;
     const name = data.macroName ? data.macroName : `${data.actorName}: ${(data.label)}`
-    if (game.macros.find((m) => m.name === name && m.command === command)) {
-        return;
+    let macro = game.macros.find((m) => m.name === name && m.command === command);
+    if (!macro) {
+        macro = await Macro.create(
+            {
+                name: name,
+                type: "script",
+                img: data.img || "systems/swse/icon/skill/default.png", //should refer constant
+                command: command,
+                flags: {"swse.itemMacro": true},
+            },
+            {displaySheet: false}
+        );
     }
-    let macro = await Macro.create(
-        {
-            name: name,
-            type: "script",
-            img: data.img || "systems/swse/icon/skill/default.png", //should refer constant
-            command: command,
-            flags: {"swse.itemMacro": true},
-        },
-        {displaySheet: false}
-    );
     await game.user.assignHotbarMacro(macro, slot);
 }
 
@@ -777,10 +771,8 @@ async function rollVariable(actorId, variable) {
         }
 
         let cls = getDocumentClass("ChatMessage");
-        let msg = new cls(messageData);
-        let rollMode = false;
-
-        cls.create(msg, {rollMode});
+        // Same as a roll from the sheet: follow the message mode chosen in the chat controls.
+        await cls.create(messageData, {messageMode: game.settings.get("core", "messageMode")});
     }
 }
 

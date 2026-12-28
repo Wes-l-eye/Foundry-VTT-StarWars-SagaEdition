@@ -104,6 +104,24 @@ table {
   padding: 4px 8px;
 }
 
+// AppV2 sheets edit descriptions with the <prose-mirror> form element (the v1 {{editor}} helper is never
+// activated on ApplicationV2 sheets). Give it room in the tab and show the toggle button.
+// Core lays the open editor out as a flex column with an absolutely positioned text area, so it must stay flex:
+// with display:block the text area collapses to 0px and the menu covers it.
+.sheet-body .tab prose-mirror {
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+
+  &.active {
+    min-height: 300px;
+  }
+}
+
+.sheet-body .tab:has(> prose-mirror) {
+  height: 100%;
+}
+
 
 .summary-header {
   display: flex;
