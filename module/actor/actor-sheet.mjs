@@ -121,7 +121,8 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         context.cssClass = this.isEditable ? "editable" : "locked";
         context.editable = this.isEditable;
         context.enriched = {
-            description: await enrichForSheet(actor._source.system?.details?.description, actor)
+            description: await enrichForSheet(actor._source.system?.details?.description, actor),
+            biography: await enrichForSheet(actor._source.system?.details?.biography, actor)
         };
         context.options = this.options;
         context.modes = changeModeChoices();
