@@ -62,7 +62,8 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
     }
 
     static DEFAULT_OPTIONS = {
-        classes: ["swse", "sheet", "actor"],
+        // The panels are dark whatever the interface theme is, so the text on them has to be light.
+        classes: ["swse", "sheet", "actor", "themed", "theme-dark"],
         position: { width: 1000, height: 900 },
         window: { resizable: true },
         form: {

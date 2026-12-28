@@ -49,6 +49,9 @@ export class DefenseFields {
                 min: 0,
                 label: `Damage Reduction`,
             }),
+            damageThreshold: new fields.SchemaField({
+                misc: new fields.NumberField({initial: 0, integer: true, label: `Misc Damage Threshold`})
+            }),
         };
     }
 

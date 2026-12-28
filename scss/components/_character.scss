@@ -32,12 +32,12 @@
   .character-line { flex: 1 1 50%; display: flex; justify-content: flex-end; gap: 16px; color: var(--sheet-muted); }
   .character-level b { color: var(--sheet-text); font-size: 1.1rem; }
 
-  .sheet-warnings { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 4px; }
-  .sheet-warnings:empty { display: none; }
-  .sheet-warnings > span { padding: 1px 8px; margin-bottom: 6px; border-radius: 4px; font-size: 0.8125rem; color: #ffd9a0; background: #4a3413; a { color: inherit; } }
-  .sheet-warnings .warning a, .sheet-warnings .warning span { color: #ffd9a0; }
-  .sheet-warnings > .warning { opacity: 1; }
-  .sheet-warnings > .error { color: #ffc9c9; background: #572026; }
+  .sheet-warnings { flex: 0 0 auto; max-height: 40%; overflow-y: auto; margin-bottom: 6px; padding: 3px 10px; font-size: 0.8125rem; color: #ffd9a0; background: #4a3413; border-radius: 4px;
+    &.has-errors { background: #572026; }
+    summary { cursor: pointer; font-weight: 700; }
+    .warning, .error { opacity: 1; padding: 2px 0; color: inherit; background: transparent; }
+    a { color: inherit; }
+  }
 
   .character-main { flex: 1 1 auto; min-height: 0; display: flex; gap: 8px; }
   .character-content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -105,6 +105,10 @@
   .character-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; align-items: start; }
   .threshold-misc { flex-direction: row; align-items: center; gap: 8px; margin: 6px 0; padding: 4px 8px; background: var(--sheet-panel); border-radius: 6px; label { position: static; } input { max-width: 70px; } }
   .sheet-section { margin: 12px 0 4px; padding: 4px 8px; font-size: 1rem; font-weight: 700; color: var(--color-foreground); background: var(--sheet-panel); border-radius: 4px; border: none; }
+
+  .sheet-body .tab:has(> prose-mirror) { height: auto; }
+  .tab.biography > prose-mirror, .tab.biography > .editor-content { min-height: 140px; padding: 8px; background: var(--sheet-panel); border: 1px solid var(--sheet-line); border-radius: 6px; }
+  .tab.biography > prose-mirror.active { min-height: 320px; }
 
   // ---- Actions ----
   .actions-heading { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; padding: 4px 10px; background: var(--sheet-panel); border-radius: 4px;

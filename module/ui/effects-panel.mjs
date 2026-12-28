@@ -30,27 +30,20 @@ async function draw() {
     if (!panel) {
         panel = document.createElement("div");
         panel.id = "swse-effects-panel";
-        document.getElementById("ui-right")?.prepend(panel);
+        document.getElementById("ui-right-column-1")?.prepend(panel);
     }
     const icons = await Promise.all(effects.map(async effect => {
         const condition = isCondition(effect);
         const name = game.i18n.localize(effect.name);
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "effect-icon";
+        button.className = condition ? "effect-icon condition" : "effect-icon";
         button.dataset.effectId = effect.id;
         button.setAttribute("aria-label", name);
         const image = document.createElement("img");
         image.src = effect.img || "icons/svg/aura.svg";
         image.alt = "";
         button.append(image);
-        if (condition) {
-            const badge = document.createElement("span");
-            badge.className = "effect-badge";
-            badge.textContent = `${actor.condition}` === "OUT" ? "Out" : `${actor.condition}`;
-            button.append(badge);
-        }
-
         const tip = document.createElement("div");
         const title = document.createElement("strong");
         title.textContent = name;

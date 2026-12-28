@@ -71,7 +71,9 @@ export function prepareSidebar(actor) {
         const value = signed(Number(bonus) || 0);
         rolls.push({label, value, formula: `1d20 ${value}`});
     }
+    const notices = (actor.warnings?.length ?? 0) + (actor.errors?.length ?? 0);
     return {
+        notices: notices ? `${notices} ${notices === 1 ? "thing" : "things"} to check on this character` : "",
         healthPercent: max ? Math.round(Math.min(Math.max(Number(actor.health.value) / max, 0), 1) * 100) : 0,
         defenses,
         flatFooted: defense?.reflex?.defenseModifiers?.find(m => /flat/i.test(m.name) && !m.skip)?.total,

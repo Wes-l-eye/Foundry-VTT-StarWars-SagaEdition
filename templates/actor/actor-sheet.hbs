@@ -6,10 +6,13 @@
             <span class="character-level">Level <b>{{actor.levelSummary}}</b></span>
         </div>
     </header>
-    <div class="sheet-warnings">
-        {{#each actor.warnings as |warning id|}}<span class="warning">{{{warning}}}</span>{{/each}}
-        {{#each actor.errors as |error id|}}<span class="error">{{{error}}}</span>{{/each}}
-    </div>
+    {{#if sidebar.notices}}
+    <details class="sheet-warnings{{#if actor.errors.length}} has-errors{{/if}}">
+        <summary>{{sidebar.notices}}</summary>
+        {{#each actor.errors as |error id|}}<div class="error">{{{error}}}</div>{{/each}}
+        {{#each actor.warnings as |warning id|}}<div class="warning">{{{warning}}}</div>{{/each}}
+    </details>
+    {{/if}}
     <div class="character-main">
         {{> 'systems/swse/templates/actor/sheet/sidebar.hbs'}}
         <div class="character-content">
@@ -127,8 +130,8 @@
 
                 {{!-- Effects --}}
                 <div class="tab modes" data-group="primary" data-tab="modes">
-                    <div class="section-header flexrow">
-                        <div class="entry"></div>
+                    <div class="section-header flexrow sheet-section">
+                        <div class="entry">Active Effects</div>
                         <div class="section-header-controls">
                             <a class="control" data-action="effect-control" data-type="add-mode"><i class="far fa-plus-square"></i></a>
                         </div>
@@ -151,6 +154,8 @@
                                     <a data-type="delete" data-action="effect-control" data-effect-id="{{mode._id}}" class="item-control" title="Delete Item"><i class="fas fa-trash"></i></a>
                                 </div>
                             </li>
+                        {{else}}
+                            <li class="strikes-empty">No effects right now.</li>
                         {{/each}}
                     </ol>
                     <h2 class="sheet-section">Changes</h2>
@@ -159,6 +164,7 @@
 
                 {{!-- Biography and Affiliations --}}
                 <div class="tab biography" data-group="primary" data-tab="description">
+                    <h2 class="sheet-section">Notes</h2>
                     {{#if editable}}<prose-mirror name="system.details.description" value="{{actor._source.system.details.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
                     {{!-- Only imported stat blocks have a biography besides the notes --}}
                     {{#if actor._source.system.details.biography}}

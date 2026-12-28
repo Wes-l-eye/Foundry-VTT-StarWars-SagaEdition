@@ -311,7 +311,9 @@ class SWSEActor extends Actor {
     }
 
     getRollData() {
-        this.system.initiative = this?.skill?.skills?.find(skill => skill.key === 'initiative')?.value || 0;
+        // Characters have "Initiative"; a vehicle uses its pilot's, "Initiative (Pilot)".
+        this.system.initiative = Number(Object.entries(this.system.skills ?? {})
+            .find(([key]) => key.toLowerCase().startsWith("initiative"))?.[1]?.value) || 0;
         return super.getRollData();
     }
 
