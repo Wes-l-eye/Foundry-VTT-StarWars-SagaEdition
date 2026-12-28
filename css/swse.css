@@ -340,6 +340,13 @@
     min-height: 200px;
     padding: 4px 8px;
   }
+  .swse .sheet-body .tab prose-mirror {
+    display: block;
+    min-height: 200px;
+  }
+  .swse .sheet-body .tab:has(> prose-mirror) {
+    height: 100%;
+  }
   .swse .summary-header {
     display: -webkit-box;
     display: -ms-flexbox;

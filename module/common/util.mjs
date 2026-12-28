@@ -1602,10 +1602,12 @@ export function toChat(content, actor = undefined, flavor="", context={}) {
     // v14: apply the user's current message/roll mode via the create option (the old
     // `ChatMessage.applyMode(data, "roll")` passed an invalid mode and threw). v14 renamed the
     // setting `core.rollMode` -> `core.messageMode`; read the new one when present, else fall back.
-    const rollMode = game.settings.settings.has("core.messageMode")
-        ? game.settings.get("core", "messageMode")
-        : game.settings.get("core", "rollMode");
-    return cls.create(messageData, {rollMode});
+    // The value of `core.messageMode` is a message mode key, so pass it as `messageMode`; the `rollMode` create
+    // option is deprecated in v14 and only read for roll messages.
+    if (game.settings.settings.has("core.messageMode")) {
+        return cls.create(messageData, {messageMode: game.settings.get("core", "messageMode")});
+    }
+    return cls.create(messageData, {rollMode: game.settings.get("core", "rollMode")});
 }
 
 function performAttack(actor, type, attackKey, macro) {

@@ -4,13 +4,7 @@
         {{> 'systems/swse/templates/item/parts/ammunition.hbs' ammunition=item.ammunition}}
     </div>
     <div class="middle-right-sidebar">
-            {{#if item.system}}
-                {{editor item.system.description target="system.description" button=true owner=owner
-                         editable=editable engine="prosemirror"}}
-            {{else}}
-                {{editor item._source.system.description target="system.description" button=true owner=owner
-                         editable=editable engine="prosemirror"}}
-            {{/if}}
+            {{#if editable}}<prose-mirror name="system.description" value="{{item._source.system.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
             {{#each item.effects as |modification id|}}
                 {{#if modification.flags.swse.itemModifier}}
                     <div class="panel collapsible-container">

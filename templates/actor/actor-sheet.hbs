@@ -90,8 +90,7 @@
 
                 {{!-- Biography Tab --}}
                 <div class="tab biography" data-group="primary" data-tab="description">
-                    {{editor actor.system.description target="system.description" button=false owner=owner
-                             editable=editable engine="prosemirror"}}
+                    {{#if editable}}<prose-mirror name="system.description" value="{{actor._source.system.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
                 </div>
 
                 {{!-- Owned Equipment Tab --}} {{!-- TODO break this out into a seperate file--}}

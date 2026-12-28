@@ -43,6 +43,9 @@ global.foundry = {
     deepClone: (obj) => JSON.parse(JSON.stringify(obj)),
   },
   appv1: {
+    api: {
+        Application: class {}
+    },
     sheets: {
         ActorSheet: class {},
         ItemSheet: class {}
@@ -54,6 +57,24 @@ global.foundry = {
     }
   },
   applications: {
+    api: {
+      ApplicationV2: class {},
+      DialogV2: class {},
+      DocumentSheetV2: class {},
+      HandlebarsApplicationMixin: (Base) => class extends Base {}
+    },
+    apps: {
+      DocumentSheetConfig: { registerSheet: () => {} },
+      FilePicker: class {}
+    },
+    handlebars: {
+      loadTemplates: async () => {},
+      renderTemplate: async () => ""
+    },
+    ux: {
+      ContextMenu: class {},
+      TextEditor: { implementation: { enrichHTML: async (html) => html } }
+    },
     sidebar: {
       tabs: {
         CompendiumDirectory: class {}
@@ -62,7 +83,9 @@ global.foundry = {
     sheets: {
         ActiveEffectConfig: class {},
         ItemSheet: class {},
-        ActorSheet: class {}
+        ActorSheet: class {},
+        ItemSheetV2: class {},
+        ActorSheetV2: class {}
     },
     hud: {
         TokenHUD: class {}
@@ -161,3 +184,6 @@ global.CONFIG = {
 };
 
 // Add other necessary globals or mocks as needed
+
+// Browser globals read at module load time by ApplicationV2 DEFAULT_OPTIONS.
+global.window = global.window ?? { innerHeight: 1080, innerWidth: 1920 };

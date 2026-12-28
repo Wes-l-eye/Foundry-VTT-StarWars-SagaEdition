@@ -1,5 +1,7 @@
 import {getParentByHTMLClass, onCollapseToggle, toChat, toNumber} from "../common/util.mjs";
 import {ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
+import {changeModeChoices} from "../active-effect/effect-changes.mjs";
+import {enrichForSheet} from "../common/enrich.mjs";
 import {
     _adjustPropertyBySpan,
     onChangeControl,
@@ -40,11 +42,10 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
         const context = await super._prepareContext(options);
         context.item = this.item;
         context.cssClass = this.isEditable ? "editable" : "locked";
+        context.editable = this.isEditable;
+        context.enriched = {description: await enrichForSheet(this.item._source.system?.description, this.item)};
         context.options = this.options;
-        context.modes = Object.entries(ACTIVE_EFFECT_MODES).reduce((obj, e) => {
-            obj[e[1]] = game.i18n.localize("EFFECT.MODE_" + e[0]);
-            return obj;
-        }, {});
+        context.modes = changeModeChoices();
         return context;
     }
 

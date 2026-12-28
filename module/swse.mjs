@@ -532,28 +532,21 @@ if(Roll.prototype.formattedFormula === undefined){
 // };
 
 
-Hooks.on("hotbarDrop", async (bar, data, slot) => {
-
-    let type = data.type.toLowerCase();
-    if (type === "skill" || type === "ability") {
-        await createVariableMacro(data, slot);
-        return false;
-
-    }
-    if (type === "item") {
-        await createItemMacro(data, slot);
-        return false;
-
-    }
-    if (type === "attack") {
-        await createAttackMacro(data, slot);
-        return false;
-
-    } if(type === "activeeffect"){
-        await createEffectToggleMacro(data, slot);
-        return false;
-    }
-    return true;
+// Hooks.call only honours a synchronous `false`; an async handler returns a Promise, so core went on to create its
+// own macro as well. Decide synchronously and create the SWSE macro in the background.
+Hooks.on("hotbarDrop", (bar, data, slot) => {
+    const type = `${data?.type ?? ""}`.toLowerCase();
+    const creators = {
+        skill: createVariableMacro,
+        ability: createVariableMacro,
+        item: createItemMacro,
+        attack: createAttackMacro,
+        activeeffect: createEffectToggleMacro
+    };
+    const create = creators[type];
+    if (!create) return true;
+    Promise.resolve(create(data, slot)).catch(err => console.error("SWSE | could not create hotbar macro", err));
+    return false;
 });
 
 
@@ -564,7 +557,7 @@ async function createVariableMacro(data, slot) {
 
     const command = `game.swse.rollVariable("${actorId}", "${data.variable}");`;
     const name = `${actor.name}: ${data.label}`
-    let macro = game.macros._source.find((m) => m.name === name && m.command === command);
+    let macro = game.macros.find((m) => m.name === name && m.command === command);
     if (!macro) {
         macro = await Macro.create(
             {
@@ -777,10 +770,8 @@ async function rollVariable(actorId, variable) {
         }
 
         let cls = getDocumentClass("ChatMessage");
-        let msg = new cls(messageData);
-        let rollMode = false;
-
-        cls.create(msg, {rollMode});
+        // No message mode: post publicly (the old `rollMode: false` meant the same, and the option is deprecated in v14).
+        cls.create(messageData);
     }
 }
 

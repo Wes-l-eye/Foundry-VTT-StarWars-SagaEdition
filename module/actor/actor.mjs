@@ -35,6 +35,7 @@ import {getGridSizeFromSize} from "./size.mjs";
 import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate} from "./crewDelegate.mjs";
+import {getEffectChanges} from "../active-effect/effect-changes.mjs";
 
 export function getEntityKey(entity) {
     return `${entity.type}:${entity.name}`;
@@ -386,7 +387,7 @@ class SWSEActor extends Actor {
         let gravityEffect = this.effects.find(effect => !!effect && !!effect.statuses?.find(status => status.startsWith("gravity")))
 
         if (gravityEffect) {
-            gravity = gravityEffect.changes.find(change => change.key === "gravity").value
+            gravity = getEffectChanges(gravityEffect).find(change => change.key === "gravity")?.value ?? gravity
         }
         return gravity;
     }
@@ -402,7 +403,7 @@ class SWSEActor extends Actor {
         let conditionEffect = this.effects.find(effect => !!effect && !!effect.statuses?.find(status => status.startsWith("condition")))
 
         if (conditionEffect) {
-            condition = conditionEffect.changes.find(change => change.key === "condition").value
+            condition = getEffectChanges(conditionEffect).find(change => change.key === "condition")?.value ?? condition
         }
         return condition;
     }
@@ -1313,16 +1314,14 @@ class SWSEActor extends Actor {
      * might make this the default after looking at it
      */
     async setGroupedEffect(effectGrouper, changeValue, skipRenderOnClear = false) {
-        let localEffect = this.effects.find(e => {
-            return e.changes && e.changes.find(c => c.key === effectGrouper && c.value === changeValue);
-        })
+        const matches = c => c.key === effectGrouper && `${c.value}` === `${changeValue}`;
+        let localEffect = this.effects.find(e => getEffectChanges(e).find(matches))
 
-        let statusEffect = CONFIG.statusEffects.find(e => {
-            return e.changes && e.changes.find(c => c.key === effectGrouper && c.value === changeValue);
-        })
+        let statusEffect = CONFIG.statusEffects.find(e => getEffectChanges(e).find(matches))
 
-        if(localEffect){
-            statusEffect.changes = localEffect.changes;
+        if(localEffect && statusEffect){
+            // Copy instead of mutating the shared CONFIG.statusEffects entry.
+            statusEffect = {...statusEffect, changes: getEffectChanges(localEffect)};
         }
         //only skip the refresh if we are adding a new effect, not if we are only removing
         await this.clearGroupedEffect(effectGrouper, skipRenderOnClear && !!statusEffect);
