@@ -1,3 +1,4 @@
+import {refreshCards} from "../chat/chat-messages.mjs";
 import {commonHomebrewOptions, darthauthorHomebrewOptions, lilLiteralistHomebrewOptions} from "./homebrew.mjs";
 import {registerCSSColor} from "./helper-functions.mjs";
 
@@ -85,7 +86,7 @@ function systemOptions() {
         config: true,
         default: false,
         type: Boolean,
-        onChange: () => ui.chat?.render({force: true})
+        onChange: () => refreshCards()
     });
 
     game.settings.register("swse", "attackAndDamageTogether", {
@@ -104,6 +105,16 @@ function systemOptions() {
         config: true,
         default: true,
         type: Boolean
+    });
+
+    game.settings.register("swse", "showEffectsPanel", {
+        name: "Show effects on screen",
+        hint: "Show the selected character's conditions and effects as icons next to the sidebar. Right-click an icon to remove it.",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean,
+        onChange: () => Hooks.callAll("controlToken")
     });
 
     game.settings.register("swse", "showDamageDialogs", {

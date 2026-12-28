@@ -2,7 +2,7 @@ import {SimpleCache} from "../../common/simple-cache.mjs";
 import {Attack, TemplatePlacementCancelled} from "./attack.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {equippedItems, toNumber} from "../../common/util.mjs";
-import {fullAttackModifiers, shortFormula, signed} from "../../roll/roll-parts.mjs";
+import {fullAttackModifiers, plainFormula, signed} from "../../roll/roll-parts.mjs";
 import {rollAttack} from "./strike.mjs";
 import {createAttackMacro} from "../../swse.mjs";
 
@@ -262,7 +262,7 @@ export class AttackDelegate {
                     for (const select of selects) {
                         const attack = options[Number(select.value)] ? prepared[i++] : null;
                         select.closest(".attack-slot").querySelector(".attack-bonus").textContent =
-                            attack ? shortFormula(attack.attackRoll?.terms ?? []).replace(/^1d20\s*/, "").replace(/\s/g, "") || "+0" : "";
+                            attack ? (attack.attackRoll ? plainFormula(attack.attackRoll) : "").replace(/^1d20\s*/, "").replace(/\s/g, "") || "+0" : "";
                     }
                     const list = fullAttackModifiers(read(form).map(o => o.options), dualWeaponModifier, others);
                     form.querySelector(".attack-penalties").textContent =

@@ -1,3 +1,5 @@
+import {COMBAT_ACTIONS, prepareSidebar, prepareStrikes} from "./sheet-data.mjs";
+import {rollWeaponDamage} from "./attack/strike.mjs";
 import {
     attackOptions,
     filterItemsByTypes,
@@ -154,6 +156,12 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             }
         }
 
+        if (["character", "npc"].includes(actor.type)) {
+            context.sidebar = prepareSidebar(actor);
+            context.strikes = prepareStrikes(actor);
+            context.combatActions = COMBAT_ACTIONS;
+        }
+
         return context;
     }
 
@@ -305,6 +313,10 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             .forEach(el => el.addEventListener("click", this._onToggleUse.bind(this)));
         html.querySelectorAll('[data-action="toggle-second-wind"]')
             .forEach(el => el.addEventListener("click", this._onToggleSecondWind.bind(this)));
+        html.querySelectorAll('[data-action="toggle-first-aid"]')
+            .forEach(el => el.addEventListener("click", this._onToggleSecondWind.bind(this)));
+        html.querySelectorAll('[data-action="strike-damage"],[data-action="strike-critical"]')
+            .forEach(el => el.addEventListener("click", this._onStrikeDamage.bind(this)));
         html.querySelectorAll('[data-action="create"]')
             .forEach(el => el.addEventListener("click", this._onCreateNewItem.bind(this)));
         html.querySelectorAll('[data-action="quickCreate"]')
@@ -395,12 +407,15 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         if (!nav) return;
         const links = nav.querySelectorAll("[data-tab]");
         const contents = root.querySelectorAll(contentSelector);
-        const initial = this._activeTabGroups[groupKey] ?? links[0]?.dataset.tab;
+        const wanted = this._activeTabGroups[groupKey];
+        const initial = [...links].some(l => l.dataset.tab === wanted) ? wanted : links[0]?.dataset.tab;
 
         const activate = (tabId) => {
             this._activeTabGroups[groupKey] = tabId;
             links.forEach(l => l.classList.toggle("active", l.dataset.tab === tabId));
             contents.forEach(c => c.classList.toggle("active", c.dataset.tab === tabId));
+            const title = nav.querySelector(".tab-title");
+            if (title) title.textContent = nav.querySelector(`[data-tab="${tabId}"]`)?.dataset.title ?? "";
         };
 
         links.forEach(link =>
@@ -1406,6 +1421,13 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         } else {
             await makeAttack({actorUUID: this.actor.uuid, type, attackKeys: [ev.currentTarget.dataset.attackKey]});
         }
+    }
+
+    async _onStrikeDamage(event) {
+        event.preventDefault();
+        const {attackKey, action} = event.currentTarget.dataset;
+        const attack = this.actor.attack.attacks.find(a => a.attackKey === attackKey);
+        if (attack) await rollWeaponDamage(attack, {critical: action === "strike-critical"});
     }
 
     _onActivateItem(ev) {}

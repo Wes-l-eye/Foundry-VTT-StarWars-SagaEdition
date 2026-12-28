@@ -1,0 +1,18 @@
+<div class="actions-heading">
+    <h2>Attacks</h2>
+    <button type="button" id="fullAttack" data-action="fullAttack" title="Full-round action: make several attacks">Full Attack</button>
+</div>
+<ol class="strikes">
+    {{#each strikes as |strike|}}
+        {{> 'systems/swse/templates/actor/sheet/strike-row.hbs' strike=strike}}
+    {{else}}
+        <li class="strikes-empty">No attacks. Equip a weapon on the Inventory tab.</li>
+    {{/each}}
+</ol>
+<div class="actions-heading"><h2>Actions</h2><span class="actions-hint">Each turn: one standard, one move and one swift action</span></div>
+{{#each combatActions as |group|}}
+    <section class="action-group">
+        <h3><span class="action-cost {{group.id}}">{{group.short}}</span>{{group.label}}</h3>
+        <dl>{{#each group.actions as |action|}}<div><dt>{{action.name}}</dt><dd>{{action.text}}</dd></div>{{/each}}</dl>
+    </section>
+{{/each}}

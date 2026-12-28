@@ -46,6 +46,13 @@ function onRender(message, html) {
         el.addEventListener("click", applyLegacyAttack));
 }
 
+/** Draw the attack cards in chat again, after a setting changed what they show. */
+export async function refreshCards() {
+    for (const message of game.messages) {
+        if (contextOf(message)?.type === "attack-roll") await ui.chat?.updateMessage(message);
+    }
+}
+
 const running = new Set();
 
 async function onAction(event, message) {

@@ -34,9 +34,11 @@
     @import 'components/compendium';
     @import 'components/change';
     @import 'components/web';
+    @import 'components/character';
   }
 
   @import 'components/chat';
   @import 'components/roll-dialog';
+  @import 'components/effects-panel';
   @import 'components/compendium';
 }

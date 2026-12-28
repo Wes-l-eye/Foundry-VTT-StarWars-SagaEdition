@@ -1,0 +1,37 @@
+{{!-- One attack: roll it, or its damage, straight from the row --}}
+<li class="strike collapsible-container">
+    <div class="attack strike-main" data-attack-key="{{strike.key}}" data-type="attack" data-label="{{strike.name}}" data-img="{{strike.img}}">
+        <img class="strike-image" src="{{strike.img}}" alt=""/>
+        <div class="strike-body">
+            <h4 class="strike-name">{{strike.name}}
+                {{#each strike.ammunition as |ammo|}}<span class="strike-ammo{{#unless ammo.current}} empty{{/unless}}" title="{{ammo.next}}">{{ammo.current}}/{{ammo.capacity}}</span>{{/each}}
+            </h4>
+            <div class="strike-buttons">
+                <button type="button" class="attack strike-attack" data-action="singleAttack" data-attack-key="{{strike.key}}" title="Roll the attack">Attack {{strike.bonus}}</button>
+                <button type="button" class="strike-damage" data-action="strike-damage" data-attack-key="{{strike.key}}" title="Roll damage: {{strike.damage}}">Damage</button>
+                {{#unless strike.area}}<button type="button" class="strike-critical" data-action="strike-critical" data-attack-key="{{strike.key}}" title="Roll critical damage (x{{strike.critical}})">Critical</button>{{/unless}}
+            </div>
+            <div class="strike-tags">
+                <span class="strike-dice">{{strike.damage}}</span>
+                {{#each strike.tags as |tag|}}<span class="strike-tag">{{tag}}</span>{{/each}}
+            </div>
+            {{#if strike.modes}}
+            <div class="strike-modes">
+                {{#each strike.modes as |mode|}}
+                    <label class="strike-mode{{#unless mode.disabled}} active{{/unless}}">
+                        <input type="checkbox" {{#unless mode.disabled}}checked{{/unless}} data-type="disable" data-action="effect-control" data-effect-uuid="{{mode.uuid}}"/>{{mode.name}}</label>
+                {{/each}}
+            </div>
+            {{/if}}
+        </div>
+        <a class="toggle strike-toggle" data-toggle-id="{{strike.toggleId}}" title="Details"><i class="fas {{#if strike.open}}fa-chevron-up{{else}}fa-chevron-down{{/if}}"></i></a>
+    </div>
+    <div class="collapsible strike-details" style="display: {{#if strike.open}}block{{else}}none{{/if}}">
+        <dl>
+            <dt>Attack</dt><dd>{{{strike.attackFormula}}}</dd>
+            <dt>Damage</dt><dd>{{{strike.damageFormula}}}</dd>
+            {{#if strike.notesHTML}}<dt>Notes</dt><dd>{{{strike.notesHTML}}}</dd>{{/if}}
+        </dl>
+        {{#if strike.hasAmmunition}}{{> 'systems/swse/templates/item/parts/ammunition.hbs' ammunition=strike.source.ammunition}}{{/if}}
+    </div>
+</li>

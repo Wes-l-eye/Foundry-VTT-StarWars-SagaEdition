@@ -1,0 +1,23 @@
+<div class="condition-block panel">
+    <h1 class="resource-label">Gravity</h1>
+    <div class="condition-track">
+        {{#radio actor.gravity}}
+            <label class="condition-option">
+                <span class="condition-label">Normal</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Normal"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">High</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="High"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">Low</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Low"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">Zero</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Zero"/>
+            </label>
+        {{/radio}}
+    </div>
+</div>

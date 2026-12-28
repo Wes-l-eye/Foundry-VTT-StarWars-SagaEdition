@@ -43,12 +43,12 @@ async function targetsByRange(attack) {
     return groups.length ? groups : [{range: "", penalty: 0, targets: []}];
 }
 
-function rangeChoices(attack) {
+function rangeChoices(attack, {withPenalty = true} = {}) {
     const table = CONFIG.SWSE.Combat.range[attack.range];
     if (!table || attack.range === "Melee Weapons") return [];
     return Object.entries(table).map(([key, details], i) => {
         const {range, penalty} = attack.rangePenalty(details.low);
-        return {range, penalty, selected: i === 0, label: `${key.titleCase()} (${details.string})${penalty ? ` ${penalty}` : ""}`};
+        return {range, penalty, selected: i === 0, label: `${key.titleCase()} (${details.string})${penalty && withPenalty ? ` ${penalty}` : ""}`};
     }).filter(choice => choice.range.toLowerCase() !== outOfRange);
 }
 
@@ -168,19 +168,21 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     return message;
 }
 
-async function buildDamage(attack, attackContext, {critical, skipDialog}) {
+async function buildDamage(attack, attackContext, {critical, skipDialog, choices = []}) {
     let base = attack.damageRoll;
     let picked = null;
-    const ranges = attackContext.ranges;
+    let ranges = attackContext.ranges;
     if (!skipDialog && wantsDialog("damage")) {
         picked = await promptRoll({
             title: `${attack.name}: ${critical ? "Critical Damage" : "Damage"}`,
             subtitle: critical ? "The critical hit is applied to these" : "",
             roll: base,
             kind: "damage",
+            ranges: choices,
             range: ranges.length === 1 ? ranges[0].range : undefined
         });
         if (!picked) return null;
+        if (picked.range) ranges = [{...ranges[0], range: picked.range.range}];
     }
     base = attack.processDamage(critical, chooseModifiers(base, picked), attackContext.area);
     await base.evaluate();
@@ -244,6 +246,24 @@ export async function rollDamage(message, {critical = false, skipDialog = false}
     return postCard({
         actor: attack.actor, token: attack.actor.token, flags: damage.context, content: damage.content,
         rolls: damage.rolls, messageMode: damage.messageMode ?? context.messageMode
+    });
+}
+
+/** Roll a weapon's damage without an attack roll, against whoever is targeted. */
+export async function rollWeaponDamage(attack, {critical = false, skipDialog = false} = {}) {
+    if (!attack.damageRoll) return null;
+    const area = attack.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET;
+    let ranges = area ? [] : await targetsByRange(attack);
+    const choices = ranges.length || area ? [] : rangeChoices(attack, {withPenalty: false}).map(c => ({...c, penalty: 0}));
+    if (!ranges.length) ranges = [{range: choices[0]?.range ?? "", penalty: 0, targets: []}];
+    const item = attack.item;
+    const damage = await buildDamage(attack, {
+        actorUuid: attack.actor.uuid, img: item.img || item.actor?.img || attack.actor.img, area, ranges
+    }, {critical, skipDialog, choices});
+    if (!damage) return null;
+    return postCard({
+        actor: attack.actor, token: attack.actor.token, flags: damage.context, content: damage.content,
+        rolls: damage.rolls, messageMode: damage.messageMode
     });
 }
 

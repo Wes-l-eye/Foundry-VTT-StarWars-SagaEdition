@@ -84,6 +84,11 @@ export function shortFormula(terms) {
     return dice.join(" ");
 }
 
+/** The formula without bonuses that only count in some situations, such as at close range. */
+export function plainFormula(roll) {
+    return shortFormula(joinParts(splitTerms(roll.terms).filter(part => meetsPrerequisites(part, {range: ""}))));
+}
+
 export function signed(number) {
     return number < 0 ? `-${Math.abs(number)}` : `+${number}`;
 }

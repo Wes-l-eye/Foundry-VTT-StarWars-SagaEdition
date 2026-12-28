@@ -1,3 +1,4 @@
+import {registerEffectsPanel} from "./ui/effects-panel.mjs";
 import {initializeStatusEffects, SWSE} from "./common/config.mjs";
 import SWSEActor, {getEntityKey} from "./actor/actor.mjs";
 import {SWSEActorSheet} from "./actor/actor-sheet.mjs";
@@ -61,6 +62,7 @@ Hooks.once('init', async function () {
 
     registerSystemSettings();
     registerChatMessages();
+    registerEffectsPanel();
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)
     initializeDragRuler();
@@ -117,6 +119,10 @@ Hooks.once('init', async function () {
         'systems/swse/templates/actor/parts/actor-ability-scores.hbs',
         'systems/swse/templates/actor/parts/actor-health.hbs',
         'systems/swse/templates/actor/parts/actor-condition.hbs',
+        'systems/swse/templates/actor/parts/actor-gravity.hbs',
+        'systems/swse/templates/actor/sheet/sidebar.hbs',
+        'systems/swse/templates/actor/sheet/actions.hbs',
+        'systems/swse/templates/actor/sheet/strike-row.hbs',
         'systems/swse/templates/actor/parts/actor-portrait.hbs',
         'systems/swse/templates/actor/parts/actor-darkside.hbs',
         'systems/swse/templates/actor/parts/actor-defenses.hbs',

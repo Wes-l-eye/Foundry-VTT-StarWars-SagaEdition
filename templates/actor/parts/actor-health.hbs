@@ -20,8 +20,8 @@
                 Winds/Day</label>
             <input class="left-input" id="secondWind" type="text" placeholder="" disabled/>
             {{#times actor.secondWind.perDay}}
-                <input class="left-control-{{this}}" data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.secondWind.toggles.{{this}}"
-                       {{#if (lookup ../actor.system.secondWind.toggles this)}}checked{{/if}}>
+                <input class="left-control-{{this}}" data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.toggles.secondWinds.{{this}}"
+                       {{#if (lookup ../actor.system.toggles.secondWinds this)}}checked{{/if}}>
             {{/times}}
         </div>
 
@@ -32,8 +32,8 @@
             <label for="firstAid" class="top" title="You can usually only accept first aid once per day">First Aid/Day</label>
             <input class="right-input" id="firstAid" type="text" placeholder="" disabled/>
             {{#times actor.firstAid.perDay}}
-                <input class="left-control-{{this}}" data-action="toggle-first-aid" title="Performed" type="checkbox" data-name="system.firstAid.toggles.{{this}}"
-                       {{#if (lookup ../actor.system.firstAid.toggles this)}}checked{{/if}}>
+                <input class="left-control-{{this}}" data-action="toggle-first-aid" title="Performed" type="checkbox" data-name="system.toggles.firstAid.{{this}}"
+                       {{#if (lookup ../actor.system.toggles.firstAid this)}}checked{{/if}}>
             {{/times}}
         </div>
     {{/unless}}

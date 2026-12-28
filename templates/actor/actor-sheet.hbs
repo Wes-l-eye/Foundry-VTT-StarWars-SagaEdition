@@ -1,102 +1,60 @@
-<div class="{{cssClass}} swse-sheet-content">
-    <div class="flex flex-col" style="height:100%">
-        <div>
-
-            {{#each actor.warnings as |warning id|}}
-                <span class="warning">{{{warning}}}</span><br/>
-            {{/each}}
-            {{#each actor.errors as |error id|}}
-                <span class="error">{{{error}}}</span><br/>
-            {{/each}}
+<div class="{{cssClass}} swse-sheet-content character-sheet">
+    <header class="character-header">
+        <input class="character-name" name="name" id="name" type="text" value="{{actor.name}}" placeholder="Name" aria-label="Name"/>
+        <div class="character-line">
+            <span>{{#if actor.species}}{{actor.species.name}}{{/if}} {{actor.classSummary}}</span>
+            <span class="character-level">Level <b>{{actor.levelSummary}}</b></span>
         </div>
-        <div class="flex-grow1">
-            {{!-- Sheet Tab Navigation --}}
-            <nav class="sheet-tabs tabs" data-group="primary">
-                <a class="item" data-tab="summary">Summary</a>
-                {{#if actor.isDebug}}<a class="item" data-tab="actions">Actions</a>{{/if}}
-                <a class="item" data-tab="charClass">Class</a>
-                {{#if actor.isBeast}}<a class="item" data-tab="beast">Beast</a>{{/if}}
-                <a class="item" data-tab="equipment">Equipment</a>
-                <a class="item" data-tab="skills">Skills</a>
-                <!--        {{#if
-                        actor.system.isDroid}}<a class="item" data-tab="droid"><span>Droid Systems</span></a>{{/if}}-->
-                <a class="item" data-tab="feats">Feats</a>
-<!--                <a class="item" data-tab="talents">Talents</a>-->
-                {{#unless actor.hideForce}}<a class="item" data-tab="force">Force</a>{{/unless}}
-                <a class="item" data-tab="affiliations">Affiliations</a>
-                <a class="item" data-tab="traits">Traits</a>
-                <a class="item" data-tab="modes">Modes</a>
-                <a class="item" data-tab="changes">Changes</a>
-                <a class="item" data-tab="description">Notes</a>
-                <a class="item" data-tab="settings">Settings</a>
-
+    </header>
+    <div class="sheet-warnings">
+        {{#each actor.warnings as |warning id|}}<span class="warning">{{{warning}}}</span>{{/each}}
+        {{#each actor.errors as |error id|}}<span class="error">{{{error}}}</span>{{/each}}
+    </div>
+    <div class="character-main">
+        {{> 'systems/swse/templates/actor/sheet/sidebar.hbs'}}
+        <div class="character-content">
+            <nav class="sheet-tabs tabs icon-tabs" data-group="primary">
+                <span class="tab-title"></span>
+                <a class="item" data-tab="summary" data-title="Character" data-tooltip="Character" aria-label="Character"><i class="fa-solid fa-address-card"></i></a>
+                <a class="item" data-tab="actions" data-title="Actions" data-tooltip="Actions" aria-label="Actions"><i class="fa-solid fa-hand-fist"></i></a>
+                <a class="item" data-tab="equipment" data-title="Inventory" data-tooltip="Inventory" aria-label="Inventory"><i class="fa-solid fa-box-open"></i></a>
+                {{#unless actor.hideForce}}<a class="item" data-tab="force" data-title="The Force" data-tooltip="The Force" aria-label="The Force"><i class="fa-solid fa-hand-sparkles"></i></a>{{/unless}}
+                <a class="item" data-tab="skills" data-title="Skills" data-tooltip="Skills" aria-label="Skills"><i class="fa-solid fa-list-check"></i></a>
+                <a class="item" data-tab="feats" data-title="Feats, Talents and Traits" data-tooltip="Feats, Talents and Traits" aria-label="Feats, Talents and Traits"><i class="fa-solid fa-medal"></i></a>
+                {{#if actor.isBeast}}<a class="item" data-tab="beast" data-title="Beast" data-tooltip="Beast" aria-label="Beast"><i class="fa-solid fa-paw"></i></a>{{/if}}
+                <a class="item" data-tab="modes" data-title="Effects" data-tooltip="Effects" aria-label="Effects"><i class="fa-solid fa-person-rays"></i></a>
+                <a class="item" data-tab="description" data-title="Biography and Affiliations" data-tooltip="Biography and Affiliations" aria-label="Biography and Affiliations"><i class="fa-solid fa-book-open"></i></a>
+                <a class="item" data-tab="settings" data-title="Settings" data-tooltip="Settings" aria-label="Settings"><i class="fa-solid fa-gear"></i></a>
             </nav>
 
-            {{!-- Sheet Body --}}
             <section class="sheet-body">
-                {{!-- Summary Page --}}
+                {{!-- Character --}}
                 <div class="tab summary" data-group="primary" data-tab="summary">
-                    <div class="flex-col summary">
-                        <div class="flex flex-row">
-                            {{> 'systems/swse/templates/actor/parts/actor-ability-scores.hbs'}}
-                            {{> 'systems/swse/templates/actor/parts/actor-summary.hbs'}}
-                        </div>
-                        <div class="flex flex-row">
-                            <div class="flex flex-col flex-grow">
-                                {{> 'systems/swse/templates/actor/parts/actor-health.hbs'}}
-                            </div>
-                            <div class="flex flex-col">
-                                <div class="flex-row">
-                                    <div class="flex-col">
-                                        {{> 'systems/swse/templates/actor/parts/actor-condition.hbs'}}
-                                    </div>
-                                    {{> 'systems/swse/templates/actor/parts/actor-portrait.hbs'}}
-                                </div>
-                                {{> 'systems/swse/templates/actor/parts/actor-darkside.hbs'}}
-                            </div>
-                        </div>
-                        <div class="flex flex-row">
-                            {{> 'systems/swse/templates/actor/parts/actor-defenses.hbs'}}
-                        </div>
-                        <div class="flex flex-row">
-                            {{> 'systems/swse/templates/actor/parts/actor-weapon-armor-summary.hbs'}}
-                        </div>
+                    <div class="character-grid">
+                        {{> 'systems/swse/templates/actor/parts/actor-ability-scores.hbs'}}
+                        {{> 'systems/swse/templates/actor/parts/actor-summary.hbs'}}
                     </div>
-                </div>
-
-                {{!-- Skills Page --}}
-                <div class="tab summary" data-group="primary" data-tab="skills">
-                    {{> 'systems/swse/templates/actor/parts/skills/actor-skills.hbs'}}
-                </div>
-                
-                {{!-- Class Page --}}
-                <div class="tab summary" data-group="primary" data-tab="charClass">
+                    {{> 'systems/swse/templates/actor/parts/actor-defenses.hbs'}}
+                    <div class="labeled-input threshold-misc">
+                        <label for="dtMisc">Damage Threshold: misc bonus</label>
+                        <input class="input" id="dtMisc" type="number" name="system.defense.damageThreshold.misc" value="{{actor.system.defense.damageThreshold.misc}}" placeholder="0"/>
+                    </div>
+                    {{#each actor.armors as |armor id|}}
+                        {{> 'systems/swse/templates/actor/parts/armor-block.hbs' armor=armor actor=../actor toggles=../actor.system.toggles id=id}}
+                    {{/each}}
+                    <div class="character-grid">
+                        {{> 'systems/swse/templates/actor/parts/actor-gravity.hbs'}}
+                        {{> 'systems/swse/templates/actor/parts/actor-darkside.hbs'}}
+                    </div>
                     {{> 'systems/swse/templates/actor/parts/actor-classes.hbs'}}
                 </div>
 
-                {{!-- Beast Page --}}
-                <div class="tab beast" data-group="primary" data-tab="beast">
-                    <h2><label class="resource-label">Beast
-                        <a data-action="compendium" data-type="Item" data-pack="swse.beast components"
-                           title="Beast"><i
-                                class="fas fa-folder-plus"></i></a></label></h2>
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-senses" label="Special Senses" items=actor.specialSenses draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="species-types" label="Species Types" items=actor.speciesTypes draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-qualities" label="Special Qualities" items=actor.specialQualities draggable=false quantity=false delete="always"}}
-
+                {{!-- Actions --}}
+                <div class="tab actions" data-group="primary" data-tab="actions">
+                    {{> 'systems/swse/templates/actor/sheet/actions.hbs'}}
                 </div>
 
-                {{!-- Biography Tab --}}
-                <div class="tab biography" data-group="primary" data-tab="description">
-                    {{#if editable}}<prose-mirror name="system.details.description" value="{{actor._source.system.details.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
-                    {{!-- Only imported stat blocks have a biography besides the notes --}}
-                    {{#if actor._source.system.details.biography}}
-                    {{#if editable}}<prose-mirror name="system.details.biography" value="{{actor._source.system.details.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.biography}}}</div>{{/if}}
-                    {{/if}}
-                </div>
-
-                {{!-- Owned Equipment Tab --}} {{!-- TODO break this out into a seperate file--}}
+                {{!-- Inventory --}}
                 <div class="tab items" data-group="primary" data-tab="equipment">
                     <div>
                         <h2>
@@ -131,23 +89,7 @@
 
                 </div>
 
-
-                <div class="tab droid" data-group="primary" data-tab="droid">
-
-                </div>
-
-                {{!-- Owned Feats Tab --}}
-                <div class="tab items" data-group="primary" data-tab="feats">
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.feats draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.talents draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true}}
-                </div>
-
-                {{!-- Owned Traits Tab --}}
-                <div class="tab items" data-group="primary" data-tab="traits">
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
-                </div>
-
-                {{!-- Owned Powers Tab --}}
+                {{!-- The Force --}}
                 <div class="tab items" data-group="primary" data-tab="force">
                     {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forcePowers" bigLabel="Force Powers" items=actor.powers draggable=false quantity=true rollable="@UseTheForce" usable=true delete="always" description="expandable" searchable=true createNew='forcePower' quickCreate='forcePower' compendiumFilter='-type:forcePower'}}
 
@@ -158,42 +100,32 @@
                     {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forceRegimens" bigLabel="Force Regimens" items=actor.regimens draggable=false quantity=false delete="always" description="expandable" fields=(arr "Prerequisites") compendiumFilter='-type:forceRegimen'}}
                 </div>
 
-
-                <div class="tab affiliations" data-group="primary" data-tab="actions">
-
-                    <ol class="items-list">
-                    {{#each actor.actions as |action id|}}
-                        <li class="item flexrow" data-item-id="">
-                            <h4 class="item-name"><b>{{action.name}}</b></h4>
-                        </li>
-                    {{/each}}
-
-                    </ol>
+                {{!-- Skills --}}
+                <div class="tab summary" data-group="primary" data-tab="skills">
+                    {{> 'systems/swse/templates/actor/parts/skills/actor-skills.hbs'}}
                 </div>
 
-                <div class="tab affiliations" data-group="primary" data-tab="affiliations">
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="affiliations" bigLabel="Affiliations" items=actor.affiliations draggable=false delete="always" description="expandable" quickCreate='affiliation' compendiumFilter='-type:affiliation'}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" quickCreate='language'}}
+                {{!-- Feats, Talents and Traits --}}
+                <div class="tab items" data-group="primary" data-tab="feats">
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.feats draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.talents draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
+                </div>
+
+                {{!-- Beast --}}
+                <div class="tab summary" data-group="primary" data-tab="beast">
+                    <h2><label class="resource-label">Beast
+                        <a data-action="compendium" data-type="Item" data-pack="swse.beast components"
+                           title="Beast"><i
+                                class="fas fa-folder-plus"></i></a></label></h2>
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons draggable=false quantity=false delete="always"}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-senses" label="Special Senses" items=actor.specialSenses draggable=false quantity=false delete="always"}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="species-types" label="Species Types" items=actor.speciesTypes draggable=false quantity=false delete="always"}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-qualities" label="Special Qualities" items=actor.specialQualities draggable=false quantity=false delete="always"}}
 
                 </div>
 
-                <div class="tab changes" data-group="primary" data-tab="changes">
-                    {{> 'systems/swse/templates/change/change-list.hbs' changes=actor.changes modes=modes changepath='system.changes'}}
-                </div>
-
-                <div class="tab settings" data-group="primary" data-tab="settings">
-                    <div class="flexcol">
-                        <div class="flexrow">
-                            <div class="flex-1">
-                                <label class="resource-label">Settings</label>
-                            </div>
-                        </div>
-                        {{#each actor.settings as |setting key|}}
-                            {{> 'systems/swse/templates/settings/setting.hbs' setting=setting key=key}}
-                        {{/each}}
-                    </div>
-                </div>
-
+                {{!-- Effects --}}
                 <div class="tab modes" data-group="primary" data-tab="modes">
                     <div class="section-header flexrow">
                         <div class="entry"></div>
@@ -221,7 +153,36 @@
                             </li>
                         {{/each}}
                     </ol>
+                    <h2 class="sheet-section">Changes</h2>
+                    {{> 'systems/swse/templates/change/change-list.hbs' changes=actor.changes modes=modes changepath='system.changes'}}
                 </div>
+
+                {{!-- Biography and Affiliations --}}
+                <div class="tab biography" data-group="primary" data-tab="description">
+                    {{#if editable}}<prose-mirror name="system.details.description" value="{{actor._source.system.details.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
+                    {{!-- Only imported stat blocks have a biography besides the notes --}}
+                    {{#if actor._source.system.details.biography}}
+                    {{#if editable}}<prose-mirror name="system.details.biography" value="{{actor._source.system.details.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.biography}}}</div>{{/if}}
+                    {{/if}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="affiliations" bigLabel="Affiliations" items=actor.affiliations draggable=false delete="always" description="expandable" quickCreate='affiliation' compendiumFilter='-type:affiliation'}}
+                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" quickCreate='language'}}
+
+                </div>
+
+                {{!-- Settings --}}
+                <div class="tab settings" data-group="primary" data-tab="settings">
+                    <div class="flexcol">
+                        <div class="flexrow">
+                            <div class="flex-1">
+                                <label class="resource-label">Settings</label>
+                            </div>
+                        </div>
+                        {{#each actor.settings as |setting key|}}
+                            {{> 'systems/swse/templates/settings/setting.hbs' setting=setting key=key}}
+                        {{/each}}
+                    </div>
+                </div>
+
             </section>
         </div>
     </div>
