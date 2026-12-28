@@ -38,7 +38,7 @@
     {{/if}}
     {{#if searchable}}
         <div class="search-row">
-            this is where the search funtionality would go, if i had any.
+            <input type="text" class="item-search" placeholder="Search..." autocomplete="off"/>
         </div>
     {{/if}}
 
@@ -49,6 +49,8 @@
                 {{#unless item.system.hidden}}
                     {{> 'systems/swse/templates/actor/parts/item-entry.hbs'  acceptsTemplates=../acceptsTemplates item=item fields=../fields draggable=../draggable quantity=../quantity delete=../delete description=../description overrideDelete=../overrideDelete usable=../usable rollable=../rollable}}
                 {{/unless}}
+            {{else}}
+                <li class="item-list-empty">None yet — click <i class="fas fa-folder-plus"></i> to browse or <i class="fas fa-plus"></i> to create.</li>
             {{/each}}
         </ol>
     </div>

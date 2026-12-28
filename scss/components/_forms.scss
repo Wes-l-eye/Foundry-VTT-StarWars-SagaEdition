@@ -1,3 +1,15 @@
+// Global table display reset: Foundry v14 sometimes applies flex resets that
+// cause table elements inside flex containers to lose their table display values.
+// Restore them explicitly for all tables inside the SWSE sheet.
+table {
+  display: table !important;
+  thead { display: table-header-group !important; }
+  tbody { display: table-row-group !important; }
+  tfoot { display: table-footer-group !important; }
+  tr { display: table-row !important; }
+  th, td { display: table-cell !important; }
+}
+
 .item-form {
   font-family: $font-primary;
 }
@@ -96,12 +108,24 @@
 .summary-header {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem
+  gap: 0.35rem;
+  padding: 4px 6px;
+
+  .char-name input {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
 }
 .summary-header > * {
   flex: 1;
-  //border-radius: 10px;
-  //border: 1px solid black;
+}
+
+// Reduce the default h2 size for section headings — browser default is too large.
+h2 {
+  font-size: 1.1rem;
+  margin-block-start: 2px;
+  margin-block-end: 2px;
 }
 
 .tiny {
@@ -137,22 +161,28 @@
 }
 
 .small-header{
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-align: center;
   font-weight: 700;
-  color: var(--color-foreground);
+  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
 }
 .medium-header{
-  font-size: 1rem;
+  font-size: 0.85rem;
   text-align: center;
   font-weight: 700;
-  color: var(--color-foreground);
+  color: var(--color-text);
 }
 .large-header{
-  font-size: 1.25rem;
+  font-size: 0.65rem;
   text-align: center;
   font-weight: 700;
-  color: var(--color-foreground);
+  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
 }
 
 .labeled-input {
@@ -174,79 +204,76 @@
  }
 
 .labeled-input > label, .labeled-input-row > label{
-  font-size: 0.75rem;
-  color: var(--color-foreground);
-  font-weight: 700;
+  font-size: 0.7rem;
+  color: var(--color-text);
+  font-weight: 600;
   position: relative;
-  top: 0.5rem;
-  margin: 0 0 0 7px;
+  top: 0.4rem;
+  margin: 0 0 0 6px;
   padding: 0 3px;
-  background: var(--color-background);
+  background: inherit;
   width: fit-content;
 }
 
-.labeled-input .control-0, .labeled-input .control{
+// Icon trigger buttons inside labeled-inputs: no fill, just amber icon.
+// The amber circles were too visually noisy — icon color alone communicates interactivity.
+// Explicitly color a, i, .fas so Foundry base CSS cannot override back to dark.
+@mixin icon-control {
+  width: fit-content;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-foreground);
+  padding: 1px 3px;
+  a, i, .fas { color: var(--color-foreground); }
+  &:hover { background: rgba(232, 160, 48, 0.15); }
+}
+
+.labeled-input .control-0, .labeled-input .control {
   position: absolute;
   bottom: 0.4rem;
   right: 0.4rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  @include icon-control;
 }
-.labeled-input .control-1{
+.labeled-input .control-1 {
   position: absolute;
   bottom: 0.4rem;
-  right: 1.9rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  right: 1.6rem;
+  @include icon-control;
 }
-.labeled-input .control-2{
+.labeled-input .control-2 {
   position: absolute;
   bottom: 0.4rem;
-  right: 3.4rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  right: 3.1rem;
+  @include icon-control;
 }
 
-.labeled-input .left-control-0, .labeled-input .left-control{
+.labeled-input .left-control-0, .labeled-input .left-control {
   position: absolute;
   bottom: 0.4rem;
   left: 0.4rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  @include icon-control;
 }
-.labeled-input .left-control-1{
+.labeled-input .left-control-1 {
   position: absolute;
   bottom: 0.4rem;
-  left: 1.9rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  left: 1.6rem;
+  @include icon-control;
 }
-.labeled-input .left-control-2{
+.labeled-input .left-control-2 {
   position: absolute;
   bottom: 0.4rem;
-  left: 3.4rem;
-  width: fit-content;
-  border-radius: 10px;
-  background: var(--color-foreground);
-  color: var(--color-background);
+  left: 3.1rem;
+  @include icon-control;
 }
 
 .labeled-input input[type=checkbox].left-control, .labeled-input input[type=checkbox].left-control-0, .labeled-input input[type=checkbox].left-control-1, .labeled-input input[type=checkbox].left-control-2,
-.labeled-input input[type=checkbox].control, .labeled-input input[type=checkbox].control-0, .labeled-input input[type=checkbox].control-1, .labeled-input input[type=checkbox].control-2{
-  width:20px;
+.labeled-input input[type=checkbox].control, .labeled-input input[type=checkbox].control-0, .labeled-input input[type=checkbox].control-1, .labeled-input input[type=checkbox].control-2 {
+  width: 20px;
+  height: 20px;
   border-radius: 5px;
   background: transparent;
-  bottom: 0.05rem;
+  bottom: 0.15rem;
+  padding: 0;
 }
 
 .labeled-input .toggle :hover{
@@ -256,12 +283,24 @@
 
 input[type=text], input[type=number], select, .input, .left-input, .right-input, .middle-input {
   padding-left: 6px;
-  min-height: 32px;
-  font-size: 1.25rem;
-  border: 2px var(--color-foreground) solid;
-  border-radius: 10px;
-  color: var(--color-text-dark-primary);
+  min-height: 28px;
+  font-size: 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
   background: var(--color-background);
+}
+
+// Display-only (disabled) inputs appear as plain text — no box chrome.
+// Calculated values (ability mods, defenses, speed, etc.) use the stat color.
+input[type=text]:disabled,
+input[type=number]:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-stat);
+  font-weight: 600;
+  padding-left: 0;
+  text-align: center;
 }
 select {
   padding: 3px 6px;
@@ -271,13 +310,16 @@ select {
 button {
   color: var(--color-background);
   background: var(--color-foreground);
-  //font-size: 1.25rem;
   text-align: center;
-  border: 2px groove var(--color-border-light-secondary);
-  border-radius: 10px;
-  //padding: 15px 25px;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
+  transition: filter 0.15s ease;
 }
 
 
@@ -294,8 +336,22 @@ button {
   border-radius: 0 0 0 0;
 }
 
-input[type=text]:focus {
+input[type=text]:focus,
+input[type=number]:focus,
+select:focus,
+.item-search:focus {
   outline: none;
+  border-color: var(--color-foreground);
+  box-shadow: 0 0 0 2px rgba(232, 160, 48, 0.3);
+}
+
+button:hover {
+  filter: brightness(1.2);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-foreground);
+  outline-offset: 2px;
 }
 
 
@@ -309,7 +365,7 @@ input[type=checkbox] {
   height: 20px;
   border: 2px solid var(--color-foreground);
   border-radius: 5px;
-  background-color: transparent;
+  background-color: rgba(255, 255, 255, 0.06); // slight tint — not a dark void
   display: inline-block;
   position: relative;
   margin-right: 10px;
@@ -343,7 +399,7 @@ input[type=radio] {
   height: 20px;
   border: 2px solid var(--color-foreground);
   border-radius: 10px;
-  background-color: transparent;
+  background-color: rgba(255, 255, 255, 0.06); // slight tint — not a dark void
   display: inline-block;
   position: relative;
   margin-right: 10px;
@@ -372,15 +428,87 @@ input[type=radio]:checked::after {
 
 .panel {
   padding: 5px;
-  border: 0px var(--color-foreground) solid;
-  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   background: var(--color-midground);
   margin: 5px;
+
+  // Tone down the h1 headings inside panels — they're 2em by default which
+  // makes "HIT POINTS", "CONDITION" etc. massively oversized.
+  h1.resource-label, h1.label.resource-label {
+    font-size: 1rem;
+    margin: 0 0 4px 0;
+    padding: 0;
+  }
+
+  // Force tables inside panels to render as actual tables — Foundry v14 may
+  // apply display:block or flex resets that break the condition/gravity tracks.
+  table {
+    display: table;
+    width: 100%;
+  }
+  table thead, table tbody {
+    display: table-row-group;
+  }
+  table thead {
+    display: table-header-group;
+  }
+  table tr {
+    display: table-row;
+  }
+  table td, table th {
+    display: table-cell;
+    text-align: center;
+    padding: 2px 4px;
+    vertical-align: middle;
+  }
+}
+
+// Center field labels in the HP block so "Fort" sits above "11" not to its left.
+.health-block .labeled-input > label {
+  width: 100%;
+  text-align: center;
+  margin-left: 0;
+}
+
+// Second Winds and First Aid: the disabled input has no value — it exists purely as a
+// container for the absolutely-positioned checkboxes. Style it as a clear container
+// so the checkboxes look intentionally housed, not floating over an empty dark box.
+input#secondWind:disabled,
+input#firstAid:disabled {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+// Compact defense breakdown: smaller headers, shorter rows.
+.defenses-block {
+  .large-header {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    opacity: 0.7;
+  }
+
+  .defense {
+    align-items: center;
+    min-height: 0;
+
+    .labeled-input {
+      > label { display: none; } // column context makes floating labels redundant
+
+      input.input {
+        min-height: 22px;
+        font-size: 0.9rem;
+        padding-left: 0;
+        text-align: center;
+      }
+    }
+  }
 }
 
 .cyberpunk-checkbox-label {
   font-size: 18px;
-  color: var(--color-text-dark-primary);
+  color: var(--color-text);
   cursor: pointer;
   user-select: none;
   display: flex;

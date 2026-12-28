@@ -10,6 +10,18 @@
     padding: 3px;
   }
   border-bottom: thin solid #7a7971;
+
+  .entry-prereqs {
+    font-size: 0.75rem;
+    color: var(--color-text-dark-secondary, #555);
+    padding: 1px 3px;
+    font-style: italic;
+  }
+
+  .entry-talent-tree {
+    font-size: 0.8rem;
+    color: var(--color-foreground);
+  }
 }
 .compendium-filter{
   position: relative;

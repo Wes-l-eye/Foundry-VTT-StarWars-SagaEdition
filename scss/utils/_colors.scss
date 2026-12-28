@@ -1,8 +1,23 @@
 $c-white: #fff;
 $c-black: #000;
 
+// Defined on BOTH :root AND .swse. Foundry v14 dynamically sets CSS custom
+// properties on :root via JS, which overrides a :root-only definition.
+// The .swse scoped definition wins because it's a closer ancestor.
 :root {
-  --color-background: #e8e8e8;
-  --color-foreground: #424ba4;
-  --color-midground: #bcc3fd;
+  --color-background: #101218;   // near-black — sheet background, label chip bg
+  --color-midground: #181c28;    // dark navy — panel backgrounds
+  --color-foreground: #e8a030;   // amber/gold — labels, section headers, buttons, tabs
+  --color-text: #c4ccd8;         // light gray — text in editable inputs
+  --color-stat: #2dd4e4;         // teal/cyan — calculated/disabled stat values
+  --color-border: rgba(232,160,48,0.22); // subtle amber — panel & input borders
+}
+
+.swse {
+  --color-background: #101218;
+  --color-midground: #181c28;
+  --color-foreground: #e8a030;
+  --color-text: #c4ccd8;
+  --color-stat: #2dd4e4;
+  --color-border: rgba(232,160,48,0.22);
 }

@@ -1,3 +1,48 @@
+// Ability scores panel (plural — the panel in actor-ability-scores.hbs)
+.ability-scores {
+  // Modifier is the most important number — large, teal (stat color), overrides disabled style
+  .ability-mod input {
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-stat) !important; // teal, even when disabled
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+
+  // Ability name (STR, DEX, etc.) is amber — clickable roll trigger
+  .rollable.draggable.input {
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    color: var(--color-foreground); // amber
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border-color: transparent;
+
+    &:hover {
+      text-shadow: 0 0 8px rgba(232, 160, 48, 0.7);
+    }
+  }
+
+  // Column header row (Score / Temp / Mod labels)
+  .flex-row:first-child .small-header {
+    font-size: 0.6rem;
+    font-weight: 600;
+    color: var(--color-text);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.65;
+  }
+}
+
+// Per-ability grid layout (singular class, not currently used in main sheet)
 .ability-score {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -34,6 +79,16 @@
   color: #000000;
 }
 
+// Trained / class-skill rows — subtle highlight, not full amber blast
 .highlighted-skill {
-  background-color: darkcyan;
+  background: rgba(232, 160, 48, 0.05);
+
+  th, td {
+    color: var(--color-text) !important;
+    font-weight: 700;
+  }
+
+  th a, td a {
+    color: var(--color-foreground); // only the clickable name gets amber
+  }
 }

@@ -152,6 +152,19 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         html.querySelectorAll(".collapse-toggle")
             .forEach(el => el.addEventListener("click", ev => onCollapseToggle(ev)));
 
+        // Item search: filter list items by name as the user types
+        html.querySelectorAll(".item-search").forEach(input => {
+            const container = input.closest(".item-container");
+            if (!container) return;
+            input.addEventListener("input", ev => {
+                const query = ev.currentTarget.value.trim().toLowerCase();
+                container.querySelectorAll("li.item").forEach(li => {
+                    const name = (li.dataset.itemName ?? "").toLowerCase();
+                    li.style.display = (!query || name.includes(query)) ? "" : "none";
+                });
+            });
+        });
+
         if (!this.isEditable) return;
 
         html.querySelectorAll(".toggle")

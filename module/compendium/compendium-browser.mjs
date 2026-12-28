@@ -418,7 +418,8 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
                 talentTree: item.system?.talentTree,
                 groupTypes: item.system?.possibleProviders || [],
                 subType: item.system?.subtype,
-                isExotic: item.system?.subtype?.toLowerCase().includes("exotic")
+                isExotic: item.system?.subtype?.toLowerCase().includes("exotic"),
+                prerequisiteText: item.system?.prerequisite?.text || "",
             },
         };
     }
@@ -603,6 +604,12 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
                 const el = this._computeEligibility(item);
                 return el.eligible && el.hasSlot !== false;
             }};
+        } else if (filterString.startsWith("-notowned") || filterString.startsWith("-not-owned")) {
+            // Hide items the actor already owns — useful when browsing for what to add next.
+            return {type: 'notowned', test: item => {
+                if (!this.browserActor) return true;
+                return !this.ownedKeys.has(`${item.type}:${(item.name || "").toLowerCase()}`);
+            }};
         }
     }
 
@@ -659,6 +666,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
             && !this.filterQuery.test(item.talentTree)
             && !this.filterQuery.test(item.type)
             && !this.filterQuery.test(item.subType)
+            && !this.filterQuery.test(item.prerequisiteText)
             && !matchesProviderGroup) return false;
 
         const groupedFilters = {};

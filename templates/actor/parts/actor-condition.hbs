@@ -1,51 +1,55 @@
 {{!-- Condition Block --}}
-<div class="condition-block panel flex flex-col">
+<div class="condition-block panel">
     <h1 class="resource-label">Condition{{#if actor.condition}} <button type="button" data-action="recover">Recover {{actor.recoveryActions}}/{{actor.totalRecoveryActions}}</button>{{/if}}</h1>
-    <table>
-        <thead>
-        <tr>
-            <th>-</th>
-            <th>-1</th>
-            <th>-2</th>
-            <th>-5</th>
-            <th>-10</th>
-            <th>Out</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr>
-            {{#radio actor.condition}}
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="0"/></label></td>
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-1"/></label></td>
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-2"/></label></td>
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-5"/></label></td>
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-10"/></label></td>
-                <td><label><input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="OUT"/></label></td>
-            {{/radio}}
-        </tr>
-        </tbody>
-    </table>
+    <div class="condition-track">
+        {{#radio actor.condition}}
+            <label class="condition-option">
+                <span class="condition-label">-</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="0"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">-1</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-1"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">-2</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-2"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">-5</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-5"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">-10</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="-10"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">Out</span>
+                <input class="condition-radio" type="radio" name="condition-{{actor.id}}" value="OUT"/>
+            </label>
+        {{/radio}}
+    </div>
 </div>
-<div class="condition-block panel flex flex-col">
+<div class="condition-block panel">
     <h1 class="resource-label">Gravity</h1>
-    <table>
-        <thead>
-        <tr>
-            <th>Normal</th>
-            <th>High</th>
-            <th>Low</th>
-            <th>Zero</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr>
-            {{#radio actor.gravity}}
-                <td><label><input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Normal"/></label></td>
-                <td><label><input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="High"/></label></td>
-                <td><label><input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Low"/></label></td>
-                <td><label><input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Zero"/></label></td>
-            {{/radio}}
-        </tr>
-        </tbody>
-    </table>
+    <div class="condition-track">
+        {{#radio actor.gravity}}
+            <label class="condition-option">
+                <span class="condition-label">Normal</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Normal"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">High</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="High"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">Low</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Low"/>
+            </label>
+            <label class="condition-option">
+                <span class="condition-label">Zero</span>
+                <input class="gravity-radio" type="radio" name="gravity-{{actor.id}}" value="Zero"/>
+            </label>
+        {{/radio}}
+    </div>
 </div>
