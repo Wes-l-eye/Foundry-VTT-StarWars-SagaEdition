@@ -1,6 +1,17 @@
 # Foundry-VTT-StarWars-SagaEdition
 Community content is available under [CC-BY-SA](https://www.fandom.com/licensing) unless otherwise noted.
 
+### Foundry v14, with Pathfinder 2e style play
+
+This fork of [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition) runs on Foundry v14. It adds
+separate attack and damage cards, a modifier window before rolls, a new character sheet and on-screen effect icons.
+
+Manifest link: https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/pf2e-feel/system.json
+
+It has the same id (`swse`) as the original, so it replaces the original if that is installed. Back up your worlds first.
+
+### The original system, for Foundry v13 and older
+
 ### Use one of the following Manifest links to install (and receive updates):
 
 - Latest
