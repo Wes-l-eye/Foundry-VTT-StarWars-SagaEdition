@@ -61,7 +61,10 @@ export class SWSEActiveEffect extends ActiveEffect {
             }
         }
 
-        if(!this.pack){
+        if (this.pack) {
+            // A compendium entry being copied onto an actor: change only this copy, never the compendium.
+            this.updateSource(effectChangesUpdate(changes));
+        } else {
             await this.safeUpdate(effectChangesUpdate(changes));
         }
     }

@@ -43,9 +43,13 @@ export class HealthFunctions {
         let ignoreCon = actor.isDroid;
 
         let healthBonuses = [];
-        for (let charClass of actor.classes || []) {
+        if (actor.isFollower) {
+            // Followers have 10 hit points plus their level.
+            healthBonuses.push(10, actor.heroicLevel);
+        } else for (let charClass of actor.classes || []) {
             healthBonuses.push(charClass.classLevelHealth);
-            healthBonuses.push(ignoreCon ? 0 : system.abilities.con.mod);
+            // A negative Constitution modifier doesn't lower hit points.
+            healthBonuses.push(ignoreCon ? 0 : Math.max(system.abilities.con.mod, 0));
         }
         healthBonuses.push(
             ...getInheritableAttribute({

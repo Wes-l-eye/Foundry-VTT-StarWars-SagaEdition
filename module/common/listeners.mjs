@@ -255,3 +255,18 @@ export function changeRadio(event) {
     update[`${updatePath}${name}`] = target.value;
     this.document.safeUpdate(update);
 }
+
+/**
+ * Turn submitted change rows (an index-keyed object) into the array that is stored, keeping any stored fields that have
+ * no input.
+ * @param data {object} expanded form data, changed in place
+ * @param document {Document} the item or actor being edited
+ */
+export function changeRowsToArray(data, document) {
+    const submitted = data?.system?.changes;
+    if (!submitted || Array.isArray(submitted) || typeof submitted !== "object") return;
+    const stored = Object.values(document._source.system?.changes ?? {});
+    data.system.changes = Object.entries(submitted)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([i, change]) => ({...(stored[i] ?? {}), ...change}));
+}

@@ -12,7 +12,7 @@ import {
 import {characterActorTypes, vehicleActorTypes, ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
 import {addSubCredits, transferCredits} from "./credits.mjs";
 import {SWSECompendiumDirectory} from "../compendium/compendium-directory.mjs";
-import {onChangeControl, onEffectControl, onSpanTextInput, onToggle} from "../common/listeners.mjs";
+import {changeRowsToArray, onChangeControl, onEffectControl, onSpanTextInput, onToggle} from "../common/listeners.mjs";
 import {getDefaultDataByType} from "../common/classDefaults.mjs";
 import {CompendiumWeb} from "../compendium/compendium-web.mjs";
 import SWSEActor from "./actor.mjs";
@@ -75,6 +75,13 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         vehicle:   { template: "systems/swse/templates/actor/vehicle-sheet.hbs" },
         computer:  { template: "systems/swse/templates/actor/computer-sheet.hbs" },
     };
+
+    /** @override */
+    _processFormData(event, form, formData) {
+        const data = super._processFormData(event, form, formData);
+        changeRowsToArray(data, this.actor);
+        return data;
+    }
 
     /** @override */
     _configureRenderOptions(options) {
@@ -278,7 +285,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
                 if (type) type = type.split(",").map(t => t.trim());
                 const webFilters = {};
                 if (providerSource) webFilters['provider-filter'] = providerSource;
-                new CompendiumWeb({type, webFilters}).render(true);
+                new CompendiumWeb({types: type, webFilters}).render(true);
             }));
 
         html.querySelectorAll('[data-action="view"]')

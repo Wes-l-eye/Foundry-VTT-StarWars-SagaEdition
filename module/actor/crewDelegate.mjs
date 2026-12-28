@@ -199,8 +199,11 @@ export class CrewDelegate {
 
     #crewman(position, backup, third) {
         let crewman = this.actor.actorLinks.find(l => l.position === position)
-        if (!crewman && (!!backup || !!third)) {
-            crewman = this.#crewman(position, third);
+        // Prefer the live actor: the stored link has no name or skills.
+        if (crewman) return game.actors?.get(crewman.id) ?? crewman;
+        if (backup) {
+            // Nobody at this station: the backup station's crew member covers it.
+            return this.#crewman(backup, third);
         }
         if (!crewman) {
             crewman = getCrewByQuality(this.actor.system.crewQuality.quality);

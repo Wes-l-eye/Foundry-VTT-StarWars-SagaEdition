@@ -2,13 +2,11 @@ import {getParentByHTMLClass, onCollapseToggle, toChat, toNumber} from "../commo
 import {ACTIVE_EFFECT_MODES} from "../common/constants.mjs";
 import {changeModeChoices} from "../active-effect/effect-changes.mjs";
 import {enrichForSheet} from "../common/enrich.mjs";
-import {
-    _adjustPropertyBySpan,
+import {changeRowsToArray, _adjustPropertyBySpan,
     onChangeControl,
     onEffectControl,
     onSpanTextInput,
-    onToggle
-} from "../common/listeners.mjs";
+    onToggle} from "../common/listeners.mjs";
 import {onAmmunition} from "./ammunition/ammunitionDelegate.mjs";
 
 
@@ -56,13 +54,7 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
      */
     _processFormData(event, form, formData) {
         const data = super._processFormData(event, form, formData);
-        const submitted = data?.system?.changes;
-        if (submitted && !Array.isArray(submitted) && typeof submitted === "object") {
-            const stored = Object.values(this.item._source.system?.changes ?? {});
-            data.system.changes = Object.entries(submitted)
-                .sort(([a], [b]) => Number(a) - Number(b))
-                .map(([i, change]) => ({...(stored[i] ?? {}), ...change}));
-        }
+        changeRowsToArray(data, this.item);
         return data;
     }
 

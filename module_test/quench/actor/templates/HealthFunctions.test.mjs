@@ -117,7 +117,8 @@ export async function healthFunctionsTests(quench) {
                             actor.system.abilities.con.mod = 0;
 
                             actor.system.health.override = 75;
-                            // resolveHealth is called via actor.health getter
+                            actor.system._prepareHealthDerivedData();
+
                             assert.equal(actor.health.max, 75);
                         }, {partialMock: true});
                     });

@@ -2,6 +2,9 @@ import {SWSEItem} from "../item/item.mjs";
 import SWSEActor from "../actor/actor.mjs";
 
 export async function processActor(actorData) {
+    // Actors don't store these fields, and creating one strips them from the data passed in, so read them first.
+    const providedItems = actorData.system.providedItems;
+    const expectedReflex = actorData.system.defense?.reflex?.expected;
     let actors = await SWSEActor.create([actorData]);
     if (!(actors && actors.length === 1)) {
         return;
@@ -10,8 +13,6 @@ export async function processActor(actorData) {
     let choiceAnswers = [];
     const size = actor.system.size;
     choiceAnswers.push(size);
-    let providedItems = actor.system.providedItems;
-    delete actor.system.providedItems;
     actor.prepareData();
     actor.skipPrepare = true;
     actor.suppressDialog = true;
@@ -50,7 +51,7 @@ export async function processActor(actorData) {
     //     await actor.sheet._onDropItem(null, {name: size, type: "trait", answers:[]})
     // }
     if(actor.isBeast){
-        const proposedArmor = actor.defense.reflex.expected - actor.defense.reflex.total
+        const proposedArmor = (expectedReflex ?? actor.defense.reflex.total) - actor.defense.reflex.total
         if(proposedArmor){
 
             await actor.sheet._onDropItem(null, {name: "Natural Armor", type: "trait", answers:[proposedArmor]})
