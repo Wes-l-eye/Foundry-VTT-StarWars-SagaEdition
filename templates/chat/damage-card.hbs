@@ -1,0 +1,22 @@
+<div class="swse-card damage">
+    {{> 'systems/swse/templates/chat/card-header.hbs'}}
+    {{#each groups}}
+    <section class="card-roll">
+        {{#if range}}<div class="roll-range">{{range}}</div>{{/if}}
+        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
+        {{#each targets}}
+        <div class="target-row {{css}}">
+            <span class="target-name">{{name}}</span>
+            <span class="target-result">{{label}}</span>
+            <span class="target-amount">{{amount}}</span>
+        </div>
+        {{/each}}
+    </section>
+    {{/each}}
+    <div class="card-buttons apply" data-tooltip="{{#if hasTargets}}Applies to the targets listed above{{else}}Applies to the tokens you have selected{{/if}}">
+        <button type="button" data-swse-action="apply" data-type="damage"><i class="fa-solid fa-heart-crack"></i><span>Damage</span></button>
+        <button type="button" data-swse-action="apply" data-type="half"><i class="fa-solid fa-heart-crack"></i><span>Half</span></button>
+        <button type="button" data-swse-action="apply" data-type="double"><i class="fa-solid fa-heart-crack"></i><span>Double</span></button>
+        <button type="button" class="heal" data-swse-action="apply" data-type="heal"><i class="fa-solid fa-heart-circle-plus"></i><span>Heal</span></button>
+    </div>
+</div>

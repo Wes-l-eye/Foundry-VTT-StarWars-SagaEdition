@@ -20,7 +20,6 @@ import {
     appendNumericTerm,
     appendTerm,
     appendTerms,
-    d20Result,
     getAttackRange,
     getDistance,
     getOrdinal,
@@ -109,15 +108,6 @@ export function cleanupTemplates(templates = []) {
     for (const region of templates) {
         if (region?.id && region.parent?.regions?.has(region.id)) region.delete();
     }
-}
-
-function simplify(attackSummaries) {
-    for (const attackSummary of attackSummaries) {
-        //console.log(attackSummary)
-        attackSummary.damage = attackSummary.damage.total;
-    }
-
-    return attackSummaries;
 }
 
 export class Attack {
@@ -997,7 +987,7 @@ export class Attack {
      */
     isCritical(num, excludeExtendedCritRange = false) {
         if (num === 20) return true;
-        if (!excludeExtendedCritRange) return false;
+        if (excludeExtendedCritRange) return false;
         return getInheritableAttribute({
             entity: this.item,
             attributeKey: 'extendedCriticalHit',
@@ -1005,12 +995,6 @@ export class Attack {
         }).includes(num);
     }
 
-
-    static isMiss(attackRoll, defense, autohit, autoMiss) {
-        if (autoMiss) return true;
-        if (autohit) return false;
-        return attackRoll < defense;
-    }
 
     get ammunition() {
         return this.item.ammunition;
@@ -1329,68 +1313,6 @@ export class Attack {
         return actors;
     }
 
-    /**
-     *
-     * @return {Promise<{attack, damage}>}
-     */
-    async resolve(changes = []) {
-
-        this.temporaryChanges = changes || [];
-
-        let targetActors = await this.targetedActors();
-        let attackRoll = this.attackRoll;
-        await attackRoll.roll();
-
-        let d20Value = d20Result(attackRoll);
-        let autoMiss = this.isAutomaticMiss(d20Value);
-        let critical = this.targetType.criticalHitEnabled && this.isCritical(d20Value);
-        let autoHit = this.isCritical(d20Value, true)
-
-        const areaAttack = this.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET;
-
-        let damageRoll = this.damageRoll;
-        damageRoll = this.processDamage(critical, damageRoll, areaAttack);
-        await damageRoll.roll();
-
-        const response = {
-            attack: this.makeVariantRoll(attackRoll, {}),
-            damage: this.makeVariantRoll(damageRoll, {})
-        };
-        response.rangeBreakdown = []
-        let attackSummaries = []
-
-        for (const targetActor of targetActors) {
-            let {actors, location} = targetActor;
-            let {penalty, range} = await this.getDistanceModifier(this.actor, location);
-
-            let found = response.rangeBreakdown.find(rb => rb.range === range)
-            let modifiedRoll = found ? found.attack : this.makeVariantRoll(attackRoll, {range: range}, penalty);
-
-            let modifiedDamageRoll = found ? found.damage : this.makeVariantRoll(damageRoll, {range: range});
-            const targets = toTargets(actors, modifiedRoll, autoMiss, autoHit, critical, areaAttack, modifiedDamageRoll, this)
-            attackSummaries.push(...targets);
-            if (found) {
-                found.targets.push(...targets)
-                continue;
-            }
-
-            response.rangeBreakdown.push({
-                range: range,
-                attack: modifiedRoll,
-                damage: modifiedDamageRoll,
-                damageType: this.type,
-                notes: this.notes,
-                critical,
-                fail: autoMiss,
-                targets
-            });
-        }
-
-        await this.reduceAmmunition()
-        response.attackSummaries = JSON.stringify(attackSummaries)
-        return response;
-    }
-
     processDamage(critical, damageRoll, areaAttack) {
         if (critical) {
             damageRoll = modifyRollForCriticalEvenOnAreaAttack(this, damageRoll);
@@ -1698,54 +1620,3 @@ function modifyRollForCriticalEvenOnAreaAttack(attack, damageRoll) {
     }
     return damageRoll;
 }
-
-
-function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
-    let reflexDefense = actor.system.defense.reflex.total;
-    const attackRollTotal = parseInt(attackRoll.total);
-    let isMiss = Attack.isMiss(attackRollTotal, reflexDefense, autoHit, autoMiss)
-    const hitsTargetedArea = attackRollTotal >= 10;
-    isMiss = areaAttack ? isMiss || !hitsTargetedArea : isMiss
-    let isHalfDamage = areaAttack && hitsTargetedArea && isMiss;
-
-    let targetResult;
-    if (critical) {
-        targetResult = "Critical Hit!";
-    } else if (autoHit) {
-        targetResult = "Hit";
-    } else if (isHalfDamage) {
-        targetResult = "Half Damage";
-    } else if (autoMiss) {
-        targetResult = "Automatic Miss";
-    } else if (isMiss) {
-        targetResult = "Miss";
-    } else {
-        targetResult = "Hit";
-    }
-
-    let conditionalDefenses =
-        getInheritableAttribute({
-            entity: actor,
-            attributeKey: ["reflexDefenseBonus"],
-            attributeFilter: attr => !!attr.modifier,
-            reduce: "VALUES"
-        });
-    return {
-        name: actor.name,
-        defense: reflexDefense,
-        defenseType: 'Ref',
-        adjustedAttackRoll: attackRollTotal,
-        highlight: targetResult.includes("Miss") ? "miss" : "hit",
-        result: targetResult,
-        conditionalDefenses: conditionalDefenses,
-        uuid: actor.uuid,
-        notes: attack.notes,
-        damage: damage.total,
-        damageType: attack.type,
-    }
-}
-
-function toTargets(actors, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
-    return actors.map((a) => toTarget(a, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack));
-}
-

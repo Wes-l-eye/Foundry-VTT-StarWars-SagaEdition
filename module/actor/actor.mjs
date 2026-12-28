@@ -36,6 +36,7 @@ import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
+import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
     return `${entity.type}:${entity.name}`;
@@ -64,6 +65,7 @@ class SWSEActor extends Actor {
         this.formulaFunctions['@charLevel'] = (actor) => actor.characterLevel;
         this.resolvedVariables = new Map();
         this.resolvedNotes = new Map();
+        this.resolvedModifiers = new Map();
         this.resolvedLabels = new Map();
 
         this.cache = new SimpleCache()
@@ -438,18 +440,18 @@ class SWSEActor extends Actor {
     async reduceCondition(number = 1) {
         let conditionIndex = SWSE.conditionTrack.indexOf(`${this.condition}`);
 
-        let resultFlavor = ""
+        let implant = false;
         //if this is reducing condition then we should consider anything that increases that reduction
         if (number > 0 && getInheritableAttribute({entity: this, attributeKey: "implantDisruption", reduce: "OR"})) {
-            resultFlavor = "An additional step down the condition track was taken due to Implant Disruption."
+            implant = true;
             number++;
         }
 
         let newCondition = SWSE.conditionTrack[Math.max(Math.min(conditionIndex + number, 5), 0)];
 
-        this.condition = newCondition;
+        await this.setGroupedEffect('condition', newCondition, true);
 
-        return `condition set to ${newCondition}.  ${resultFlavor}`;
+        return {condition: newCondition, implant};
     }
     ///end condition section/
 
@@ -1418,16 +1420,19 @@ class SWSEActor extends Actor {
             totalDamage = Math.floor(totalDamage/2);
         }
 
-        const damageTypes = options.damageType.split(COMMMA_LIST);
+        const damageTypes = `${options.damageType ?? ""}`.split(COMMMA_LIST);
 
-        let resultFlavor = "";
+        const lines = [];
+        let shieldChange = 0;
         if (!options.skipShields && !bypassShields(damageTypes)) {
             let shields = this.system.shields;
             let shieldValue = shields.value;
             if (shields.active && shieldValue > 0) {
                 if (totalDamage > shieldValue) {
-                    this.changeShields(-5)
-                    resultFlavor += "Shields overwhelmed. Shield value reduced by 5. "
+                    shieldChange = -5;
+                    lines.push("Shields overwhelmed: rating drops by 5");
+                } else {
+                    lines.push("Stopped by shields");
                 }
                 totalDamage = Math.max(totalDamage - shieldValue, 0);
             }
@@ -1464,11 +1469,11 @@ class SWSEActor extends Actor {
             if (this.takesFullDamageFromIon) {
                 if(totalDamage >= currentHealth){
                     conditionReduction = 5;
-                    resultFlavor += "The Ion Damage reduced hitpoints to 0 and has caused them to become helpless. "
+                    lines.push("Ion damage: 0 hit points and helpless");
                     reducedToZero = true;
                 } else if(totalDamage > damageThreshhold){
                     conditionReduction = 2;
-                    resultFlavor += "An additional step was taken down the condition track due to Ion Damage. "
+                    lines.push("Ion damage: one more step down the condition track");
                 }
             } else {
                 totalDamage = Math.floor(totalDamage / 2);
@@ -1477,68 +1482,101 @@ class SWSEActor extends Actor {
             if(this.isEffectedByStun){
                 if(totalDamage >= currentHealth){
                     conditionReduction = 5;
-                    resultFlavor += "The Stun Damage reduced hitpoints to 0 and has caused them to become helpless. "
+                    lines.push("Stun damage: 0 hit points and helpless");
                     reducedToZero = true;
                 } else if(totalDamage > damageThreshhold){
                     conditionReduction = 2;
-                    resultFlavor += "An additional step was taken down the condition track due to Stun Damage. "
+                    lines.push("Stun damage: one more step down the condition track");
                 }
             } else {
                 totalDamage = 0;
+                lines.push("Not affected by stun damage");
             }
         }
 
-        let reducedCondition = "";
-        if (options.affectDamageThreshold) {
-            if (totalDamage > damageThreshhold || reducedToZero) {
-                reducedCondition = await this.reduceCondition(conditionReduction)
-            }
-        }
+        totalDamage = Math.max(totalDamage, 0);
+        const beatsThreshold = totalDamage > damageThreshhold;
+        if (beatsThreshold) lines.push(`Beat the Damage Threshold of ${damageThreshhold}`);
 
-        //TODO Floating numbers tie in
-        if(totalDamage < 0){
-            totalDamage = 0;
-        }
-
-        const content = `${this.name} has has taken ${totalDamage} damage.  ${resultFlavor}  ${reducedCondition}`
-
-        let flags = {};
-        flags.swse = {};
-        flags.swse.context = {};
-        flags.swse.context.type = "damage-result";
-        flags.swse.context.damageTarget = this.uuid;
-        flags.swse.context.damage = totalDamage;
-
-        await toChat(content, this, "Damage", {flags})
-    }
-
-    async resolveDamage(damage, timestamp) {
-        if ((this.system.lastResolvedMessageTS >= timestamp) || !damage) {
-            return;
-        }
-        let update = {};
-        update[`system.health.value`] = this.system.health.value - damage;
-        update[`system.lastResolvedMessageTS`] = timestamp;
-        await this.safeUpdate(update);
+        await this._postDamage({
+            damage: totalDamage,
+            shields: shieldChange,
+            steps: options.affectDamageThreshold && (beatsThreshold || reducedToZero) ? conditionReduction : 0,
+            lines
+        });
     }
 
     async applyHealing(options) {
-        let update = {};
-        const proposedHealAmount = toNumber(options.heal);
-        const maxHealAmount = this.system.health.max - this.system.health.value;
-        const healAmount = Math.min(proposedHealAmount, maxHealAmount);
-        update[`system.health.value`] = this.system.health.value + healAmount;
+        const missing = Math.max(this.system.health.max - this.system.health.value, 0);
+        const amount = Math.min(toNumber(options.heal), missing);
+        await this._postDamage({damage: -amount, healing: true, lines: amount === missing ? ["At full health"] : []});
+    }
 
-        const content = `${this.name} has has healed ${healAmount} damage` + (maxHealAmount < proposedHealAmount ? " reaching max health." : ".")
+    /**
+     * Carry out damage or healing and say so in chat. Somebody who may not change this actor only posts the message;
+     * the GM's client then does the rest (see chat-messages.mjs).
+     */
+    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = []}) {
+        let context = {
+            type: "damage-result",
+            state: "pending",
+            damageTarget: this.uuid,
+            name: this.token?.name ?? this.name,
+            img: this.token?.texture?.src ?? this.img,
+            amount: Math.abs(damage),
+            damage, shields, steps, healing, lines
+        };
+        if (this.isOwner) context = await this.resolveDamage(context);
+        return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context});
+    }
 
-        let flags = {};
-        flags.swse = {};
-        flags.swse.context = {};
-        flags.swse.context.type = "damage-result";
-        flags.swse.context.damageTarget = this.id;
-        flags.swse.context.damage = -healAmount;
+    damageCard(context) {
+        return damageTakenCard(context);
+    }
 
-        await toChat(content, this, "Damage", {flags})
+    /** @return {Promise<object>} the context, now with what changed, so that it can be undone */
+    async resolveDamage(context) {
+        const before = {health: this.system.health.value, condition: `${this.condition}`, shields: this.system.shields?.value ?? 0};
+        const update = {};
+        if (context.damage) update["system.health.value"] = Math.max(before.health - context.damage, Math.min(before.health, 0));
+        if (context.shields) update["system.shields.value"] = Math.max(before.shields + context.shields, 0);
+        if (!foundry.utils.isEmpty(update)) await this.safeUpdate(update);
+
+        const lines = [...(context.lines ?? [])];
+        let condition = before.condition;
+        if (context.steps) {
+            const moved = await this.reduceCondition(context.steps);
+            condition = moved.condition;
+            if (condition !== before.condition) {
+                lines.push(condition === "OUT" ? "Bottom of the condition track" : `Condition track: now ${condition}`);
+            }
+            if (moved.implant) lines.push("One more step because of Implant Disruption");
+        }
+        return {
+            ...context, state: "done", lines, before,
+            after: {
+                health: update["system.health.value"] ?? before.health,
+                shields: update["system.shields.value"] ?? before.shields,
+                condition
+            }
+        };
+    }
+
+    /** Give back what one damage card took, leaving anything that happened since as it is. */
+    async undoDamage(context) {
+        const {before, after} = context;
+        const update = {};
+        if (before.health !== after.health) {
+            update["system.health.value"] = Math.min(this.system.health.value + before.health - after.health, this.system.health.max);
+        }
+        if (before.shields !== after.shields) {
+            update["system.shields.value"] = this.system.shields.value + before.shields - after.shields;
+        }
+        if (!foundry.utils.isEmpty(update)) await this.safeUpdate(update);
+        if (before.condition !== after.condition && `${this.condition}` === after.condition) {
+            await this.setGroupedEffect("condition", before.condition, true);
+        }
+        return {...context, state: "undone", undone: true};
     }
 
     get recoveryActions(){

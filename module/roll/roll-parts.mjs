@@ -1,0 +1,163 @@
+/**
+ * Helpers for looking inside a roll: splitting it into its modifiers, leaving some of them out, and working out what
+ * the result means. Nothing here touches the interface.
+ */
+
+const isSign = term => term?.operator === "+" || term?.operator === "-";
+
+/** Read a term's flavor, whether it was built by the system or restored from a chat message. */
+const flavorOf = term => term?.options?.flavor || term?.flavor || "";
+
+/**
+ * Split terms into the pieces that are added together. A multiplied piece ("4d10 * 2") stays in one part.
+ * @param terms {RollTerm[]}
+ * @return {{sign: string, operator: RollTerm|null, terms: RollTerm[]}[]}
+ */
+export function splitTerms(terms) {
+    const parts = [];
+    let part = {sign: "+", operator: null, terms: []};
+    for (const term of terms) {
+        if (isSign(term)) {
+            if (part.terms.length) parts.push(part);
+            part = {sign: term.operator, operator: term, terms: []};
+        } else {
+            part.terms.push(term);
+        }
+    }
+    if (part.terms.length) parts.push(part);
+    return parts;
+}
+
+/** The reverse of splitTerms. */
+export function joinParts(parts) {
+    return parts.flatMap((part, i) => {
+        if (i === 0 && part.sign !== "-") return part.terms;
+        const operator = part.operator ?? new foundry.dice.terms.OperatorTerm({operator: part.sign});
+        return [operator, ...part.terms];
+    });
+}
+
+const prerequisitesOf = part => part.terms.flatMap(term => term.options?.prerequisites ?? []);
+
+/** Does this part of the roll apply at the given range? */
+export function meetsPrerequisites(part, {range} = {}) {
+    return prerequisitesOf(part).every(p =>
+        `${p.type}`.toLowerCase() !== "range" || `${p.requirement}`.toLowerCase() === `${range ?? ""}`.toLowerCase());
+}
+
+/**
+ * List what a roll is made of. The first part (the d20, or the weapon's own dice) is the base.
+ * @return {{index: number, label: string, value: string, amount: number|null, base: boolean, condition: string}[]}
+ */
+export function describeParts(roll) {
+    return splitTerms(roll?.terms ?? []).map((part, index) => {
+        const text = part.terms.map(term => term.operator ? term.operator : term.expression).join("");
+        const single = part.terms.length === 1 ? part.terms[0].number : null;
+        const isDice = part.terms.some(term => term.faces);
+        const amount = !isDice && Number.isFinite(single) ? (part.sign === "-" ? -single : single) : null;
+        return {
+            index,
+            label: part.terms.map(flavorOf).find(f => !!f) ?? "",
+            value: `${index === 0 && part.sign === "+" ? "" : part.sign}${text}`,
+            amount,
+            base: index === 0,
+            condition: prerequisitesOf(part).map(p => p.requirement).join(", ")
+        };
+    });
+}
+
+/** "1d20 + 12": the dice as they are, and every flat bonus added up. */
+export function shortFormula(terms) {
+    let flat = 0;
+    const dice = [];
+    for (const part of splitTerms(terms)) {
+        const single = part.terms.length === 1 ? part.terms[0] : null;
+        if (single && !single.faces && Number.isFinite(single.number)) {
+            flat += part.sign === "-" ? -single.number : single.number;
+            continue;
+        }
+        const text = part.terms.map(term => term.operator ? ` ${term.operator} ` : term.expression).join("");
+        dice.push(dice.length ? `${part.sign} ${text}` : (part.sign === "-" ? `-${text}` : text));
+    }
+    if (!dice.length) return `${flat}`;
+    if (flat) dice.push(`${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`);
+    return dice.join(" ");
+}
+
+export function signed(number) {
+    return number < 0 ? `-${Math.abs(number)}` : `+${number}`;
+}
+
+/** The face that counts on the d20, also when two were rolled and one was dropped. */
+export function naturalD20(roll) {
+    const die = roll?.terms?.find(term => term.faces === 20);
+    if (!die) return undefined;
+    return (die.results.find(r => r.active !== false && !r.discarded) ?? die.results[0])?.result;
+}
+
+export const OUTCOMES = {
+    critical: {label: "Critical Hit", css: "critical-success", hits: true, share: 1},
+    hit: {label: "Hit", css: "success", hits: true, share: 1},
+    half: {label: "Half Damage", css: "partial", hits: true, share: 0.5},
+    miss: {label: "Miss", css: "failure", hits: false, share: 0},
+    fumble: {label: "Automatic Miss", css: "critical-failure", hits: false, share: 0}
+};
+
+/**
+ * What an attack does to one target.
+ * @param total {number} the attack roll at this target's range
+ * @param defense {number} Reflex Defense
+ * @param autoHit {boolean} natural 20
+ * @param autoMiss {boolean} natural 1, or a weapon that fails on more than that
+ * @param critical {boolean} the die shows a critical threat
+ * @param area {boolean} area attacks cannot be critical hits, and deal half damage on a near miss
+ * @return {keyof OUTCOMES}
+ */
+export function attackOutcome({total, defense, autoHit = false, autoMiss = false, critical = false, area = false}) {
+    const beats = !autoMiss && (autoHit || total >= defense);
+    if (area) {
+        if (beats && (autoHit || total >= 10)) return "hit";
+        return total >= 10 ? "half" : (autoMiss ? "fumble" : "miss");
+    }
+    if (beats) return critical ? "critical" : "hit";
+    return autoMiss ? "fumble" : "miss";
+}
+
+/** Damage for one target after the attack's outcome and the button that was pressed. Always rounds down. */
+export function shareOfDamage(total, {outcome = "hit", type = "damage"} = {}) {
+    const byOutcome = Math.floor(total * (OUTCOMES[outcome]?.share || 1));
+    if (type === "half") return Math.floor(byOutcome / 2);
+    if (type === "double") return byOutcome * 2;
+    return byOutcome;
+}
+
+/** The penalties every attack of a full attack takes, from the attacks that were chosen. */
+export function fullAttackModifiers(options, dualWeaponModifier = -10, others = []) {
+    const count = key => options.filter(o => o?.[key]).length;
+    const modifiers = [];
+    if (count("doubleAttack")) modifiers.push({value: -5, source: "Double Attack", type: "attack"});
+    if (count("tripleAttack")) modifiers.push({value: -5, source: "Triple Attack", type: "attack"});
+    if (count("standardAttack") > 1 || (count("standardAttack") && count("beastAttack"))) {
+        modifiers.push({value: dualWeaponModifier, source: "Two Weapons", type: "attack"});
+    }
+    if (modifiers.length) {
+        for (const value of others) modifiers.push({value, source: "Multiple Attacks", type: "attack"});
+    }
+    return modifiers.filter(m => Number(m.value) !== 0);
+}
+
+/** Copy evaluated terms, optionally swapping the d20, so that the original roll stays as it was. */
+export function copyRoll(roll, {d20, extra = []} = {}) {
+    const {RollTerm} = foundry.dice.terms;
+    const terms = roll.terms.map(term => {
+        if (d20 && term.faces === 20) return d20;
+        const copy = RollTerm.fromData(foundry.utils.deepClone(term.toJSON()));
+        copy._evaluated = true;
+        return copy;
+    });
+    for (const term of extra) {
+        term._evaluated = true;
+        terms.push(term);
+    }
+    return Roll.fromTerms(terms);
+}

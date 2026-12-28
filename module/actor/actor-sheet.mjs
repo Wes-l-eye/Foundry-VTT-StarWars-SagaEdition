@@ -20,7 +20,7 @@ import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {onAmmunition} from "../item/ammunition/ammunitionDelegate.mjs";
 import {makeAttack} from "./attack/attackDelegate.mjs";
 import {Attack} from "./attack/attack.mjs";
-import {buildRollContent} from "../common/chatMessageHelpers.mjs";
+import {isInCombat, rollCheck, rollForcePower} from "../roll/check.mjs";
 import {toNumber} from "../common/util.mjs";
 import {enrichForSheet} from "../common/enrich.mjs";
 import {changeModeChoices, effectChangesUpdate, getEffectChanges} from "../active-effect/effect-changes.mjs";
@@ -424,10 +424,12 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         let formula = getRollFromDataSet.call(this, {key: "@UseTheForce"});
         if (deflectCount > 0) formula = `${formula} - ${deflectCount * 5}`;
 
-        const roll = new Roll(formula, this.actor.system);
-        await roll.roll();
-        const content = buildRollContent(formula, roll, [], "");
-        await toChat(content, this.actor, dataset.label, {rollResult: roll});
+        const modifiers = [...(this.actor.resolvedModifiers.get("@UseTheForce") ?? [])];
+        if (deflectCount > 0) modifiers.push({label: "Earlier blocks and deflections", value: deflectCount * -5});
+        const rolled = await rollCheck({
+            actor: this.actor, title: dataset.label || "Block or Deflect", subtitle: "Use the Force", formula, modifiers
+        });
+        if (!rolled) return;
         this.actor.safeUpdate({"system.deflectCount": deflectCount + 1});
     }
 
@@ -1007,53 +1009,40 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         if (!rawFormula) return;
         const label = getLabelFromDataSet.call(this, dataset);
         const notes = getNotesFromDataSet.call(this, dataset);
-        const flavor = label ? `${this.actor.name} rolls for ${label}!` : '';
 
-        const exceptionalSkills = getInheritableAttribute(
-            {entity: this.actor, attributeKey: "exceptionalSkill", reduce: "VALUES_TO_LOWERCASE"});
-        const exceptionalSkill = exceptionalSkills.includes(label);
+        if (variable?.toLowerCase().startsWith("@initiative") && isInCombat(this.actor)) {
+            await this.actor.rollInitiative({createCombatants: false, rerollInitiative: true});
+            return true;
+        }
 
         for (const formula of rawFormula.split(",")) {
-            if (!!variable && variable.startsWith('@initiative') && game.combat) {
-                await this.actor.rollInitiative({createCombatants: false, rerollInitiative: true});
-                return;
-            }
-
             // Skip incomplete formulas (e.g. "1d20 + " when a value is blank) rather than throwing.
             if (!formula?.trim() || !Roll.validate(formula)) continue;
 
-            const roll = new Roll(formula, this.actor.system);
-            await roll.roll();
-
-            if (exceptionalSkill) {
-                for (const die of roll.dice) {
-                    if (die.faces === 20 && die.total > 1 && die.total < 8) {
-                        const diff = 8 - die.total;
-                        roll._total = roll._total + diff;
-                        die.results = [{result: 8, active: true}];
-                        notes.push("Exceptional Skill");
-                    }
-                }
-            }
-
-            if (changeKey) {
-                if (item && level) {
+            // A roll that fills in a value on the sheet has no card.
+            if (changeKey || name) {
+                const roll = await new Roll(formula, this.actor.system).evaluate();
+                if (changeKey && item && level) {
                     this.updateItemEffectAttribute(roll.total, item, parseInt(level), changeKey, context);
-                } else if (item) {
+                } else if (changeKey && item) {
                     this.actor.items.get(item).setAttribute(changeKey, roll.total);
+                } else if (name) {
+                    const updateCandidate = item ? this.actor.items.get(item) : this.actor;
+                    updateCandidate.safeUpdate({[name]: roll.total});
                 }
-            } else if (name) {
-                const updateCandidate = item ? this.actor.items.get(item) : this.actor;
-                updateCandidate.safeUpdate({[name]: roll.total});
-            } else {
-                let itemFlavor = "";
-                if (item) {
-                    itemFlavor = this.actor.items.get(item)?.getRollFlavor(roll.total) ?? "";
-                }
-                const content = buildRollContent(formula, roll, notes, itemFlavor);
-                await toChat(content, this.actor, flavor, {rollResult: roll});
+                continue;
             }
+
+            const source = item ? this.actor.items.get(item) : undefined;
+            const result = source?.type === "forcePower"
+                ? await rollForcePower(this.actor, source)
+                : await rollCheck({
+                    actor: this.actor, item: source, title: label || "Roll", formula, notes,
+                    modifiers: this.actor.resolvedModifiers.get(variable)
+                });
+            if (!result) return false;
         }
+        return true;
     }
 
     /** Spend a Force Point: roll the Force die to chat, then decrement the pool by one. */
@@ -1067,8 +1056,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
         // Roll first (reuses _onRoll's formula + chat logic via the element's dataset); the Force
         // die formula is level-based and independent of the remaining quantity. Then spend one.
-        await this._onRoll(event);
-        await this.actor.safeUpdate({"system.forcePoints": quantity - 1});
+        if (await this._onRoll(event)) await this.actor.safeUpdate({"system.forcePoints": quantity - 1});
     }
 
     async _onCrewControl(event) {

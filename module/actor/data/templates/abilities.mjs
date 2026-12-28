@@ -152,10 +152,14 @@ export class AbilityFunctions {
             let rollLabel = label;
             actor.setResolvedVariable(
                 "@" + key.toUpperCase() + "ROLL",
-                "1d20" + (totalModifiers ? " + " : " - ") + totalModifiers,
+                "1d20" + (totalModifiers < 0 ? " - " : " + ") + Math.abs(totalModifiers),
                 rollLabel,
                 rollLabel
             );
+            actor.resolvedModifiers.set("@" + key.toUpperCase() + "ROLL", [
+                {label, value: ability.mod},
+                {label: "Condition", value: conditionPenalty}
+            ]);
             rollLabel = label + " Modifer";
             actor.setResolvedVariable(
                 "@" + key.toUpperCase() + "MOD",

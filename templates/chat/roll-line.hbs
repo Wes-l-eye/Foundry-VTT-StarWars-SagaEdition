@@ -1,0 +1,16 @@
+<div class="dice-roll" data-action="expandRoll" data-tooltip="Click for the details">
+    <div class="dice-result">
+        <div class="dice-formula">{{roll.formula}}</div>
+        <div class="dice-tooltip"><div class="wrapper"><div class="roll-details">
+            <ol class="dice-rolls">
+                {{#each roll.dice}}{{#each results}}<li class="roll die d{{../faces}}{{#if dropped}} discarded{{/if}}{{#if max}} max{{/if}}{{#if min}} min{{/if}}">{{value}}</li>{{/each}}{{/each}}
+            </ol>
+            {{#if roll.modifiers}}
+            <ul class="roll-modifiers">
+                {{#each roll.modifiers}}<li><span>{{label}}</span><b>{{value}}</b></li>{{/each}}
+            </ul>
+            {{/if}}
+        </div></div></div>
+        <h4 class="dice-total {{roll.css}}">{{roll.total}}</h4>
+    </div>
+</div>

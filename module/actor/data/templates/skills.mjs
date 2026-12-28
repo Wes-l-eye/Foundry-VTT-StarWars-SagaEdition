@@ -504,6 +504,11 @@ export class SkillFunctions {
         skill.value = resolveValueArray(nonZeroBonuses.map(bonus => bonus.value), actor);
         skill.variable = `@${actor.cleanSkillName(label)}`;
         actor.resolvedVariables.set(skill.variable, "1d20 + " + skill.value);
+        skill.modifiers = nonZeroBonuses.map(bonus => ({
+            label: `${bonus.description}`.replace(/: [^:]*$/, ""),
+            value: resolveValueArray([bonus.value], actor)
+        }));
+        actor.resolvedModifiers.set(skill.variable, skill.modifiers);
         skill.label = label.replace(/\(/g, "( ").titleCase().replace(/\( /g, "(")
         skill.key = label.toLowerCase()
         actor.resolvedLabels.set(skill.variable, skill.label);
@@ -562,6 +567,11 @@ export class SkillFunctions {
         skill.value = resolveValueArray(nonZeroBonuses.map(bonus => bonus.value), actor);
         skill.variable = `@${actor.cleanSkillName(label)}`;
         actor.resolvedVariables.set(skill.variable, "1d20 + " + skill.value);
+        skill.modifiers = nonZeroBonuses.map(bonus => ({
+            label: `${bonus.description}`.replace(/: [^:]*$/, ""),
+            value: resolveValueArray([bonus.value], actor)
+        }));
+        actor.resolvedModifiers.set(skill.variable, skill.modifiers);
         skill.label = label.replace(/\(/g, "( ").titleCase().replace(/\( /g, "(")
         skill.key = label.toLowerCase()
         actor.resolvedLabels.set(skill.variable, skill.label);
@@ -608,6 +618,7 @@ export class SkillFunctions {
         let label = key.titleCase().replace("Knowledge", "K.");
 
         actor.resolvedVariables.set(variable, "1d20 + " + skill.value);
+        actor.resolvedModifiers.set(variable, skill.modifiers ?? []);
         actor.resolvedLabels.set(variable, label);
         actor.resolvedNotes.set(variable, notes);
     }

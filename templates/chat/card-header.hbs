@@ -1,0 +1,8 @@
+<header class="card-header">
+    {{#if img}}<img src="{{img}}" alt=""/>{{/if}}
+    <div class="card-title">
+        <h3>{{title}}</h3>
+        {{#if subtitle}}<span class="card-subtitle">{{subtitle}}</span>{{/if}}
+    </div>
+</header>
+{{#if tags}}<div class="card-tags">{{#each tags}}<span class="tag">{{this}}</span>{{/each}}</div>{{/if}}

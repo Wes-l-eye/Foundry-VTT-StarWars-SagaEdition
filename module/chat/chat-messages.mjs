@@ -1,0 +1,220 @@
+import {rebuildAttack, rollDamage} from "../actor/attack/strike.mjs";
+import {buildCheck} from "../roll/check.mjs";
+import {copyRoll, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
+import {postCard} from "./cards.mjs";
+
+const contextOf = message => message?.flags?.swse?.context;
+
+/** fromUuidSync, for a card whose scene or actor may be gone. */
+function actorFrom(uuid) {
+    try {
+        const document = uuid ? fromUuidSync(uuid) : null;
+        return document?.documentName === "Token" ? document.actor : document;
+    } catch {
+        return null;
+    }
+}
+
+export function registerChatMessages() {
+    Hooks.on("renderChatMessageHTML", onRender);
+    Hooks.on("getChatMessageContextOptions", addContextOptions);
+    // The GM's client carries out damage that a player applied to somebody else's character.
+    Hooks.on("createChatMessage", message => resolvePending(message));
+    Hooks.once("ready", () => game.messages.forEach(message => resolvePending(message)));
+}
+
+/* -------------------------------------------- */
+/*  Showing a card                              */
+/* -------------------------------------------- */
+
+function onRender(message, html) {
+    const context = contextOf(message);
+    if (!context) return;
+    const hide = {
+        defense: !game.user.isGM && !game.settings.get("swse", "showDefensesToPlayers"),
+        owner: !game.user.isGM && !message.isAuthor && !actorFrom(context.actorUuid)?.isOwner,
+        "target-owner": !actorFrom(context.damageTarget)?.isOwner
+    };
+    // Removed rather than hidden, so that nothing can be read by looking at the page.
+    html.querySelectorAll("[data-visibility]").forEach(el => {
+        if (hide[el.dataset.visibility]) el.remove();
+    });
+    if (html.querySelector(".swse-card")) html.classList.add("swse-message");
+    html.querySelectorAll("[data-swse-action]").forEach(el =>
+        el.addEventListener("click", event => onAction(event, message)));
+    html.querySelectorAll('[data-action="apply-attack"]').forEach(el =>
+        el.addEventListener("click", applyLegacyAttack));
+}
+
+const running = new Set();
+
+async function onAction(event, message) {
+    event.preventDefault();
+    event.stopPropagation();
+    const {swseAction, type} = event.currentTarget.dataset;
+    // A second click while the first is still being handled would roll or apply twice.
+    const key = `${message.id}.${swseAction}`;
+    if (running.has(key)) return;
+    running.add(key);
+    try {
+        if (swseAction === "rollDamage") await rollDamage(message);
+        else if (swseAction === "rollCritical") await rollDamage(message, {critical: true});
+        else if (swseAction === "apply") await applyFromCard(message, type);
+        else if (swseAction === "undoDamage") await undoDamage(message);
+    } finally {
+        running.delete(key);
+    }
+}
+
+/* -------------------------------------------- */
+/*  Damage                                      */
+/* -------------------------------------------- */
+
+async function applyFromCard(message, type) {
+    const stored = contextOf(message);
+    const context = stored?.type === "damage-roll" ? stored : stored?.damage;
+    if (!context) return;
+    let targets = context.groups.flatMap(group => group.targets.map(({uuid, outcome}) =>
+        ({actor: actorFrom(uuid), outcome, total: group.total})));
+    if (!targets.length) {
+        targets = canvas.tokens.controlled.filter(t => t.actor).map(t => ({actor: t.actor, outcome: "hit", total: context.groups[0].total}));
+        if (!targets.length) {
+            ui.notifications.warn("Select the tokens that take this damage first.");
+            return;
+        }
+    }
+    for (const {actor, outcome, total} of targets) {
+        if (!actor) {
+            ui.notifications.warn("One of the targets no longer exists.");
+            continue;
+        }
+        const amount = shareOfDamage(total, {outcome, type});
+        if (type === "heal") await actor.applyHealing({heal: amount});
+        else await actor.applyDamage({damage: amount, damageType: context.damageType, affectDamageThreshold: true});
+    }
+}
+
+/** Cards posted before attack and damage were separate keep working. */
+async function applyLegacyAttack(event) {
+    const {type, attackSummary} = event.currentTarget.dataset;
+    for (const {uuid, damage, damageType, result} of JSON.parse(attackSummary || "[]")) {
+        const actor = actorFrom(uuid);
+        if (!actor) continue;
+        const amount = shareOfDamage(damage, {type, outcome: result === "Half Damage" ? "half" : "hit"});
+        if (type === "heal") await actor.applyHealing({heal: amount});
+        else await actor.applyDamage({damage: amount, damageType, affectDamageThreshold: true});
+    }
+}
+
+async function resolvePending(message) {
+    const context = contextOf(message);
+    if (context?.type !== "damage-result" || context.state !== "pending" || !game.user.isActiveGM) return;
+    if (running.has(message.id)) return;
+    running.add(message.id);
+    const actor = actorFrom(context.damageTarget);
+    if (!actor) return;
+    const resolved = await actor.resolveDamage(context);
+    await message.update({content: await actor.damageCard(resolved), "flags.swse.context": resolved});
+}
+
+async function undoDamage(message) {
+    const context = contextOf(message);
+    const actor = actorFrom(context?.damageTarget);
+    if (!actor?.isOwner || context.state !== "done") return;
+    const next = await actor.undoDamage(context);
+    if (message.canUserModify(game.user, "update")) {
+        await message.update({content: await actor.damageCard(next), "flags.swse.context": next});
+    } else {
+        await postCard({actor, content: await actor.damageCard(next), flags: next});
+    }
+}
+
+/* -------------------------------------------- */
+/*  Rerolls                                     */
+/* -------------------------------------------- */
+
+function rerollable(li) {
+    const message = game.messages.get(li.dataset.messageId);
+    const context = contextOf(message);
+    if (!["check", "attack-roll"].includes(context?.type) || !context.roll) return null;
+    return message.canUserModify(game.user, "delete") && actorFrom(context.actorUuid)?.isOwner ? message : null;
+}
+
+function addContextOptions(app, options) {
+    const reroll = (label, icon, keep) => ({
+        label, icon,
+        visible: li => {
+            const message = rerollable(li);
+            return !!message && !contextOf(message).discarded;
+        },
+        onClick: (event, li) => rerollMessage(game.messages.get(li.dataset.messageId), keep)
+    });
+    options.unshift(
+        {
+            label: "Add a Force Point",
+            icon: "fa-solid fa-jedi",
+            visible: li => {
+                const message = rerollable(li);
+                if (!message || contextOf(message).forcePoint) return false;
+                return (actorFrom(contextOf(message).actorUuid).forcePoints?.quantity ?? 0) > 0;
+            },
+            onClick: (event, li) => addForcePoint(game.messages.get(li.dataset.messageId))
+        },
+        reroll("Reroll and keep the new result", "fa-solid fa-dice", "new"),
+        reroll("Reroll and keep the higher result", "fa-solid fa-angles-up", "higher"),
+        reroll("Reroll and keep the lower result", "fa-solid fa-angles-down", "lower")
+    );
+}
+
+/** Replace a check or attack with the same one around another roll. */
+async function replaceRoll(message, roll, changes) {
+    const context = {...foundry.utils.deepClone(contextOf(message)), ...changes};
+    const actor = actorFrom(context.actorUuid);
+    const built = context.type === "check" ? await buildCheck(roll, context) : await rebuildAttack(context, roll);
+    if (!built) {
+        ui.notifications.warn("The weapon or character for this roll no longer exists.");
+        return;
+    }
+    await postCard({actor, token: actor.token, messageMode: context.messageMode, ...built});
+    await message.delete();
+}
+
+async function rerollMessage(message, keep) {
+    if (running.has(message.id)) return;
+    running.add(message.id);
+    try {
+        const context = contextOf(message);
+        const old = Roll.fromJSON(context.roll);
+        const die = old.terms.find(t => t.faces === 20);
+        const d20 = new foundry.dice.terms.Die({number: die.number, faces: 20, modifiers: [...die.modifiers]});
+        await d20.evaluate();
+        if (context.raises && d20.total > 1 && d20.total < 8) d20.results = [{result: 8, active: true}];
+        const fresh = copyRoll(old, {d20});
+        const keepsNew = keep === "new" || (keep === "higher" ? fresh.total > old.total : fresh.total < old.total);
+        const [kept, dropped] = keepsNew ? [fresh, old] : [old, fresh];
+        await replaceRoll(message, kept, {
+            discarded: {total: dropped.total, reason: keepsNew ? "The first roll" : "The reroll"}
+        });
+    } finally {
+        running.delete(message.id);
+    }
+}
+
+async function addForcePoint(message) {
+    if (running.has(message.id)) return;
+    running.add(message.id);
+    try {
+        const context = contextOf(message);
+        const actor = actorFrom(context.actorUuid);
+        const {quantity, roll: formula} = actor.forcePoints;
+        if (quantity <= 0) return;
+        const bonus = await new Roll(formula).evaluate();
+        const die = bonus.terms[0];
+        die.options.flavor = "Force Point";
+        const plus = new foundry.dice.terms.OperatorTerm({operator: "+"});
+        await actor.safeUpdate({"system.forcePoints": quantity - 1});
+        await replaceRoll(message, copyRoll(Roll.fromJSON(context.roll), {extra: [plus, die]}), {forcePoint: true});
+    } finally {
+        running.delete(message.id);
+    }
+}

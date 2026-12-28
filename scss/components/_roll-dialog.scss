@@ -1,0 +1,51 @@
+.swse-roll-dialog {
+  .window-content { background: #14171f; color: #dfe4ec; padding: 12px; }
+
+  .roll-dialog { display: flex; flex-direction: column; gap: 10px; font-size: 0.875rem; }
+  .roll-dialog-subtitle { color: #9aa4b5; }
+  .modifier-list { display: flex; flex-direction: column; }
+
+  .modifier-row {
+    display: grid;
+    grid-template-columns: 1fr auto 20px;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+
+    &.off .modifier-name,
+    &.off .modifier-value { opacity: 0.45; text-decoration: line-through; }
+    &.base { cursor: default; opacity: 1; }
+    &.base .modifier-name, &.base .modifier-value { opacity: 1; text-decoration: none; }
+    em { color: #9aa4b5; }
+    input[type="checkbox"] { margin: 0; }
+  }
+
+  .modifier-value,
+  .attack-bonus { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: #f4d9a4; }
+
+  .add-row { display: grid; grid-template-columns: 1fr 84px auto; gap: 6px; }
+  .roll-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .roll-field select, .roll-field input { flex: 0 0 60%; }
+  .fate { display: flex; justify-content: space-between; gap: 8px; }
+  .fate label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .show-default { display: flex; align-items: center; justify-content: space-between; color: #9aa4b5; font-size: 0.8125rem; }
+
+  input[type="text"], input[type="number"], select {
+    color: #dfe4ec;
+    background: #0e1016;
+    border: 1px solid #414a5f;
+    border-radius: 4px;
+    height: 30px;
+  }
+  input.invalid { border-color: #ff6b6b; }
+
+  button { color: #fff; background: #2f4b78; border: 1px solid transparent; border-radius: 4px; }
+  button:hover { filter: brightness(1.2); }
+  .add-modifier { height: 30px; background: #2b3345; }
+  .form-footer button { min-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .attack-slot { display: grid; grid-template-columns: 20px 1fr 48px; align-items: center; gap: 8px; padding: 4px 0; }
+  .attack-number { color: #9aa4b5; }
+}

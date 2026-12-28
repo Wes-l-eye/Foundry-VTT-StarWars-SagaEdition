@@ -1394,6 +1394,25 @@ export class SWSEItem extends Item {
 
     }
 
+    /** What a Use the Force check of this total achieves, for the chat card. */
+    checkResults(total) {
+        const short = getInheritableAttribute({entity: this, attributeKey: ["forcePowerShortDescription", "shortDescription"], reduce: "VALUES"}).join(" ");
+        const cumulative = getInheritableAttribute({entity: this, attributeKey: "cumulativeChecks", reduce: "OR"});
+        const tiers = getInheritableAttribute({entity: this, attributeKey: "check", reduce: "VALUES"})
+            .map(check => {
+                const [dc, ...text] = `${check}`.split(":");
+                return {dc: parseInt(dc), text: text.join(":").trim()};
+            })
+            .filter(tier => Number.isFinite(tier.dc))
+            .sort((a, b) => a.dc - b.dc)
+            .map(tier => ({...tier, reached: total >= tier.dc}));
+        if (!cumulative) {
+            const best = tiers.findLastIndex(tier => tier.reached);
+            tiers.forEach((tier, i) => tier.reached = i === best);
+        }
+        return {tiers, summary: short, description: this.system.description};
+    }
+
     getRollFlavor(roll){
         if (this.type === "forcePower"){
             let description = getInheritableAttribute({entity: this, attributeKey: ["forcePowerShortDescription", "shortDescription"], reduce: "VALUES"}).join(" ");

@@ -1,22 +1,25 @@
-<div>
-    <div>{{name}}</div>
-    {{#if roll}}
-        <div class="">
-            <div class="flex-group-center">{{roll.formula}}</div>
-            <div class="toggle-hide flex-group-center"><h2>{{roll.total}}</h2></div>
-            <div class="hideable flex-group-center hide">{{roll.result}}</div>
+<div class="swse-card attack">
+    {{> 'systems/swse/templates/chat/card-header.hbs'}}
+    {{#each groups}}
+    <section class="card-roll">
+        {{#each targets}}
+        <div class="target-row {{css}}">
+            <span class="target-name">{{name}}</span>
+            <span class="target-defense" data-visibility="defense">Reflex {{defense}}</span>
+            <span class="target-result">{{label}}<span class="margin" data-visibility="defense"> {{marginText}}</span></span>
+            {{#each conditional}}<span class="target-note" data-visibility="defense">{{this}}</span>{{/each}}
         </div>
-    {{/if}}
-    {{#if modifications}}
-        {{#each modifications as |modification id|}}
-            <div>{{modification.name}}</div>
         {{/each}}
-    {{/if}}
-    {{#if notes}}
-        <ul>
-            {{#each notes as |note id|}}
-                <li>{{note.name}}</li>
-            {{/each}}
-        </ul>
-    {{/if}}
+        {{#if range}}<div class="roll-range">{{range}}</div>{{/if}}
+        {{#if ../discarded}}<div class="roll-discarded" data-tooltip="{{../discarded.reason}}">{{../discarded.total}}</div>{{/if}}
+        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
+    </section>
+    {{/each}}
+    {{#if notes}}<div class="card-notes">{{#each notes}}{{#if href}}<a href="{{href}}">{{value}}</a>{{else}}<span>{{value}}</span>{{/if}}{{/each}}</div>{{/if}}
+    {{#unless combined}}
+    <div class="card-buttons" data-visibility="owner">
+        <button type="button" class="damage{{#if cueDamage}} cue{{/if}}" data-swse-action="rollDamage"><i class="fa-solid fa-burst"></i> Damage</button>
+        {{#if canCrit}}<button type="button" class="critical{{#if cueCritical}} cue{{/if}}" data-swse-action="rollCritical"><i class="fa-solid fa-bullseye"></i> Critical</button>{{/if}}
+    </div>
+    {{/unless}}
 </div>
