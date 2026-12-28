@@ -1,4 +1,4 @@
-import {migrateMounts, mountStation} from "./data/legacy.mjs";
+import {fillMissingDamage, migrateMounts, mountStation} from "./data/legacy.mjs";
 import {resolveShield} from "./health.mjs";
 import {
     ALPHA_FINAL_NAME,
@@ -157,6 +157,7 @@ class SWSEActor extends Actor {
     /** @override */
     static migrateData(source) {
         migrateMounts(source);
+        fillMissingDamage(source);
         return super.migrateData(source);
     }
 

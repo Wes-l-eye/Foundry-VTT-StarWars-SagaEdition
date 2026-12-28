@@ -47,3 +47,33 @@ export function keepTypedTens(system) {
         if (Number(ability?.manual) === 10 && Number(ability.base ?? 10) === 10) ability.base = null;
     }
 }
+
+/** Weapons on shipped vehicles that were saved without their damage, by item id. Values are from the SWSE wiki. */
+const MISSING_DAMAGE = {
+    TpMgmGDPA4Ypkagk: "9d10x2", // Arquitens-Class Command Cruiser, concussion missile launcher
+    ZWLT10lah8qBdXcA: "5d10x2", // The Mynock, medium laser cannon
+    U8OWkhRcPBiLETDf: "6d10x2", // The Mynock, heavy laser cannon
+    Cf51mq7EsDjasDjj: "6d10x2", // The Mynock, quad laser cannon
+    QW3wPuLjS4WvPQDH: "4d10x2", // Dark Squadron TIE Fighter, laser cannon
+    "0gcFzi30RffpzH1A": "6d10x2", // Dark Squadron TIE Fighter, laser cannon with Burst Fire
+    lGlSiiLRSOLrQgrz: "6d10x2" // The Grinning Liar, medium laser cannon
+};
+
+/**
+ * Fill in damage that a shipped vehicle's weapon lacks. Embedded items keep their id when a vehicle is imported, so
+ * this also repairs vehicles that are already in a world. A weapon that has damage is left alone.
+ * @param {object} source an actor's source data, changed in place
+ */
+export function fillMissingDamage(source) {
+    if (!["vehicle", "npc-vehicle"].includes(source?.type) || !Array.isArray(source.items)) return;
+    for (const item of source.items) {
+        const value = MISSING_DAMAGE[item?._id];
+        if (!value || !item.system) continue;
+        const list = item.system.changes ?? item.system.attributes ?? (item.system.changes = []);
+        const existing = Object.values(list).find(change => change?.key === "damage");
+        if (`${existing?.value ?? ""}`.trim()) continue;
+        if (existing) existing.value = value;
+        else if (Array.isArray(list)) list.push({key: "damage", value, mode: 2});
+        else list[Object.keys(list).length] = {key: "damage", value, mode: 2};
+    }
+}

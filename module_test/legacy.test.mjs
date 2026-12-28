@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {keepTypedTens, migrateMounts, mountStation} from "../module/actor/data/legacy.mjs";
+import {fillMissingDamage, keepTypedTens, migrateMounts, mountStation} from "../module/actor/data/legacy.mjs";
 
 const weapon = (id, extra = {}) => ({_id: id, type: "vehicleSystem", system: {subtype: "Weapon Systems", ...extra}});
 const vehicle = (equippedIds, items) => ({type: "vehicle", system: {equippedIds}, items});
@@ -51,4 +51,15 @@ test("other scores and other ways to generate them are untouched", () => {
     assert.equal(typed("Manual", {manual: "14", base: 10}), 10);
     assert.equal(typed("Manual", {manual: "-", base: 10}), 10);
     assert.equal(typed("Point Buy", {manual: "10", base: 10}), 10);
+});
+
+test("a shipped weapon without damage gets it, and a weapon with damage keeps its own", () => {
+    const damage = system => {
+        const source = {type: "vehicle", items: [{_id: "TpMgmGDPA4Ypkagk", system}]};
+        fillMissingDamage(source);
+        return Object.values(system.changes ?? system.attributes).filter(c => c.key === "damage").map(c => c.value);
+    };
+    assert.deepEqual(damage({attributes: {0: {key: "emplacementPoints", value: "5"}}}), ["9d10x2"]);
+    assert.deepEqual(damage({changes: [{key: "damage", value: ""}]}), ["9d10x2"]);
+    assert.deepEqual(damage({changes: [{key: "damage", value: "3d10x2"}]}), ["3d10x2"]);
 });
