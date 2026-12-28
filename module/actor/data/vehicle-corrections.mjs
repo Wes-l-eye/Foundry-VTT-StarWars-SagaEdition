@@ -64,7 +64,28 @@ const VALUES = {
     "4yGFJ3VBxDZ2SmkV": { // RX4 Patrol Ship
         armorReflexDefenseBonus: ["11", "13"], hitPointEq: ["250", "150"], shieldRating: ["60", "35"],
         baseStrength: ["59", "46"], baseDexterity: ["16", "15"]
-    }
+    },
+    // Advanced V-19 Torrent Starfighter: its base values already include the Advanced Vehicle Template, whose bonuses
+    // for every ship size were added on top
+    "0yXwcgSbcehKpIte": {strengthBonus: ["+36", "+0"]},
+    Bq5WZR1HdOUkAsyw: {strengthBonus: ["+2", "+0"]},
+    Nt3M2xcuI1xC4oDT: {strengthBonus: ["+22", "+0"]},
+    XiWmn6qmDZ2uydJI: {strengthBonus: ["+10", "+0"]},
+    ikgiU0TPvnVOTuS3: {strengthBonus: ["+16", "+0"]},
+    mOdKc3oCOoVJrzfO: {strengthBonus: ["+6", "+0"]},
+    BEGq3IfkdWP1vlny: {dexterityBonus: ["+4", "+0"]},
+    N5mUDPYFzCmYT168: {dexterityBonus: ["+8", "+0"]},
+    U3sKIhoWuCEGQf6B: {dexterityBonus: ["+2", "+0"]},
+    X8t8rc0gy9cv0l98: {dexterityBonus: ["+4", "+0"]},
+    tj8MrRnriTa0GqdL: {dexterityBonus: ["+8", "+0"]},
+    wZjhjel0FlnEYaYx: {dexterityBonus: ["+4", "+0"]},
+    "9LVM0sn3VfSOUgPy": {intelligenceBonus: ["+4", "+0"]},
+    "8BH9YaiNO7PLDExF": {advancedShieldRating: ["+40", "+0"]},
+    GvpVb2rYlPF7mhH2: {advancedShieldRating: ["+50", "+0"]},
+    QqGhyBHEAmghtVMO: {advancedShieldRating: ["+5", "+0"]},
+    eH0zAL0cd24Fd7Yr: {advancedShieldRating: ["+20", "+0"]},
+    x3b9EmVKXosf5Vbm: {advancedShieldRating: ["+30", "+0"]},
+    yZZG5JSCtsHMFnSc: {advancedShieldRating: ["+10", "+0"]}
 };
 
 /** Vehicle base types that hold two stat blocks (or a conditional value), which were added together. The first counts. */

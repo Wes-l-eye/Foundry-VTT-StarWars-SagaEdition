@@ -22,6 +22,13 @@ test("a shipped value becomes the wiki's, and a value the user typed stays", () 
     assert.deepEqual(damage("SRAWels3YEWFXp1H", {changes: [{key: "damage", value: "8d10x5"}]}), ["8d10x5"]);
 });
 
+test("the Advanced V-19's template bonuses no longer add to its finished numbers, unless the user set one", () => {
+    const bonus = value => values(correct({_id: "0yXwcgSbcehKpIte", type: "trait", name: "Strength",
+        system: {changes: [{key: "strengthBonus", value}]}})[0], "strengthBonus");
+    assert.deepEqual(bonus("+36"), ["+0"]);
+    assert.deepEqual(bonus("+3"), ["+3"]);
+});
+
 test("a vehicle with two stat blocks uses the first", () => {
     const block = (hp, dex) => [{key: "hitPointEq", value: hp}, {key: "baseDexterity", value: dex}];
     const [item] = correct({_id: "tR8oVAeL8kbqpSSy", system: {changes: [...block("4500", "0"), ...block("108000", "1")]}});
