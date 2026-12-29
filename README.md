@@ -1,7 +1,7 @@
 # Star Wars Saga Edition for Foundry VTT v14
 Community content is available under [CC-BY-SA](https://www.fandom.com/licensing) unless otherwise noted.
 
-Star Wars Saga Edition with Pathfinder 2e style play: separate attack and damage cards, a modifier window before rolls,
+Star Wars Saga Edition with separate attack and damage cards, a modifier window before rolls,
 a new character sheet and on-screen effect icons.
 
 ### Install
