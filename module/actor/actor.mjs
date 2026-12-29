@@ -1181,7 +1181,7 @@ class SWSEActor extends Actor {
 
     get gridSpeeds() {
         return this.getCached("gridSpeed", () => {
-            if (this.type === 'vehicle') {
+            if (["vehicle", "npc-vehicle"].includes(this.type)) {
                 const vehicleSpeed = getInheritableAttribute({
                     entity: this,
                     attributeKey: "speedStarshipScale",
@@ -1237,6 +1237,17 @@ class SWSEActor extends Actor {
 
     get speed() {
         return this.gridSpeeds.map(speed => `${speed.type} ${speed.value}`).join(" / ");
+    }
+
+    /** Heavy armor or a heavy load: running is three times speed instead of four. */
+    get runsSlowly() {
+        return this.heaviestArmorType === "Heavy"
+            || (game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.heavyLoad);
+    }
+
+    /** Carrying so much that one square is a whole round's movement. */
+    get isStrained() {
+        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.strainCapacity;
     }
 
     // getter for further speed calculations

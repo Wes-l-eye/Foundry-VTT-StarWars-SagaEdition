@@ -1,3 +1,5 @@
+import {endingOf} from "../active-effect/effect-ending.mjs";
+
 /**
  * The effects on the selected character, as icons next to the sidebar. Right-click takes one away. The condition track
  * counts as one effect: a click moves it one step down and a right-click one step up.
@@ -15,6 +17,9 @@ const isCondition = effect => [...(effect.statuses ?? [])].some(s => s.startsWit
 
 /** @return {string} how much time is left, or "" when the effect has no end */
 function timeLeft(effect) {
+    const ending = endingOf(effect._source.duration);
+    if (ending === "never") return "";
+    if (ending !== "custom") return `${game.i18n.localize("SWSE.Effect.Ends")}: ${game.i18n.localize(`SWSE.Effect.Ending.${ending}`)}`;
     const label = effect.duration?.label;
     return label && !/^(none|∞|—|-)?$/i.test(`${label}`.trim()) ? `${label}` : "";
 }
@@ -22,7 +27,7 @@ function timeLeft(effect) {
 async function draw() {
     let panel = document.getElementById("swse-effects-panel");
     const actor = game.settings.get("swse", "showEffectsPanel") ? shownActor() : null;
-    const effects = actor?.effects.filter(e => !e.disabled) ?? [];
+    const effects = actor?.effects.filter(e => !e.disabled && !e.duration?.expired) ?? [];
     if (!effects.length) {
         panel?.remove();
         return;

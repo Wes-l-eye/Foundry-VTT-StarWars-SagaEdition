@@ -117,6 +117,15 @@ function systemOptions() {
         onChange: () => Hooks.callAll("controlToken")
     });
 
+    game.settings.register("swse", "showMovementColors", {
+        name: "Color movement by speed",
+        hint: "When you move a token, color its path green for one move, yellow for two, orange for running and red for farther than it can go.",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
     game.settings.register("swse", "showDamageDialogs", {
         name: "Show the modifier window for damage",
         hint: "Choose modifiers before rolling damage. Hold Shift when you click to do the opposite.",

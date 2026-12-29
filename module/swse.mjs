@@ -15,7 +15,8 @@ import {registerTestSuites} from "../module_test/quench/test-suites.test.mjs";
 import {makeAttack} from "./actor/attack/attackDelegate.mjs";
 import {getInheritableAttribute} from "./attribute-helper.mjs";
 import {SWSETokenHud} from "./token/token-hud.mjs";
-import {initializeDragRuler} from "./module-support/drag-ruler.mjs";
+import {SWSETokenRuler} from "./token/token-ruler.mjs";
+import {registerEffectEnding} from "./active-effect/effect-ending.mjs";
 import {initializePolyglot} from "./module-support/polyglot.mjs";
 
 import {initializeCompendiumButtons} from "./compendium/compendium-web.mjs";
@@ -65,7 +66,7 @@ Hooks.once('init', async function () {
     registerEffectsPanel();
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)
-    initializeDragRuler();
+    registerEffectEnding();
     initializePolyglot();
     initializeCompendiumButtons();
 
@@ -87,6 +88,9 @@ Hooks.once('init', async function () {
     CONFIG.Item.documentClass = SWSEItem;
     CONFIG.Token.hudClass = SWSETokenHud;
     CONFIG.Token.documentClass = SWSETokenDocument;
+    CONFIG.Token.rulerClass = SWSETokenRuler;
+    // Climbing has its own, lower speed here and a jump is ordinary movement, so neither costs double as well.
+    for (const action of ["climb", "jump"]) CONFIG.Token.movement.actions[action].costMultiplier = 1;
     CONFIG.ActiveEffect.documentClass = SWSEActiveEffect;
 
     //CONFIG.debug.hooks = true

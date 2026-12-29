@@ -62,6 +62,16 @@
         {{#if document.hasDuration}}
         <section class="tab" data-group="primary" data-tab="duration">
             <div class="form-group">
+                <label>{{ localize "SWSE.Effect.Ends" }}</label>
+                <div class="form-fields">
+                    <select class="effect-ending" {{#unless editable}}disabled{{/unless}}>
+                        {{selectOptions endings selected=ending}}
+                    </select>
+                </div>
+                <p class="hint">{{ localize "SWSE.Effect.EndsHint" }}</p>
+            </div>
+            {{#if customEnding}}
+            <div class="form-group">
                 <label>{{ localize "SWSE.Effect.Duration" }}</label>
                 <div class="form-fields">
                     <input type="number" min="0" step="1" name="duration.value" value="{{ data.duration.value }}"
@@ -71,6 +81,15 @@
                     </select>
                 </div>
             </div>
+            <div class="form-group">
+                <label>{{ localize "SWSE.Effect.CheckedAt" }}</label>
+                <div class="form-fields">
+                    <select name="duration.expiry" {{#unless editable}}disabled{{/unless}}>
+                        {{selectOptions expiryEvents selected=data.duration.expiry blank=""}}
+                    </select>
+                </div>
+            </div>
+            {{/if}}
             {{#if startLabel}}
             <div class="form-group">
                 <label>{{ localize "SWSE.Effect.Start" }}</label>

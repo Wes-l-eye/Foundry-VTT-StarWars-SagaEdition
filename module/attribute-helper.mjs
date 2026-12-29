@@ -200,7 +200,9 @@ function isActiveDocument(effect, flags = []) {
         return true;
     }
 
-    return effect.flags?.swse?.itemModifier || effect.disabled === false || flags?.includes("IGNORE_DISABLE");
+    // An effect that has run out gives nothing, even before it is taken away.
+    return effect.flags?.swse?.itemModifier || (effect.disabled === false && !effect.duration?.expired)
+        || flags?.includes("IGNORE_DISABLE");
 }
 
 

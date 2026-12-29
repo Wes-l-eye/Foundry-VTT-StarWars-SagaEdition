@@ -363,7 +363,8 @@
   ],
   "grid": {
     "distance": 1,
-    "units": "squares"
+    "units": "squares",
+    "diagonals": 3
   },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "shields",

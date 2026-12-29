@@ -3581,6 +3581,15 @@
     color: #9aa4b5;
     font-size: 0.8125rem;
   }
+  .swse-effects-ended {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: baseline;
+    -ms-flex-align: baseline;
+    align-items: baseline;
+    gap: 8px;
+  }
   #compendium .constant-button {
     -webkit-box-flex: 0;
     -ms-flex: 0;
