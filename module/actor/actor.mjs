@@ -2860,7 +2860,7 @@ class SWSEActor extends Actor {
                     buttons: [
                         {action: "ok", label: "Ok", icon: "fas fa-check", default: true},
                         {action: "override", label: "Override", icon: "fas fa-check",
-                         callback: () => this.resolveUpdate(itemId, equipType, slot, position)}
+                         callback: () => this.resolveUpdate(item, equipType, slot, position)}
                     ]
                 });
                 return;
@@ -2870,7 +2870,7 @@ class SWSEActor extends Actor {
             if (meetsPrereqs.doesFail) {
                 foundry.applications.api.DialogV2.prompt({
                     window: {title: "You Don't Meet the Prerequisites!"},
-                    content: `You do not meet the prerequisites for equipping ${item.system.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
+                    content: `You do not meet the prerequisites for equipping ${item.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
                     ok: {label: "Ok"}
                 });
                 return;

@@ -337,7 +337,7 @@ export async function selectItemFromArray(items, dialog, options) {
                 }
             }
         }
-        return `<option value="${item.id}">${item.name}${fields}</option>`
+        return `<option value="${item.id}">${item.finalName ?? item.name}${fields}</option>`
     });
     return await foundry.applications.api.DialogV2.prompt({
         window: {title: dialog.title},
