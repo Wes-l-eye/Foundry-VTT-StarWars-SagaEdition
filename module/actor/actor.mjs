@@ -38,7 +38,7 @@ import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
-import {featCategory, reduceAvailable} from "./available-items.mjs";
+import {featCategory, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
 import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
@@ -2422,7 +2422,6 @@ class SWSEActor extends Actor {
 
         if (context.isUpload) {
             if (entity.type === "class") {
-                let isFirstLevelOfClass = this._isFirstLevelOfClass(entity.name);
                 let availableClassFeats = getInheritableAttribute({
                     entity: entity,
                     attributeKey: "availableClassFeats",
@@ -2436,10 +2435,15 @@ class SWSEActor extends Actor {
                 if (!availableClassFeats) {
                     availableClassFeats = classFeats.length
                 }
-                if (context.isFirstLevel && availableClassFeats) {
-                    SWSEActor.updateOrAddChange(entity, "provides", `${entity.name} Starting Feats:${availableClassFeats}`, true)
-                } else if (isFirstLevelOfClass) {
-                    entity.system.changes.push({key: "provides", value: `${entity.name} Starting Feats`})
+                const provision = startingFeatProvision(entity.name, {
+                    isFirstLevel: context.isFirstLevel,
+                    availableClassFeats,
+                    // The new class item isn't on the actor yet (_isFirstLevelOfClass expects it to be),
+                    // so this is the first level of the class when no class item of that name is.
+                    firstLevelOfClass: !this.itemTypes.class.some(c => c.name === entity.name),
+                });
+                if (provision) {
+                    SWSEActor.updateOrAddChange(entity, "provides", provision, true)
                 }
 
             }

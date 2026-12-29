@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {featCategory, reduceAvailable} from '../module/actor/available-items.mjs';
+import {featCategory, reduceAvailable, startingFeatProvision} from '../module/actor/available-items.mjs';
 import {levelHitPoints} from '../module/actor/hit-points.mjs';
 
 const feat = (finalName, system = {}) => ({finalName, system: {possibleProviders: [], ...system}});
@@ -57,4 +57,30 @@ test('negative Constitution lowers hit points per level, minimum 1', () => {
     assert.equal(levelHitPoints("6", -5), 1); // rolled HP can be stored as text
     assert.equal(levelHitPoints(30, 2), 32);
     assert.equal(levelHitPoints(undefined, 0), 1);
+});
+
+test('an uploaded class level opens the right starting-feat pool', () => {
+    // 1st character level: all of the class's starting feats.
+    assert.equal(startingFeatProvision("Scoundrel", {isFirstLevel: true, availableClassFeats: 3, firstLevelOfClass: true}), "Scoundrel Starting Feats:3");
+    // Multiclassing: one starting feat. Before, this was never opened on upload, so the feat was charged to General Feats.
+    assert.equal(startingFeatProvision("Soldier", {isFirstLevel: false, availableClassFeats: 5, firstLevelOfClass: true}), "Soldier Starting Feats");
+    // Later levels of a class, and classes without starting feats, open none.
+    assert.equal(startingFeatProvision("Soldier", {isFirstLevel: false, availableClassFeats: 5, firstLevelOfClass: false}), null);
+    assert.equal(startingFeatProvision("Jedi Knight", {isFirstLevel: false, availableClassFeats: 0, firstLevelOfClass: true}), null);
+});
+
+test('a multiclass starting feat uses its own slot, not a General Feat', () => {
+    // Scoundrel 1 / Soldier 3: General Feats 1 + floor(4/3) = 2, and two general feats taken.
+    const available = {"General Feats": 2, "Scoundrel Starting Feats": 3, "Soldier Starting Feats": 1, "Soldier Bonus Feats": 1};
+    const feats = [
+        feat("Point-Blank Shot", {activeCategory: "Scoundrel Starting Feats"}),
+        feat("Weapon Proficiency (Pistols)", {activeCategory: "Scoundrel Starting Feats"}),
+        feat("Weapon Proficiency (Simple Weapons)", {activeCategory: "Scoundrel Starting Feats"}),
+        feat("Armor Proficiency (Light)", {activeCategory: "Soldier Starting Feats"}),
+        feat("Weapon Focus (Pistols)", {activeCategory: "Soldier Bonus Feats"}),
+        feat("Precise Shot", {activeCategory: "General Feats"}),
+        feat("Toughness", {activeCategory: "General Feats"}),
+    ];
+    for (const f of feats) reduceAvailable(available, featCategory(f, available), 1, "General Feats");
+    assert.deepEqual(available, {});
 });

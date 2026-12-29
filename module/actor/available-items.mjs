@@ -61,3 +61,21 @@ export function featCategory(feat, availableItems, specificProvided = {}, dynami
     }
     return "General Feats";
 }
+
+/**
+ * The starting-feat pool a class level opens when a character is uploaded (bulk import).
+ * A character's 1st level gets all of the class's starting feats; the first level of a class taken
+ * later (multiclassing) gets one starting feat. Later levels, and classes with no starting feats
+ * (prestige classes), open none.
+ * @param className {string}
+ * @param options.isFirstLevel {boolean} this is the character's 1st level
+ * @param options.availableClassFeats {number} how many starting feats the class grants at 1st level
+ * @param options.firstLevelOfClass {boolean} the character has no level of this class yet
+ * @return {string|null} a "provides" value, e.g. "Soldier Starting Feats:5", or null
+ */
+export function startingFeatProvision(className, {isFirstLevel, availableClassFeats, firstLevelOfClass}) {
+    if (!availableClassFeats) return null;
+    if (isFirstLevel) return `${className} Starting Feats:${availableClassFeats}`;
+    if (firstLevelOfClass) return `${className} Starting Feats`;
+    return null;
+}
