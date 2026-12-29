@@ -56,6 +56,38 @@
   }
 }
 
+// Placeholder shown when an item list is empty.
+.item-list-empty {
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  color: var(--color-text-dark-secondary, #666);
+  font-style: italic;
+  text-align: center;
+  list-style: none;
+}
+
+// Item body wraps the name row + meta row, and stretches to fill horizontal space.
+.item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+// Secondary info line shown beneath the item name (Source, Prerequisites, etc.)
+.item-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 1px 2px 3px 52px; // left-indent to align with the name (after 48px image)
+  font-size: 0.75rem;
+  color: var(--color-text-dark-secondary, #555);
+  font-style: italic;
+  min-height: 0; // collapse when empty
+}
+
+.item-meta {
+  white-space: nowrap;
+}
+
 td{
   text-align: center;
 }

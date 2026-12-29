@@ -986,7 +986,10 @@ export class SWSEItem extends Item {
         }
 
         let isItemMod = Object.values(item.system.attributes ? item.system.attributes : []).find(attr => attr.key === "itemMod") || Object.values(item.system.changes).find(attr => attr.key === "itemMod");
-        if (!!isItemMod?.value || isItemMod?.value === "true") {
+        // "Cannon, Double" and "Cannon, Quad" are templates without the itemMod flag.
+        const isCannonUpgrade = item.type === "template" && this.type === "vehicleSystem"
+            && !!item.system.subtype && item.system.subtype === this.system.subtype;
+        if (isCannonUpgrade || !!isItemMod?.value || isItemMod?.value === "true") {
             let meetsPrereqs = meetsPrerequisites(this, item.system.prerequisite)
 
             if (meetsPrereqs.doesFail) {
@@ -1392,6 +1395,25 @@ export class SWSEItem extends Item {
      */
     rollItem(actor, context) {
 
+    }
+
+    /** What a Use the Force check of this total achieves, for the chat card. */
+    checkResults(total) {
+        const short = getInheritableAttribute({entity: this, attributeKey: ["forcePowerShortDescription", "shortDescription"], reduce: "VALUES"}).join(" ");
+        const cumulative = getInheritableAttribute({entity: this, attributeKey: "cumulativeChecks", reduce: "OR"});
+        const tiers = getInheritableAttribute({entity: this, attributeKey: "check", reduce: "VALUES"})
+            .map(check => {
+                const [dc, ...text] = `${check}`.split(":");
+                return {dc: parseInt(dc), text: text.join(":").trim()};
+            })
+            .filter(tier => Number.isFinite(tier.dc))
+            .sort((a, b) => a.dc - b.dc)
+            .map(tier => ({...tier, reached: total >= tier.dc}));
+        if (!cumulative) {
+            const best = tiers.findLastIndex(tier => tier.reached);
+            tiers.forEach((tier, i) => tier.reached = i === best);
+        }
+        return {tiers, summary: short, description: this.system.description};
     }
 
     getRollFlavor(roll){

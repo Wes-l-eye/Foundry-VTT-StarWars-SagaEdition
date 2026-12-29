@@ -1,0 +1,18 @@
+<div class="actions-heading">
+    <h2>Attacks</h2>
+    {{#unless sidebar.isVehicle}}<button type="button" id="fullAttack" data-action="fullAttack" title="Full-round action: make several attacks">Full Attack</button>{{/unless}}
+</div>
+<ol class="strikes">
+    {{#each strikes as |strike|}}
+        {{> 'systems/swse/templates/actor/sheet/strike-row.hbs' strike=strike}}
+    {{else}}
+        <li class="strikes-empty">{{#if ../sidebar.isVehicle}}No mounted weapons. Drag one to a station on the Systems tab.{{else}}No attacks. Equip a weapon on the Inventory tab.{{/if}}</li>
+    {{/each}}
+</ol>
+<div class="actions-heading"><h2>Actions</h2><span class="actions-hint">{{#if sidebar.isVehicle}}Each crew member uses their own actions{{else}}Each turn: one standard, one move and one swift action{{/if}}</span></div>
+{{#each combatActions as |group|}}
+    <section class="action-group">
+        <h3><span class="action-cost {{group.id}}">{{group.short}}</span>{{group.label}}</h3>
+        <dl>{{#each group.actions as |action|}}<div><dt>{{action.name}}</dt><dd>{{action.text}}</dd></div>{{/each}}</dl>
+    </section>
+{{/each}}

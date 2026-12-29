@@ -20,7 +20,6 @@ import {
     appendNumericTerm,
     appendTerm,
     appendTerms,
-    d20Result,
     getAttackRange,
     getDistance,
     getOrdinal,
@@ -40,6 +39,7 @@ import SWSETemplate from "../../template/SWSETemplate.mjs";
 
 import {selectOption} from "../../common/helpers.mjs";
 import {getCrewByQuality} from "../crewDelegate.mjs";
+import {multiplyBonuses, splitTerms} from "../../roll/roll-parts.mjs";
 
 
 export const outOfRange = "out of range";
@@ -109,15 +109,6 @@ export function cleanupTemplates(templates = []) {
     for (const region of templates) {
         if (region?.id && region.parent?.regions?.has(region.id)) region.delete();
     }
-}
-
-function simplify(attackSummaries) {
-    for (const attackSummary of attackSummaries) {
-        //console.log(attackSummary)
-        attackSummary.damage = attackSummary.damage.total;
-    }
-
-    return attackSummaries;
 }
 
 export class Attack {
@@ -532,7 +523,9 @@ export class Attack {
             }
         }
 
-        terms.push(...appendNumericTerm(actor.halfHeroicLevel, "Half Heroic Level"));
+        // A mounted weapon uses its gunner's level. Generic crews only have nonheroic levels, so they add nothing.
+        const isMounted = item.type === "vehicleSystem";
+        terms.push(...appendNumericTerm((isMounted ? this.operator : actor)?.halfHeroicLevel, "Half Heroic Level"));
 
         if (item.type === 'beastAttack') {
             let beastClassLevels = (actor?.items || []).filter(item => item.type === 'class' && item.name === "Beast")
@@ -571,6 +564,7 @@ export class Attack {
             .filter(term => !!term);
 
         terms = terms.length > 0 ? terms : [new foundry.dice.terms.NumericTerm({number: 0})]
+        if (isMounted) terms = multiplyBonuses(terms);
         let roll = Roll.fromTerms(terms);
 
         let bonusDamageDice = getInheritableAttribute({
@@ -997,7 +991,7 @@ export class Attack {
      */
     isCritical(num, excludeExtendedCritRange = false) {
         if (num === 20) return true;
-        if (!excludeExtendedCritRange) return false;
+        if (excludeExtendedCritRange) return false;
         return getInheritableAttribute({
             entity: this.item,
             attributeKey: 'extendedCriticalHit',
@@ -1005,12 +999,6 @@ export class Attack {
         }).includes(num);
     }
 
-
-    static isMiss(attackRoll, defense, autohit, autoMiss) {
-        if (autoMiss) return true;
-        if (autohit) return false;
-        return attackRoll < defense;
-    }
 
     get ammunition() {
         return this.item.ammunition;
@@ -1329,68 +1317,6 @@ export class Attack {
         return actors;
     }
 
-    /**
-     *
-     * @return {Promise<{attack, damage}>}
-     */
-    async resolve(changes = []) {
-
-        this.temporaryChanges = changes || [];
-
-        let targetActors = await this.targetedActors();
-        let attackRoll = this.attackRoll;
-        await attackRoll.roll();
-
-        let d20Value = d20Result(attackRoll);
-        let autoMiss = this.isAutomaticMiss(d20Value);
-        let critical = this.targetType.criticalHitEnabled && this.isCritical(d20Value);
-        let autoHit = this.isCritical(d20Value, true)
-
-        const areaAttack = this.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET;
-
-        let damageRoll = this.damageRoll;
-        damageRoll = this.processDamage(critical, damageRoll, areaAttack);
-        await damageRoll.roll();
-
-        const response = {
-            attack: this.makeVariantRoll(attackRoll, {}),
-            damage: this.makeVariantRoll(damageRoll, {})
-        };
-        response.rangeBreakdown = []
-        let attackSummaries = []
-
-        for (const targetActor of targetActors) {
-            let {actors, location} = targetActor;
-            let {penalty, range} = await this.getDistanceModifier(this.actor, location);
-
-            let found = response.rangeBreakdown.find(rb => rb.range === range)
-            let modifiedRoll = found ? found.attack : this.makeVariantRoll(attackRoll, {range: range}, penalty);
-
-            let modifiedDamageRoll = found ? found.damage : this.makeVariantRoll(damageRoll, {range: range});
-            const targets = toTargets(actors, modifiedRoll, autoMiss, autoHit, critical, areaAttack, modifiedDamageRoll, this)
-            attackSummaries.push(...targets);
-            if (found) {
-                found.targets.push(...targets)
-                continue;
-            }
-
-            response.rangeBreakdown.push({
-                range: range,
-                attack: modifiedRoll,
-                damage: modifiedDamageRoll,
-                damageType: this.type,
-                notes: this.notes,
-                critical,
-                fail: autoMiss,
-                targets
-            });
-        }
-
-        await this.reduceAmmunition()
-        response.attackSummaries = JSON.stringify(attackSummaries)
-        return response;
-    }
-
     processDamage(critical, damageRoll, areaAttack) {
         if (critical) {
             damageRoll = modifyRollForCriticalEvenOnAreaAttack(this, damageRoll);
@@ -1500,6 +1426,9 @@ export function getDiceTermsFromString(dieString) {
         } else if (dieTerm === "x") {
             dice.push(mult())
             lastOperator = "x"
+        } else if (!/^\d+d\d+/.test(dieTerm)) {
+            // Words such as "Special" or "Ion" are notes, not dice.
+            if (dice.at(-1)?.operator) dice.pop();
         } else {
             let diceTokens = dieTerm.split("/");
             diceTokens.forEach((token, i) => {
@@ -1610,14 +1539,11 @@ export function crunchyCrit(roll) {
     const terms = [];
     let max = 0;
 
-    for (let term of roll.terms) {
-        terms.push(term);
-        if (term instanceof foundry.dice.terms.DiceTerm) {
-            max += term.faces * term.number
-        } else if (term instanceof foundry.dice.terms.NumericTerm) {
-            max += term.number
-        }
+    for (const part of splitTerms(roll.terms)) {
+        const highest = part.terms.reduce((total, term) => term.operator ? total : total * (term.faces ?? 1) * term.number, 1);
+        max += part.sign === "-" ? -highest : highest;
     }
+    terms.push(...roll.terms);
     terms.push(new foundry.dice.terms.OperatorTerm({operator: "+"}))
     terms.push(new foundry.dice.terms.NumericTerm({number: max}))
 
@@ -1698,54 +1624,3 @@ function modifyRollForCriticalEvenOnAreaAttack(attack, damageRoll) {
     }
     return damageRoll;
 }
-
-
-function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
-    let reflexDefense = actor.system.defense.reflex.total;
-    const attackRollTotal = parseInt(attackRoll.total);
-    let isMiss = Attack.isMiss(attackRollTotal, reflexDefense, autoHit, autoMiss)
-    const hitsTargetedArea = attackRollTotal >= 10;
-    isMiss = areaAttack ? isMiss || !hitsTargetedArea : isMiss
-    let isHalfDamage = areaAttack && hitsTargetedArea && isMiss;
-
-    let targetResult;
-    if (critical) {
-        targetResult = "Critical Hit!";
-    } else if (autoHit) {
-        targetResult = "Hit";
-    } else if (isHalfDamage) {
-        targetResult = "Half Damage";
-    } else if (autoMiss) {
-        targetResult = "Automatic Miss";
-    } else if (isMiss) {
-        targetResult = "Miss";
-    } else {
-        targetResult = "Hit";
-    }
-
-    let conditionalDefenses =
-        getInheritableAttribute({
-            entity: actor,
-            attributeKey: ["reflexDefenseBonus"],
-            attributeFilter: attr => !!attr.modifier,
-            reduce: "VALUES"
-        });
-    return {
-        name: actor.name,
-        defense: reflexDefense,
-        defenseType: 'Ref',
-        adjustedAttackRoll: attackRollTotal,
-        highlight: targetResult.includes("Miss") ? "miss" : "hit",
-        result: targetResult,
-        conditionalDefenses: conditionalDefenses,
-        uuid: actor.uuid,
-        notes: attack.notes,
-        damage: damage.total,
-        damageType: attack.type,
-    }
-}
-
-function toTargets(actors, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
-    return actors.map((a) => toTarget(a, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack));
-}
-

@@ -1,14 +1,19 @@
-
-
-
-.vehicle-station{
-  width:200px;
-  height:250px;
-}
-.crew-member-portrait{
-  height: 200px;
-  background-position: center center;
-  background-repeat: no-repeat;
+.vehicle-stations-header { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.vehicle-station {
+  display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 8px 10px;
+  &.empty { border-style: dashed; }
+  .station-heading { display: flex; justify-content: space-between; align-items: center;
+    h3 { margin: 0; border: none; font-size: 0.875rem; font-weight: 700; color: var(--color-foreground); }
+  }
+  .station-crew { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700;
+    img { flex: 0 0 48px; width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--sheet-line); border-radius: 4px; }
+    i { flex: 0 0 48px; text-align: center; font-size: 1.25rem; }
+  }
+  &.empty .station-crew { font-weight: 400; font-size: 0.8125rem; color: var(--sheet-muted); }
+  .station-cover { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem;
+    label { color: var(--sheet-muted); }
+    select { flex: 1; min-width: 0; height: 28px; font-size: 0.8125rem; }
+  }
 }
 
 //.vehicle-summary-header {

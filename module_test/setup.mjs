@@ -53,7 +53,8 @@ global.foundry = {
   },
   canvas: {
     placeables: {
-        MeasuredTemplate: class {}
+        MeasuredTemplate: class {},
+        tokens: {TokenRuler: class {}}
     }
   },
   applications: {

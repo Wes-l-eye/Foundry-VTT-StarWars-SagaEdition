@@ -1,0 +1,31 @@
+#swse-effects-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin: 16px 8px 8px 0;
+  max-height: calc(100vh - 220px);
+  flex-wrap: wrap-reverse;
+  pointer-events: none;
+
+  .effect-icon {
+    position: relative;
+    pointer-events: auto;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 2px;
+    background: #181c28;
+    border: 1px solid #e8a030;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover { filter: brightness(1.2); }
+    &:focus-visible { outline: 2px solid #fff; }
+    img { width: 100%; height: 100%; object-fit: contain; border: none; }
+  }
+}
+.swse-effect-tooltip { max-width: 300px; text-align: left; .effect-hint { margin-top: 4px; color: #9aa4b5; font-size: 0.8125rem; } }
+
+.swse-effects-ended { display: flex; align-items: baseline; gap: 8px; }

@@ -1,3 +1,4 @@
+import {refreshCards} from "../chat/chat-messages.mjs";
 import {commonHomebrewOptions, darthauthorHomebrewOptions, lilLiteralistHomebrewOptions} from "./homebrew.mjs";
 import {registerCSSColor} from "./helper-functions.mjs";
 
@@ -69,12 +70,68 @@ function colorConfiguration() {
 }
 
 function systemOptions() {
-    game.settings.register("swse", "enableTargetResultsOnAttackCard", {
-        name: "Enable Target Results on attack rolls for targeted actors.",
-        hint: "Results require that a token is linked to an actor, because Reflex Defense is on that sheet.",
+    game.settings.register("swse", "showAttackResults", {
+        name: "Show hit or miss on attack cards",
+        hint: "Compares an attack roll with the Reflex Defense of each target.",
+        scope: "world",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
+    game.settings.register("swse", "showDefensesToPlayers", {
+        name: "Show target defenses to players",
+        hint: "Players see the target's Reflex Defense, and by how much an attack hit or missed. When off, only GMs do. Also changes cards already in chat.",
         scope: "world",
         config: true,
         default: false,
+        type: Boolean,
+        onChange: () => refreshCards()
+    });
+
+    game.settings.register("swse", "attackAndDamageTogether", {
+        name: "Roll attack and damage together",
+        hint: "Attacks show damage straight away on the same card, instead of a Damage button.",
+        scope: "client",
+        config: true,
+        default: false,
+        type: Boolean
+    });
+
+    game.settings.register("swse", "showCheckDialogs", {
+        name: "Show the modifier window for attacks and checks",
+        hint: "Choose modifiers before rolling. Hold Shift when you click to do the opposite.",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
+    game.settings.register("swse", "showEffectsPanel", {
+        name: "Show effects on screen",
+        hint: "Show the selected character's conditions and effects as icons next to the sidebar. Right-click an icon to remove it.",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean,
+        onChange: () => Hooks.callAll("controlToken")
+    });
+
+    game.settings.register("swse", "showMovementColors", {
+        name: "Color movement by speed",
+        hint: "When you move a token, color its path green for one move, yellow for two, orange for running and red for farther than it can go.",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
+    game.settings.register("swse", "showDamageDialogs", {
+        name: "Show the modifier window for damage",
+        hint: "Choose modifiers before rolling damage. Hold Shift when you click to do the opposite.",
+        scope: "client",
+        config: true,
+        default: true,
         type: Boolean
     });
 

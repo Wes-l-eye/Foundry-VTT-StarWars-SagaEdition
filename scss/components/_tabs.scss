@@ -18,19 +18,39 @@
 // }
 
 .tabs {
-  height: 40px;
-  border-top: 1px solid #AAA;
-  border-bottom: 1px solid #AAA;
+  display: flex;
+  flex-direction: row;
+  height: 36px;
+  border-top: 1px solid var(--color-foreground);
+  border-bottom: 1px solid var(--color-foreground);
 
   .item {
-    line-height: 40px;
+    line-height: 36px;
+    font-size: 0.75rem;
     font-weight: bold;
-    flex-grow: 1;
+    flex: 1 1 0;          // equal-width distribution
+    min-width: 44px;      // never collapse below this
+    text-align: center;
+    color: var(--color-foreground);
+    padding: 0 4px;
+    border-radius: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background: rgba(107, 174, 214, 0.18); // rgba instead of color-mix() for compat
+      text-shadow: none;
+      color: var(--color-foreground);
+    }
   }
 
   .item.active {
-    text-decoration: underline;
+    text-decoration: none;
     text-shadow: none;
+    background: var(--color-foreground);
+    color: var(--color-background);
   }
 }
 

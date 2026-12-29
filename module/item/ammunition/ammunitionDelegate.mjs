@@ -1,6 +1,7 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {SWSEItemSheet} from "../item-sheet.mjs";
 import {selectItemFromArray} from "../../common/helpers.mjs";
+import {ejectedChanges, loadRounds} from "./rounds.mjs";
 
 export async function onAmmunition(event){
     event.preventDefault();
@@ -37,10 +38,11 @@ export async function onAmmunition(event){
 
 function ammunitionItem(itemId) {
     if(this instanceof SWSEItemSheet){
-        return this.object
+        return this.document
     }
     let split = itemId.split(".");
-    return this.object.items.get(itemId) || this.object.items.get(split[split.length - 1]);
+    const items = this.document.items;
+    return items.get(itemId) || items.get(split[split.length - 1]);
 }
 
 export class ItemAmmunitionDelegate {
@@ -156,14 +158,9 @@ export class ItemAmmunitionDelegate {
         if (!((force || ammunition.value === 0) && queue.length > 0 && queue[0])) {
             return;
         }
-        let spentAmmo = this.item.parent.items.get(queue[0])
-        spentAmmo.hide(false)
-        await spentAmmo.addChanges([
-            {key: "suffix", value: "(Spent)"},
-            {key: "spent", value: true}
-        ])
-        const capacity = queue.length > 1 ? this.getCapacity(type) : 0;
-        await this.setAmmunition(type, {queue: queue.filter(id => id !== queue[0]), value: capacity});
+        await this.#takeOut(queue[0], 0, type);
+        const remaining = queue.filter(id => id !== queue[0]);
+        await this.setAmmunition(type, {queue: remaining, value: await this.#startOn(remaining[0], type)});
     }
 
     async decreaseAmmunition(type, count = 1) {
@@ -204,12 +201,32 @@ export class ItemAmmunitionDelegate {
     }
 
     async eject(type){
-        const queue = this.getAmmunition(type).queue;
-        for (const queuedAmmo of queue) {
-            let ammoItem = this.item.parent.items.get(queuedAmmo);
-            ammoItem?.hide(false);
-        }
-        await this.setAmmunition(type, {queue: []});
+        const {queue = [], value = 0} = this.getAmmunition(type);
+        if (!queue.length) return;
+        // Only the first one was being fired from.
+        const [first, ...others] = queue;
+        await this.#takeOut(first, value, type);
+        for (const id of others) await this.item.parent.items.get(id)?.hide(false);
+        await this.setAmmunition(type, {queue: [], value: 0});
+    }
+
+    /** Put ammunition back in the inventory, marked with the rounds it has left. */
+    async #takeOut(id, left, type) {
+        const ammoItem = this.item.parent.items.get(id);
+        if (!ammoItem) return;
+        await ammoItem.hide(false);
+        const changes = ejectedChanges(left, this.getCapacity(type));
+        if (changes.length) await ammoItem.addChanges(changes);
+    }
+
+    /** Start firing from loaded ammunition. Returns the rounds in it. */
+    async #startOn(id, type) {
+        const ammoItem = this.item.parent.items.get(id);
+        if (!ammoItem) return 0;
+        const current = Object.values(ammoItem.system.changes ?? {});
+        const {rounds, changes} = loadRounds(current, this.getCapacity(type));
+        if (changes.length !== current.length) await ammoItem.setAttributes(changes);
+        return rounds;
     }
 
     async reload(type) {
@@ -217,6 +234,8 @@ export class ItemAmmunitionDelegate {
         if (this.ammoCapacity(type) <= queue.length) {
             return;
         }
+
+        const wasEmpty = !queue.length;
 
 //THIS SHOULD LOAD FROM THE QUEUE FIRST
         if (!this.item.parent) {
@@ -247,7 +266,7 @@ export class ItemAmmunitionDelegate {
 
                 foundry.applications.api.DialogV2.wait({
                     window: {title: "Insufficient Ammunition"},
-                    content: `You does not have any ${type} ammunition in your.  Clicking "Ignore" will reload your weapon, but weapons with special ammunition might not work as expected.`,
+                    content: `You do not have any ${type} ammunition.  Clicking "Ignore" will reload your weapon, but weapons with special ammunition might not work as expected.`,
                     buttons: [
                         {action: "ok", label: "Ok", default: true, callback: () => false},
                         {
@@ -259,8 +278,9 @@ export class ItemAmmunitionDelegate {
                     ]
                 });
             }
-        } else {
-            await this.setAmmunition(type, {value: this.getCapacity(type)});
+        } else if (wasEmpty) {
+            const [first] = this.getAmmunition(type).queue;
+            await this.setAmmunition(type, {value: await this.#startOn(first, type)});
         }
     }
 

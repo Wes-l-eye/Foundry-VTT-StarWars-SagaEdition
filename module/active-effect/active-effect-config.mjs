@@ -6,6 +6,7 @@ import {
     onToggle
 } from "../common/listeners.mjs";
 import {changeTypeChoices, getChangeType, getEffectChanges} from "./effect-changes.mjs";
+import {ENDINGS, endingOf} from "./effect-ending.mjs";
 import {enrichForSheet} from "../common/enrich.mjs";
 
 /**
@@ -60,9 +61,16 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
             obj[unit] = unit.charAt(0).toUpperCase() + unit.slice(1);
             return obj;
         }, {});
+        const ending = this._customEnding ? "custom" : endingOf(source.duration);
+        context.customEnding = ending === "custom";
+        context.ending = ending;
+        context.endings = Object.fromEntries([...Object.keys(ENDINGS), "custom"]
+            .map(key => [key, game.i18n.localize(`SWSE.Effect.Ending.${key}`)]));
+        context.expiryEvents = Object.fromEntries(CONST.ACTIVE_EFFECT_EXPIRY_EVENTS
+            .map(event => [event, game.i18n.localize(`EFFECT.DURATION.EXPIRY_EVENTS.${event}`)]));
         const start = source.start ?? {};
         if (Number.isFinite(start.round)) {
-            context.startLabel = game.i18n.localize("SWSE.Effect.StartRoundTurn", {round: start.round, turn: start.turn ?? 0});
+            context.startLabel = game.i18n.format("SWSE.Effect.StartRoundTurn", {round: start.round, turn: (start.turn ?? 0) + 1});
         }
         context.enriched = {description: await enrichForSheet(source.flags?.swse?.description, effect)};
         return context;
@@ -111,6 +119,14 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
 
         html.querySelectorAll(".toggle[data-toggle-id]")
             .forEach(el => el.addEventListener("click", onToggle.bind(this)));
+
+        html.querySelector("select.effect-ending")?.addEventListener("change", ev => {
+            ev.stopPropagation();
+            const ending = ENDINGS[ev.currentTarget.value];
+            this._customEnding = !ending;
+            if (ending) this.document.update({duration: {...ending}});
+            else this.render();
+        });
 
         // The enabled box is unnamed (it is the inverse of `disabled`), so it writes through the effect's own
         // disable(), which also handles linked effects.

@@ -69,13 +69,12 @@ export async function generationTests(quench) {
                     assert.equal(actor.defense.will.total, 8)
                     assert.equal(actor.defense.damageThreshold.total, 26, "damage threshold")
 
-                    assert.equal(actor.system.attributeGenerationType, "Manual")
-                    assert.equal(actor.system.attributes.str.total, 26)
-                    assert.equal(actor.system.attributes.dex.total, 9)
-                    assert.equal(actor.system.attributes.con.total, 23)
-                    assert.equal(actor.system.attributes.int.total, 2)
-                    assert.equal(actor.system.attributes.wis.total, 7)
-                    assert.equal(actor.system.attributes.cha.total, 15)
+                    assert.equal(actor.system.abilities.str.value, 26)
+                    assert.equal(actor.system.abilities.dex.value, 9)
+                    assert.equal(actor.system.abilities.con.value, 23)
+                    assert.equal(actor.system.abilities.int.value, 2)
+                    assert.equal(actor.system.abilities.wis.value, 7)
+                    assert.equal(actor.system.abilities.cha.value, 15)
 
                     actor.delete()
                 })
@@ -95,13 +94,12 @@ export async function generationTests(quench) {
                         assert.equal(actor.defense.will.total, 13)
                         assert.equal(actor.defense.damageThreshold.total, 23, "damage threshold")
 
-                        assert.equal(actor.system.attributeGenerationType, "Manual")
-                        assert.equal(actor.system.attributes.str.total, 20)
-                        assert.equal(actor.system.attributes.dex.total, 14)
-                        assert.equal(actor.system.attributes.con.total, 10)
-                        assert.equal(actor.system.attributes.int.total, 10)
-                        assert.equal(actor.system.attributes.wis.total, 14)
-                        assert.equal(actor.system.attributes.cha.total, 6)
+                        assert.equal(actor.system.abilities.str.value, 20)
+                        assert.equal(actor.system.abilities.dex.value, 14)
+                        assert.isTrue(actor.isDroid, "droids ignore Constitution")
+                        assert.equal(actor.system.abilities.int.value, 10)
+                        assert.equal(actor.system.abilities.wis.value, 14)
+                        assert.equal(actor.system.abilities.cha.value, 6)
 
                         assert.includeMembers(actor.items.map(i => i.name), ['Quadanium Plating'])
                     }, {
@@ -127,9 +125,9 @@ export async function generationTests(quench) {
                         assert.equal(actor.defense.damageThreshold.total, 46, "damage threshold");
 
                         // Vehicle Stats
-                        assert.equal(actor.system.attributes.str.total, 42, "strength");
-                        assert.equal(actor.system.attributes.dex.total, 22, "dexterity");
-                        assert.equal(actor.system.attributes.int.total, 16, "intelligence");
+                        assert.equal(actor.system.abilities.str.value, 42, "strength");
+                        assert.equal(actor.system.abilities.dex.value, 22, "dexterity");
+                        assert.equal(actor.system.abilities.int.value, 16, "intelligence");
 
                         // Speed and Movement
                         //assert.equal(actor.system.speed.fly, 16, "fly speed");

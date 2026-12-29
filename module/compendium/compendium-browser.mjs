@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {meetsPrerequisites, formatPrerequisites} from "../prerequisite.mjs";
+import {prerequisiteQuery, splitSearch} from "./search-query.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
 
 export const naturalSort = function (arr, propertyKey = "") {
@@ -418,7 +419,8 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
                 talentTree: item.system?.talentTree,
                 groupTypes: item.system?.possibleProviders || [],
                 subType: item.system?.subtype,
-                isExotic: item.system?.subtype?.toLowerCase().includes("exotic")
+                isExotic: item.system?.subtype?.toLowerCase().includes("exotic"),
+                prerequisiteText: item.system?.prerequisite?.text || "",
             },
         };
     }
@@ -552,18 +554,13 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
     }
 
     do_filter(raw_string) {
-        const filter = async (query) => {
+        const filter = async (query, prerequisites) => {
             this.filterQuery = query;
+            this.prerequisiteQuery = prerequisites;
             await this._filterResults();
         };
 
-        const terms = raw_string.split(" ");
-        const filterStrings = [];
-        const searchTerms = [];
-        for (const term of terms) {
-            if (term.startsWith("-")) filterStrings.push(term);
-            else searchTerms.push(term);
-        }
+        const {filters: filterStrings, text: groomedString} = splitSearch(raw_string);
 
         this.postFilters = this.generateFilters(filterStrings);
         if (!game.settings.get("swse", "enableHomebrewContent")) {
@@ -573,10 +570,10 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
             });
         }
 
-        const groomedString = searchTerms.join(" ").trim();
         this.searchString = groomedString;
         if (this._filterTimeout) { clearTimeout(this._filterTimeout); this._filterTimeout = null; }
-        this._filterTimeout = setTimeout(() => filter(new RegExp(RegExp.escape(groomedString), "i")), 100);
+        this._filterTimeout = setTimeout(() =>
+            filter(new RegExp(RegExp.escape(groomedString), "i"), prerequisiteQuery(groomedString)), 100);
     }
 
     generateFilters(filterStrings) {
@@ -602,6 +599,12 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
                 if (!this.browserActor) return true;
                 const el = this._computeEligibility(item);
                 return el.eligible && el.hasSlot !== false;
+            }};
+        } else if (filterString.startsWith("-notowned") || filterString.startsWith("-not-owned")) {
+            // Hide items the actor already owns — useful when browsing for what to add next.
+            return {type: 'notowned', test: item => {
+                if (!this.browserActor) return true;
+                return !this.ownedKeys.has(`${item.type}:${(item.name || "").toLowerCase()}`);
             }};
         }
     }
@@ -662,6 +665,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
             && !this.filterQuery.test(item.talentTree)
             && !this.filterQuery.test(item.type)
             && !this.filterQuery.test(item.subType)
+            && !(this.prerequisiteQuery ?? this.filterQuery).test(item.prerequisiteText)
             && !matchesProviderGroup) return false;
 
         const groupedFilters = {};

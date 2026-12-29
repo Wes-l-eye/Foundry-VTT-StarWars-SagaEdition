@@ -1,0 +1,95 @@
+{{!-- Always visible next to the tabs: what a player needs during a fight --}}
+<aside class="sheet-sidebar">
+    <img class="sidebar-portrait" src="{{actor.img}}" alt="{{actor.name}}" data-edit="img" title="{{actor.name}}"/>
+
+    <section class="sidebar-box hit-points">
+        <h3>Hit Points</h3>
+        <div class="hp-line">
+            <input id="currentHealth" type="number" name="system.health.value" value="{{actor.health.value}}" data-dtype="Number" aria-label="Current hit points"/>
+            <span class="hp-of">/</span>
+            <span class="hp-max numeric-override" data-override="{{actor.health.override}}" data-context="health"
+                  data-override-name="Total Health" data-override-key="system.health.override" title="Maximum hit points">{{actor.health.max}}</span>
+        </div>
+        <div class="hp-bar"><div style="width: {{sidebar.healthPercent}}%"></div></div>
+        <dl class="stat-pairs">
+            <div title="An attack that deals at least this much damage moves you down the condition track"><dt>Threshold</dt><dd>{{actor.system.defense.damageThreshold.total}}</dd></div>
+            <div title="Damage Reduction"><dt>DR</dt><dd>{{actor.defense.damageReduction}}</dd></div>
+        </dl>
+        {{#if actor.shields.max}}
+        <div class="shield-line">
+            <span class="numeric-override" data-override="{{actor.shields.override}}" data-override-name="Total Shields" data-override-key="system.shields.override">Shields</span>
+            <input id="currentShield" type="number" name="system.shields.value" value="{{actor.shields.value}}" data-dtype="Number" aria-label="Current shields"/>
+            <span>/ {{actor.shields.max}}</span>
+            <a data-action="shield" data-action-type="minus" title="Shield -5"><i class="fas fa-minus"></i></a>
+            <a data-action="shield" data-action-type="plus" title="Shield +5"><i class="fas fa-plus"></i></a>
+            <a data-action="shield" data-action-type="toggle" title="Toggle Shield {{#if actor.shields.active}}Off{{else}}On{{/if}}"><i class="fas fa-shield-virus"></i></a>
+        </div>
+        {{#if actor.shields.failureChance}}<div class="sidebar-note">Failure chance {{actor.shields.failureChance}}</div>{{/if}}
+        {{/if}}
+    </section>
+
+    <section class="sidebar-box">
+        <h3>Defenses <a data-action="to-chat" data-action-type="defense" title="Show in chat"><i class="fas fa-comment"></i></a></h3>
+        <div class="defense-shields">
+            {{#each sidebar.defenses as |def|}}
+                <div class="defense-shield" title="{{def.tooltip}}">
+                    <span class="defense-value"><i class="fas fa-shield"></i><b>{{def.total}}</b></span>
+                    <span class="defense-name">{{def.label}}</span>
+                </div>
+            {{/each}}
+        </div>
+        {{#if sidebar.flatFooted}}<div class="sidebar-note">Flat-footed Reflex <b>{{sidebar.flatFooted}}</b></div>{{/if}}
+    </section>
+
+    <section class="sidebar-box">
+        <h3>Condition{{#if actor.condition}} <button type="button" data-action="recover" title="Spend a swift action to recover">Recover {{actor.recoveryActions}}/{{actor.totalRecoveryActions}}</button>{{/if}}</h3>
+        <div class="condition-steps">
+            {{#each sidebar.conditions as |step|}}
+                <label class="condition-step{{#if step.active}} active{{/if}}{{#if step.passed}} passed{{/if}}" title="{{step.title}}">
+                    <input class="condition-radio" type="radio" name="condition-{{../actor.id}}" value="{{step.value}}"{{#if step.active}} checked{{/if}}/>
+                    <span>{{step.label}}</span>
+                </label>
+            {{/each}}
+        </div>
+    </section>
+
+    <section class="sidebar-box quick-rolls">
+        {{#each sidebar.rolls as |roll|}}
+            <a class="rollable quick-roll{{#if roll.variable}} draggable{{/if}}" title="Roll 1d20 {{roll.value}}" data-label="{{roll.label}}" data-roll="{{roll.formula}}"
+               {{#if roll.variable}}data-key="{{roll.variable}}" data-variable="{{roll.variable}}" data-type="skill"{{/if}}><span>{{roll.label}}</span><b>{{roll.value}}</b></a>
+        {{/each}}
+        <div class="quick-roll" title="{{actor.speed}}"><span>Speed</span><b>{{sidebar.speed}}</b></div>
+    </section>
+
+    {{#unless sidebar.isVehicle}}
+    <section class="sidebar-box resources">
+        {{#unless actor.isFollower}}
+        <div class="resource-line">
+            <label for="forcePoints">Force Points</label>
+            <a class="rollable force-point-spend" title="Spend a Force Point (roll {{actor.forcePoints.roll}})" data-label="Force Point" data-roll="{{actor.forcePoints.roll}}"><i class="fas fa-dice-d20"></i></a>
+            <input id="forcePoints" type="number" name="system.forcePoints" value="{{actor.forcePoints.quantity}}" data-dtype="Number"/>
+        </div>
+        <div class="resource-line">
+            <label for="destinyPoints">Destiny Points</label>
+            <input id="destinyPoints" type="number" name="system.destinyPoints" value="{{actor.system.destinyPoints}}" data-dtype="Number"/>
+        </div>
+        {{/unless}}
+        <div class="resource-line" title="Second winds per day. Only one can be used per encounter.">
+            <span>Second Wind</span>
+            <span class="resource-boxes">
+            {{#times actor.secondWind.perDay}}
+                <input data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.toggles.secondWinds.{{this}}" {{#if (lookup ../actor.system.toggles.secondWinds this)}}checked{{/if}}>
+            {{/times}}
+            </span>
+        </div>
+        <div class="resource-line" title="You can usually only accept first aid once per day">
+            <span>First Aid</span>
+            <span class="resource-boxes">
+            {{#times actor.firstAid.perDay}}
+                <input data-action="toggle-first-aid" title="Performed" type="checkbox" data-name="system.toggles.firstAid.{{this}}" {{#if (lookup ../actor.system.toggles.firstAid this)}}checked{{/if}}>
+            {{/times}}
+            </span>
+        </div>
+    </section>
+    {{/unless}}
+</aside>

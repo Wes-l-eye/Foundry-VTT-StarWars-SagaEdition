@@ -1,8 +1,11 @@
 import {SimpleCache} from "../../common/simple-cache.mjs";
 import {Attack, TemplatePlacementCancelled} from "./attack.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
-import {equippedItems, getBonusString, handleAttackSelect} from "../../common/util.mjs";
+import {equippedItems, toNumber} from "../../common/util.mjs";
+import {fullAttackModifiers, plainFormula, signed} from "../../roll/roll-parts.mjs";
+import {rollAttack} from "./strike.mjs";
 import {createAttackMacro} from "../../swse.mjs";
+import {mountStation} from "../data/legacy.mjs";
 
 
 export class AttackDelegate {
@@ -64,15 +67,9 @@ export class AttackDelegate {
     }
 
     getCrewPosition(equipmentSlot) {
-
-        if (equipmentSlot === "pilotInstalled") {
-            return "Pilot";
-        } else if (equipmentSlot.startsWith("gunnerInstalled")) {
-            return equipmentSlot.replace("gunnerInstalled", "Gunner")
-        } else {
-            console.log(equipmentSlot)
-        }
-        return undefined;
+        const station = mountStation(equipmentSlot);
+        if (!station) return "";
+        return station.position === "Gunner" ? `Gunner${station.slot}` : station.position;
     }
 
     /**
@@ -115,7 +112,7 @@ export class AttackDelegate {
 
             const subtypes = equippedWeapons.map(item => item.isExotic ? item.name : item.system.subtype).distinct()
 
-            beastAttacks = equippedWeapons.filter(item => item.type === "beastAttack")
+            beastAttacks = this.actor.naturalWeapons.length
 
             attacksFromDoubleAttack = doubleAttack.filter(x => subtypes.includes(x)).length > 0 ? 1 : 0;
             attacksFromTripleAttack = tripleAttack.filter(x => subtypes.includes(x)).length > 0 ? 1 : 0;
@@ -159,22 +156,6 @@ export class AttackDelegate {
     }
 
 
-    async getAttackDialogueContent(attackCount, doubleAttack, tripleAttack) {
-
-        let template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-dialogue.hbs")
-
-        const resolvedAttacks = this.attackOptions(doubleAttack, tripleAttack)
-
-        let selectedAttacks = [];
-        for(let i =0; i < attackCount; i++){
-            selectedAttacks.push(null)
-        }
-
-        return template({selectedAttacks, availableAttacks: resolvedAttacks.map(attack => attack.summary)});
-    }
-
-
-
     /**
      *
      * @param event
@@ -184,55 +165,108 @@ export class AttackDelegate {
     async createAttackDialog(event, context) {
         await makeAttack(context)
     }
+    /**
+     * The full attack window: choose the attacks, and see the penalties they give each other.
+     * @return {Promise<Attack[]|null>} null when the window was closed
+     */
     async getAttacksFromUserSelection() {
-        const {doubleAttack, tripleAttack, attackCount} = this.getAttackDetails()
+        const {doubleAttack, tripleAttack, attackCount} = this.getAttackDetails();
+        const options = this.attackOptions(doubleAttack, tripleAttack);
+        if (!options.length) return [];
+        const dualWeaponModifier = this.dualWeaponModifier;
+        const others = this.multipleAttackModifiers.map(m => toNumber(m.value ?? m));
 
-        return await foundry.applications.api.DialogV2.wait({
-                window: {title: "Attack"},
-                content: await this.getAttackDialogueContent(attackCount, doubleAttack, tripleAttack),
-                buttons: [
-                    {
-                        action: "attack",
-                        label: "Attack",
-                        default: true,
-                        callback: (event, button, dialog) => {
-                            let selects = dialog.element.querySelectorAll("select.attack-id");
-                            let attackKeys = [];
-                            for (const select of selects) {
-                                attackKeys.push(select.value)
-                            }
-                            return attackKeys
-                        }
-                    },
-                    {
-                        action: "saveMacro",
-                        label: "Save Macro",
-                        callback: async (event, button, dialog) => {
-                            let selects = dialog.element.querySelectorAll("select.attack-id");
-                            let attackKeys = [];
-                            let attackNames = [];
-                            for (const select of selects) {
-                                attackKeys.push(select.value)
-                                attackNames.push(select.selectedOptions[0].label)
-                            }
+        // Start with what the character can do: one attack per weapon, then the extra attacks from feats.
+        const firstOf = test => options.findIndex((o, i) => !chosen.includes(i) && test(o.options));
+        const chosen = [];
+        for (let slot = 0; slot < attackCount; slot++) {
+            let index = firstOf(o => o.standardAttack || o.beastAttack);
+            if (index < 0) index = firstOf(o => o.doubleAttack);
+            if (index < 0) index = firstOf(o => o.tripleAttack);
+            chosen.push(index);
+        }
+        const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/swse/templates/actor/parts/attack/attack-dialogue.hbs", {
+                slots: chosen.map((selected, i) => ({
+                    number: i + 1,
+                    options: options.map((option, index) => ({index, name: option.name, selected: index === selected}))
+                }))
+            });
 
-                            let data = {
-                                attackKeys,
-                                actorId: this.actor.id,
-                                actorName: this.actor.name,
-                                label: `Full Attack: ${attackNames.join(", ")}`
-                            };
+        const read = form => [...form.querySelectorAll("select.attack-id")]
+            .map(select => options[Number(select.value)]).filter(o => !!o);
+        const prepare = form => {
+            const picked = read(form);
+            const modifiers = fullAttackModifiers(picked.map(o => o.options), dualWeaponModifier, others);
+            return picked.map(option => {
+                const attack = option.clone();
+                attack.withModifiers(foundry.utils.deepClone(modifiers));
+                return attack;
+            });
+        };
 
-                            await createAttackMacro(data)
+        return foundry.applications.api.DialogV2.wait({
+            window: {title: `Full Attack: ${this.actor.name}`},
+            classes: ["swse", "swse-roll-dialog"],
+            position: {width: 440},
+            content,
+            rejectClose: false,
+            buttons: [
+                {
+                    action: "attack",
+                    label: "Attack",
+                    icon: "fa-solid fa-dice-d20",
+                    default: true,
+                    callback: (event, button, dialog) => prepare(dialog.element)
+                },
+                {
+                    action: "saveMacro",
+                    label: "Save Macro",
+                    icon: "fa-solid fa-floppy-disk",
+                    callback: async (event, button, dialog) => {
+                        const attacks = prepare(dialog.element);
+                        if (!attacks.length) return null;
+                        await createAttackMacro({
+                            attacks: attacks.map(a => a.toJSON),
+                            attackKeys: [],
+                            actorId: this.actor.id,
+                            actorUUID: this.actor.uuid,
+                            actorName: this.actor.name,
+                            label: `Full Attack: ${attacks.map(a => a.name).join(", ")}`
+                        });
+                        return null;
+                    }
+                }
+            ],
+            render: (event, dialog) => {
+                const form = dialog.element;
+                const selects = [...form.querySelectorAll("select.attack-id")];
+                const refresh = () => {
+                    const has = key => read(form).some(o => o.options[key]);
+                    const taken = selects.map(select => select.value);
+                    for (const select of selects) {
+                        for (const option of select.options) {
+                            const attack = options[Number(option.value)];
+                            option.disabled = !!attack && !option.selected && (taken.includes(option.value)
+                                || (attack.options.doubleAttack && (!has("standardAttack") || has("doubleAttack")))
+                                || (attack.options.tripleAttack && (!has("doubleAttack") || has("tripleAttack"))));
                         }
                     }
-                ],
-                render: (event, dialog) => {
-                    let selects = dialog.element.querySelectorAll("select.attack-id");
-                    handleAttackSelect(selects);
-                    selects.forEach(s => s.addEventListener("change", () => handleAttackSelect(selects)));
-                }
-        })
+                    const prepared = prepare(form);
+                    let i = 0;
+                    for (const select of selects) {
+                        const attack = options[Number(select.value)] ? prepared[i++] : null;
+                        select.closest(".attack-slot").querySelector(".attack-bonus").textContent =
+                            attack ? (attack.attackRoll ? plainFormula(attack.attackRoll) : "").replace(/^1d20\s*/, "").replace(/\s/g, "") || "+0" : "";
+                    }
+                    const list = fullAttackModifiers(read(form).map(o => o.options), dualWeaponModifier, others);
+                    form.querySelector(".attack-penalties").textContent =
+                        list.length ? list.map(m => `${m.source} ${signed(m.value)}`).join(", ") : "No penalty";
+                };
+                selects.forEach(select => select.addEventListener("change", refresh));
+                refresh();
+            }
+        });
     }
 
 }
@@ -240,299 +274,6 @@ export class AttackDelegate {
 function getHands(actor) {
     return 2;
 }
-
-function getAttackWindowTitle(context) {
-    if (context.type === "fullAttack") {
-        return "Full Attack";
-    }
-    return "Single Attack";
-}
-
-function getActiveAttacks(html, dualWeaponModifier, multipleAttackModifiers) {
-    let attacks = [];
-    let attackBlocks = html.querySelectorAll(".attack.panel");
-    let selects = html.querySelectorAll("select.attack-id");
-    let attackMods = getAttackMods(selects, dualWeaponModifier, multipleAttackModifiers);
-    let damageMods = [];
-    for (let attackBlock of attackBlocks) {
-        let attackFromBlock = createAttackFromAttackBlock(attackBlock, attackMods, damageMods);
-        if (!!attackFromBlock) {
-            attacks.push(attackFromBlock);
-        }
-    }
-    return attacks;
-}
-
-function modifyForFullAttack(doubleAttack, actor, tripleAttack, availableAttacks, dualWeaponModifier) {
-    doubleAttack = getInheritableAttribute({
-        entity: actor,
-        attributeKey: "doubleAttack",
-        reduce: "VALUES"
-    });
-    tripleAttack = getInheritableAttribute({
-        entity: actor,
-        attributeKey: "tripleAttack",
-        reduce: "VALUES"
-    });
-
-    let items = equippedItems(actor)
-    let doubleAttackBonus = 0;
-    let tripleAttackBonus = 0;
-    let availableWeapons = 0
-    let beastAttacks = 0;
-    for (let item of items) {
-        availableWeapons = Math.min(availableWeapons + (item.isDoubleWeapon ? 2 : 1) + (item.system.quantity > 1 ? 2 : 1), 2);
-        //TODO support exotic weapons
-        let subtype = item.system.subtype;
-        if (doubleAttack.includes(subtype)) {
-            doubleAttackBonus = 1;
-        }
-        if (tripleAttack.includes(subtype)) {
-            tripleAttackBonus = 1;
-        }
-        if (item.type === "beastAttack") {
-            beastAttacks++;
-        }
-    }
-    availableAttacks = Math.max(availableWeapons + doubleAttackBonus + tripleAttackBonus, beastAttacks, 1)
-
-
-    //how many attacks?
-    //
-    //how many provided attacks from weapons max 2
-    //+1 if has double attack and equipped item
-    //+1 if has triple attack and equipped item
-
-    let dualWeaponModifiers = getInheritableAttribute({
-        entity: actor,
-        attributeKey: "dualWeaponModifier",
-        reduce: "NUMERIC_VALUES"
-    });
-    dualWeaponModifier = dualWeaponModifiers.reduce((a, b) => Math.max(a, b), -10)
-    return {doubleAttack, tripleAttack, availableAttacks, dualWeaponModifier};
-}
-
-
-function getAttackMods(selects, dualWeaponModifier, multipleAttackModifiers) {
-    let isDoubleAttack = false;
-    let isTripleAttack = false;
-    let standardAttacks = 0;
-    let beastAttacks = 0;
-    for (let select of selects) {
-        if (select.value === "--") {
-            continue;
-        }
-        let attack = JSON.parse(unescape(select.value));
-        let options = attack.options
-        if (options.doubleAttack) {
-            isDoubleAttack = true;
-        }
-        if (options.tripleAttack) {
-            isTripleAttack = true;
-        }
-        if (options.standardAttack) {
-            standardAttacks++;
-        }
-        if (options.beastAttack) {
-            beastAttacks++;
-        }
-    }
-
-
-
-
-    let attackMods = []
-    if (isDoubleAttack) {
-        attackMods.push({value: -5, source: "Double Attack", type: "attack"});
-    }
-    if (isTripleAttack) {
-        attackMods.push({value: -5, source: "Triple Attack", type: "attack"});
-    }
-
-    if (standardAttacks > 1 || (standardAttacks > 0 && beastAttacks > 0)) {
-        attackMods.push({value: dualWeaponModifier, source: "Dual Weapon", type: "attack"});
-    }
-
-    if(multipleAttackModifiers && multipleAttackModifiers.length > 0 && attackMods.length > 0){
-        for (const multipleAttackModifier of multipleAttackModifiers) {
-            attackMods.push({value: multipleAttackModifier, source: "Attack Modifier", type: "attack"});
-        }
-    }
-
-    return attackMods
-}
-function getHandMods(html) {
-    let handsMods = []
-    const hands = html.querySelectorAll(".hands-modifier");
-    for(const hand of hands){
-        if(hand.checked){
-            handsMods.push({value: hand.value, source: hand.name, type: "hands"});
-        }
-    }
-    return handsMods
-}
-
-function hasValidValue(modifier) {
-    return modifier.value && (((modifier.type === "radio" || modifier.type === "checkbox") && modifier.checked) || !(modifier.type === "radio" || modifier.type === "checkbox"));
-}
-
-function getModifiersFromContextAndInputs(options, inputCriteria, modifiers) {
-    let bonuses = [];
-    options.querySelectorAll(inputCriteria).forEach(modifier => {
-        if (hasValidValue(modifier)) {
-            let bonus;
-            try {
-                const value = JSON.parse(modifier.value);
-                if (Number.isInteger(value)) {
-                    bonus = value;
-                } else {
-                    bonus = ".damage-modifier" === inputCriteria ? value["damage"] : value["attack"];
-                }
-            } catch (e) {
-                bonus = modifier.value;
-            }
-            bonuses.push({source: modifier.dataset.source, value: getBonusString(bonus)});
-        }
-    });
-    for (let attackMod of modifiers || []) {
-        bonuses.push({source: attackMod.source, value: getBonusString(attackMod.value)});
-    }
-    return bonuses;
-}
-
-function getHandsFromAttackOptions(options) {
-    let hands = 0;
-    options.querySelectorAll(".hands-modifier").forEach(option => {
-        if ((option.type === "radio" || option.type === "checkbox") && option.checked) {
-            hands += parseInt(option.value);
-        }
-    });
-    return hands;
-}
-
-function setAttackPreviewValues(preview, attack, options, context) {
-
-    populateHandsIndicator(context.dialog, context.availableHands);
-
-    preview.innerHTML = '';
-    attack.hands = getHandsFromAttackOptions(options);
-    let damageRoll = `${attack.damageRoll?.formattedFormula}` + getModifiersFromContextAndInputs(options, ".damage-modifier", context.damageMods).map(bonus => `<span title="${bonus.source}">${bonus.value}</span>`).join('');
-    let attackRoll = `${attack.attackRoll?.formattedFormula}` + getModifiersFromContextAndInputs(options, ".attack-modifier", context.attackMods).map(bonus => `<span title="${bonus.source}">${bonus.value}</span>`).join('');
-    preview.insertAdjacentHTML('beforeend', `<div class="flex flex-col"><div>Attack Roll: <div class="attack-roll flex flex-row">${attackRoll}</div></div><div>Damage Roll: <div class="damage-roll flex flex-row">${damageRoll}</div></div>`);
-}
-
-function populateItemStats(html, context) {
-    let value = html.value || html.dataset.value;
-
-    if (value === "--") {
-        return;
-    }
-
-    const parent = html.closest(".attack");
-    const total = parent.querySelector(".attack-total");
-    total.innerHTML = '';
-    const attack = Attack.fromJSON(value);
-
-    const options = parent.querySelector(".attack-options");
-    options.innerHTML = '';
-    options.insertAdjacentHTML('beforeend', attack.attackOptionHTML);
-
-    const refresh = () => setAttackPreviewValues(total, attack, options, context);
-    options.querySelectorAll(".attack-modifier").forEach(el => {
-        el.addEventListener("change", refresh);
-        el.addEventListener("submit", refresh);
-    });
-    options.querySelectorAll(".damage-modifier").forEach(el => {
-        el.addEventListener("change", refresh);
-        el.addEventListener("submit", refresh);
-    });
-    options.querySelectorAll(".hands-modifier")
-        .forEach(el => el.addEventListener("click", refresh));
-
-    setAttackPreviewValues(total, attack, options, context);
-}
-
-
-function populateHandsIndicator(html, availableHands) {
-
-    let handMods = getHandMods(html);
-    const items = [];
-    let usedHands = handMods.reduce((previousValue, currentValue) => {
-        const total = previousValue + items.includes(currentValue.source) ? 0 : parseInt(currentValue.value);
-        items.push(currentValue.source);
-        return total;
-    }, 0);
-    const total = html.querySelector(".handedness-indicator");
-    if (total) {
-        total.textContent = `${usedHands}/${availableHands}`;
-    }
-}
-
-function createAttackFromAttackBlock(attackBlock, attackMods, damageMods) {
-    const attackId = attackBlock.querySelector(".attack-id");
-    const attackValue = attackId.value || attackId.dataset.value;
-
-    if (attackValue === "--") {
-        return undefined;
-    }
-    const attack = Attack.fromJSON(attackValue);
-
-    const attackModifiers = getModifiersFromContextAndInputs(attackBlock, ".attack-modifier", attackMods);
-    attackModifiers.forEach(modifier => modifier.type = 'attack');
-    attack.withModifiers(attackModifiers);
-
-    const damageModifiers = getModifiersFromContextAndInputs(attackBlock, ".damage-modifier", damageMods);
-    damageModifiers.forEach(modifier => modifier.type = 'damage');
-    attack.withModifiers(damageModifiers);
-
-    const options = attackBlock.querySelector(".attack-options");
-    attack.hands = getHandsFromAttackOptions(options);
-
-    return attack;
-}
-
-async function generateAttackCard(resolvedAttacks, attack) {
-    let template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-chat-card.hbs")
-    return template({
-        name: attack.name,
-        notes: attack.notesHTML,
-        attacks: resolvedAttacks,
-        targetsEnabled: game.settings.get("swse", "enableTargetResultsOnAttackCard")
-    })
-}
-
-
-function modes(sounds) {
-    let largest = 0;
-    let soundMap = new Map();
-    for (let sound of sounds){
-        soundMap.set(sound, sound.has(sound) ? soundMap.get(sound) + 1 : 1) ;
-        largest = Math.max(largest, soundMap[sound]);
-    }
-
-    let response = [];
-
-    for (let entry of soundMap.entries()) {
-        if(entry.value === largest){
-            response.push(entry.value)
-        }
-    }
-
-    return response;
-}
-
-function getSound(attacks) {
-    let sounds = attacks.map(attack => attack.sound).filter(sound => !!sound)
-    if(sounds.length > 0){
-        let mostCommon = modes(sounds)
-        if(mostCommon.length > 0){
-            return mostCommon[0];
-        }
-    }
-
-    return CONFIG.sounds.dice;
-}
-
 
 /**
  * Retrieves a list of attacks based on the provided attack object and data.
@@ -542,23 +283,15 @@ function getSound(attacks) {
  * @return {Promise<Object[]>} A promise that resolves to an array of attack objects.
  */
 async function getAttacks(attack, data) {
-    let attacks;
-    if (data.attacks) {
-        attacks = data.attacks?.map(i => i instanceof Attack ? i : Attack.fromJSON(i)) || [];
+    if (data.attacks?.length) {
+        return data.attacks.map(a => a instanceof Attack ? a : Attack.fromJSON(a));
     }
-    if (!attacks || attacks.length === 0) {
-        attacks = attack.attacks.filter(a => data.attackKeys.includes(a.attackKey));
+    const keys = (data.attackKeys ?? []).flat().filter(key => !!key);
+    // One button that means "full attack" still leaves the choice of attacks to the player.
+    if (!keys.length || (data.type === Attack.TYPES.FULL_ATTACK && keys.length < 2)) {
+        return attack.getAttacksFromUserSelection();
     }
-
-    if (!attacks || attacks.length === 0) {
-        let attackKeys = await attack.getAttacksFromUserSelection();
-        if (!attackKeys) {
-            return [];
-        }
-        attacks = attack.attacks.filter(a => attackKeys.includes(a.attackKey))
-
-    }
-    return attacks;
+    return attack.attacks.filter(a => keys.includes(a.attackKey));
 }
 
 /**
@@ -566,7 +299,8 @@ async function getAttacks(attack, data) {
  * @param data
  * @param data.actorUUID the UUID of the actor that should make the attack
  * @param data.actorId fallback for macros that only stored the world actor's id
- * @param data.rollMode
+ * @param data.type "FULL_ATTACK" to let the player choose several attacks
+ * @param data.skipDialog {boolean} roll without asking about modifiers
  * @param data.attackKeys {[string]}
  * @param data.changes {[(string, string)]}
  * @return {Promise<abstract.Document|abstract.Document[]|undefined>}
@@ -577,79 +311,28 @@ export async function makeAttack(data) {
         ui.notifications.warn("The actor for this attack no longer exists.");
         return;
     }
-    let attacks = await getAttacks(actor.attack, data);
-
+    const attacks = await getAttacks(actor.attack, data);
+    if (!attacks) return;
     if (!attacks.length) {
-        ui.notifications.warn(`${actor?.name ?? "This actor"} has no attacks available.`);
+        ui.notifications.warn(`${actor.name} has no attacks available.`);
         return;
     }
 
-    let attackRows = [];
-    let rolls = [];
-    let rollOrder = 1;
-    let resolvedAttackData = [];
-    for (let attack of attacks) {
-        let resolvedAttack;
+    const messages = [];
+    for (const [i, attack] of attacks.entries()) {
         try {
-            resolvedAttack = await attack.resolve(data.changes)
+            const message = await rollAttack(attack, {
+                changes: data.changes,
+                label: attacks.length > 1 ? `Attack ${i + 1} of ${attacks.length}` : "",
+                skipDialog: data.skipDialog
+            });
+            if (!message) break;
+            messages.push(message);
         } catch (e) {
-            // User right-clicked out of template placement — abort the whole attack silently.
-            if (e instanceof TemplatePlacementCancelled) return;
+            // The player backed out of placing the area: stop here without an error.
+            if (e instanceof TemplatePlacementCancelled) break;
             throw e;
         }
-
-        rolls.push(resolvedAttack.attack)
-        rolls.push(resolvedAttack.damage)
-        for (const rangeBreakdownElement of resolvedAttack.rangeBreakdown) {
-            rangeBreakdownElement.attack.dice.forEach(die => die.options.rollOrder = rollOrder);
-            rangeBreakdownElement.damage.dice.forEach(die => die.options.rollOrder = rollOrder);
-            rollOrder++
-        }
-
-        attackRows.push(await generateAttackCard([resolvedAttack], attack))
-        resolvedAttackData.push(resolvedAttack)
     }
-
-    const content = `${attackRows.join("<br>")}`;
-
-    // if(hands > availableHands){
-    //     content = `<div class="warning">${hands} hands used out of a possible ${availableHands}</div><br>` + content;
-    // }
-
-    let flavor = attacks[0].name;
-    if (attacks.length > 1) {
-        flavor = "Full Attack " + flavor;
-    }
-    const pool = foundry.dice.terms.PoolTerm.fromRolls(rolls);
-    let roll = Roll.fromTerms([pool]);
-
-    let flags = {
-        swse: {
-            context: {
-                type: "attack-roll",
-                attacks: resolvedAttackData
-            }
-        }
-    };
-    //flags.swse.context.targets = targetActors.map(actor => actor.id);
-
-    let messageData = {
-        flags,
-        author: game.user.id,
-        speaker: ChatMessage.getSpeaker({actor: attacks[0].actor}),
-        flavor: flavor,
-        content,
-        sound: getSound(attacks),
-        roll,
-        rolls,
-        //type: chatLog?.mode ?? CONST.CHAT_MESSAGE_TYPES.IC
-    }
-
-    let cls = getDocumentClass("ChatMessage");
-    // Apply the user's current roll mode (whisper/blind/self/public). Replaces the
-    // removed ChatLog#_getWhisperTargets path from the old manual whisper handling.
-    cls.applyMode(messageData, game.settings.get("core", "messageMode"));
-    let msg = new cls(messageData);
-
-    return cls.create(msg);
+    return attacks.length > 1 ? messages : messages[0];
 }

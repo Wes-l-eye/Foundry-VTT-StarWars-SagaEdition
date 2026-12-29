@@ -1,9 +1,15 @@
-<div class="swse flex flex-col">
-    <div class="swse flex flex-row">
-        <h3>Select Attacks:</h3>
-        <div class="handedness-indicator"></div>
+<div class="roll-dialog full-attack">
+    <div class="modifier-list">
+        {{#each slots}}
+        <label class="attack-slot">
+            <span class="attack-number">{{number}}</span>
+            <select class="attack-id" aria-label="Attack {{number}}">
+                <option value="">No attack</option>
+                {{#each options}}<option value="{{index}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+            </select>
+            <span class="attack-bonus"></span>
+        </label>
+        {{/each}}
     </div>
-    {{#each selectedAttacks as |selectedAttack id|}}
-        {{> 'systems/swse/templates/actor/parts/attack/attack-dialogue-single-attack.hbs' selectedAttack=selectedAttack availableAttacks=../availableAttacks}}
-    {{/each}}
+    <div class="roll-field"><span>Penalties</span><b class="attack-penalties"></b></div>
 </div>

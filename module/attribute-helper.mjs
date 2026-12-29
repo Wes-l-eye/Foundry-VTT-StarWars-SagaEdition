@@ -180,6 +180,9 @@ function getLocalChangesOnDocument(document, flags) {
 
         if(sizeValues.length > 0){
             values = sizeValues;
+        } else if (document.type === "trait") {
+            // The size traits on shipped vehicles have the modifiers but never say which size they are.
+            values.push({key: "sizeIndex", value: sizeArray.indexOf(document.name)});
         }
     }
 
@@ -197,7 +200,9 @@ function isActiveDocument(effect, flags = []) {
         return true;
     }
 
-    return effect.flags?.swse?.itemModifier || effect.disabled === false || flags?.includes("IGNORE_DISABLE");
+    // An effect that has run out gives nothing, even before it is taken away.
+    return effect.flags?.swse?.itemModifier || (effect.disabled === false && !effect.duration?.expired)
+        || flags?.includes("IGNORE_DISABLE");
 }
 
 

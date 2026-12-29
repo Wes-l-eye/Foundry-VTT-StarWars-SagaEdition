@@ -1,3 +1,5 @@
+import {migrateMounts, mountStation} from "./data/legacy.mjs";
+import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
 import {
     ALPHA_FINAL_NAME,
@@ -34,9 +36,10 @@ import {WeightDelegate} from "./weightDelegate.mjs";
 import {getGridSizeFromSize} from "./size.mjs";
 import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
-import {CrewDelegate} from "./crewDelegate.mjs";
+import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
 import {featCategory, reduceAvailable} from "./available-items.mjs";
+import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
     return `${entity.type}:${entity.name}`;
@@ -65,6 +68,7 @@ class SWSEActor extends Actor {
         this.formulaFunctions['@charLevel'] = (actor) => actor.characterLevel;
         this.resolvedVariables = new Map();
         this.resolvedNotes = new Map();
+        this.resolvedModifiers = new Map();
         this.resolvedLabels = new Map();
 
         this.cache = new SimpleCache()
@@ -139,6 +143,24 @@ class SWSEActor extends Actor {
                 this.setActorLinkOnActorAndTokens(documents, true);
             }
         }
+    }
+
+    /** @override */
+    async _preCreate(data, options, user) {
+        if (await super._preCreate(data, options, user) === false) return false;
+        // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0.
+        const {health, shields} = this.system;
+        if (!options.fromCompendium || !["vehicle", "npc-vehicle"].includes(this.type)) return;
+        const stored = this._source.system;
+        if (stored.health?.value === 10 && health.max > 0) this.updateSource({"system.health.value": health.max});
+        if (!stored.shields?.value && shields?.max > 0) this.updateSource({"system.shields.value": shields.max});
+    }
+
+    /** @override */
+    static migrateData(source) {
+        migrateMounts(source);
+        correctVehicle(source);
+        return super.migrateData(source);
     }
 
     /**
@@ -310,7 +332,9 @@ class SWSEActor extends Actor {
     }
 
     getRollData() {
-        this.system.initiative = this?.skill?.skills?.find(skill => skill.key === 'initiative')?.value || 0;
+        // Characters have "Initiative"; a vehicle uses its pilot's, "Initiative (Pilot)".
+        this.system.initiative = Number(Object.entries(this.system.skills ?? {})
+            .find(([key]) => key.toLowerCase().startsWith("initiative"))?.[1]?.value) || 0;
         return super.getRollData();
     }
 
@@ -439,18 +463,18 @@ class SWSEActor extends Actor {
     async reduceCondition(number = 1) {
         let conditionIndex = SWSE.conditionTrack.indexOf(`${this.condition}`);
 
-        let resultFlavor = ""
+        let implant = false;
         //if this is reducing condition then we should consider anything that increases that reduction
         if (number > 0 && getInheritableAttribute({entity: this, attributeKey: "implantDisruption", reduce: "OR"})) {
-            resultFlavor = "An additional step down the condition track was taken due to Implant Disruption."
+            implant = true;
             number++;
         }
 
         let newCondition = SWSE.conditionTrack[Math.max(Math.min(conditionIndex + number, 5), 0)];
 
-        this.condition = newCondition;
+        await this.setGroupedEffect('condition', newCondition, true);
 
-        return `condition set to ${newCondition}.  ${resultFlavor}`;
+        return {condition: newCondition, implant};
     }
     ///end condition section/
 
@@ -473,35 +497,25 @@ class SWSEActor extends Actor {
 
     //>>>>>>> actorlinks
 
-    //>>>>>>>
+    /**
+     * The mounted weapons this actor can fire: a vehicle's own, or for a character those of the stations it crews.
+     */
     getItemsFromRelationships() {
-        if (['vehicle', 'npc-vehicle'].includes(this.type)) {
-            return this.items.filter(item => item.type === "vehicleSystem" && item.system.subtype && item.system.subtype.toLowerCase() === 'weapon systems' && !!item.system.equipped)
-        }
-        if (['character', 'npc'].includes(this.type)) {
-            let availableItems = []
-            for (let crew of this.crew.members) {
-                let vehicle = game.actors.get(crew.id);
-                if (vehicle) {
-                    let itemIds = vehicle.system.equippedIds.filter(id => id.position.toLowerCase() === crew.position.toLowerCase() && `${id.slot}` === `${crew.slot}`).map(id => id.id)
+        const mountedWeapons = vehicle => vehicle.items.filter(item => item.type === "vehicleSystem"
+            && item.system.subtype?.toLowerCase() === 'weapon systems' && !!item.system.equipped);
+        if (['vehicle', 'npc-vehicle'].includes(this.type)) return mountedWeapons(this);
 
-                    let items = itemIds.map(id => vehicle.items.find(item => item._id === id))
-                    items.forEach(item => item.parentId = vehicle._id)
-                    items.forEach(item => item.position = crew.position)
-                    availableItems.push(...items)
-                } else {
-                    //Remove?
-                }
-            }
-            return availableItems;
+        const weapons = [];
+        for (const link of this.actorLinks) {
+            const vehicle = fromUuidSync(link.uuid) ?? game.actors?.get(link.id);
+            if (!['vehicle', 'npc-vehicle'].includes(vehicle?.type)) continue;
+            weapons.push(...mountedWeapons(vehicle).filter(item => {
+                const station = mountStation(item.system.equipped);
+                return station?.position === link.position && station.slot === toNumber(link.slot);
+            }));
         }
+        return weapons;
     }
-
-
-
-
-
-
 
     get passengers() {
         return this.getCached("passengers", () => {
@@ -577,10 +591,10 @@ class SWSEActor extends Actor {
             if(condition === "OUT"){
                 condition = 0;
             }
-            // Vehicles use the pilot's BAB for grapple (SWSE: pilot BAB + vehicle Str mod + special size mod).
-            // The vehicle's own BAB is normally 0 (no heroic classes); adding the pilot's BAB realises the rule.
-            const pilotBab = (["vehicle", "npc-vehicle"].includes(this.type) && this.pilot)
-                ? (this.pilot.baseAttackBonus || 0) : 0;
+            // A vehicle grapples with its pilot's base attack bonus (its own is normally 0). Without a pilot, the
+            // generic crew's quality gives it.
+            const pilotBab = ["vehicle", "npc-vehicle"].includes(this.type)
+                ? ((this.pilot ?? getCrewByQuality(this.system.crewQuality?.quality)).baseAttackBonus || 0) : 0;
             return this.baseAttackBonus + pilotBab + Math.max(this.attributes.str.mod, this.attributes.dex.mod) + getInheritableAttribute({
                 entity: this,
                 attributeKey: "grappleBonus",
@@ -1168,7 +1182,7 @@ class SWSEActor extends Actor {
 
     get gridSpeeds() {
         return this.getCached("gridSpeed", () => {
-            if (this.type === 'vehicle') {
+            if (["vehicle", "npc-vehicle"].includes(this.type)) {
                 const vehicleSpeed = getInheritableAttribute({
                     entity: this,
                     attributeKey: "speedStarshipScale",
@@ -1224,6 +1238,17 @@ class SWSEActor extends Actor {
 
     get speed() {
         return this.gridSpeeds.map(speed => `${speed.type} ${speed.value}`).join(" / ");
+    }
+
+    /** Heavy armor or a heavy load: running is three times speed instead of four. */
+    get runsSlowly() {
+        return this.heaviestArmorType === "Heavy"
+            || (game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.heavyLoad);
+    }
+
+    /** Carrying so much that one square is a whole round's movement. */
+    get isStrained() {
+        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.strainCapacity;
     }
 
     // getter for further speed calculations
@@ -1419,16 +1444,19 @@ class SWSEActor extends Actor {
             totalDamage = Math.floor(totalDamage/2);
         }
 
-        const damageTypes = options.damageType.split(COMMMA_LIST);
+        const damageTypes = `${options.damageType ?? ""}`.split(COMMMA_LIST);
 
-        let resultFlavor = "";
+        const lines = [];
+        let shieldChange = 0;
         if (!options.skipShields && !bypassShields(damageTypes)) {
             let shields = this.system.shields;
             let shieldValue = shields.value;
             if (shields.active && shieldValue > 0) {
                 if (totalDamage > shieldValue) {
-                    this.changeShields(-5)
-                    resultFlavor += "Shields overwhelmed. Shield value reduced by 5. "
+                    shieldChange = -5;
+                    lines.push("Shields overwhelmed: rating drops by 5");
+                } else {
+                    lines.push("Stopped by shields");
                 }
                 totalDamage = Math.max(totalDamage - shieldValue, 0);
             }
@@ -1465,11 +1493,11 @@ class SWSEActor extends Actor {
             if (this.takesFullDamageFromIon) {
                 if(totalDamage >= currentHealth){
                     conditionReduction = 5;
-                    resultFlavor += "The Ion Damage reduced hitpoints to 0 and has caused them to become helpless. "
+                    lines.push("Ion damage: 0 hit points and helpless");
                     reducedToZero = true;
                 } else if(totalDamage > damageThreshhold){
                     conditionReduction = 2;
-                    resultFlavor += "An additional step was taken down the condition track due to Ion Damage. "
+                    lines.push("Ion damage: one more step down the condition track");
                 }
             } else {
                 totalDamage = Math.floor(totalDamage / 2);
@@ -1478,68 +1506,101 @@ class SWSEActor extends Actor {
             if(this.isEffectedByStun){
                 if(totalDamage >= currentHealth){
                     conditionReduction = 5;
-                    resultFlavor += "The Stun Damage reduced hitpoints to 0 and has caused them to become helpless. "
+                    lines.push("Stun damage: 0 hit points and helpless");
                     reducedToZero = true;
                 } else if(totalDamage > damageThreshhold){
                     conditionReduction = 2;
-                    resultFlavor += "An additional step was taken down the condition track due to Stun Damage. "
+                    lines.push("Stun damage: one more step down the condition track");
                 }
             } else {
                 totalDamage = 0;
+                lines.push("Not affected by stun damage");
             }
         }
 
-        let reducedCondition = "";
-        if (options.affectDamageThreshold) {
-            if (totalDamage > damageThreshhold || reducedToZero) {
-                reducedCondition = await this.reduceCondition(conditionReduction)
-            }
-        }
+        totalDamage = Math.max(totalDamage, 0);
+        const beatsThreshold = totalDamage > damageThreshhold;
+        if (beatsThreshold) lines.push(`Beat the Damage Threshold of ${damageThreshhold}`);
 
-        //TODO Floating numbers tie in
-        if(totalDamage < 0){
-            totalDamage = 0;
-        }
-
-        const content = `${this.name} has has taken ${totalDamage} damage.  ${resultFlavor}  ${reducedCondition}`
-
-        let flags = {};
-        flags.swse = {};
-        flags.swse.context = {};
-        flags.swse.context.type = "damage-result";
-        flags.swse.context.damageTarget = this.uuid;
-        flags.swse.context.damage = totalDamage;
-
-        await toChat(content, this, "Damage", {flags})
-    }
-
-    async resolveDamage(damage, timestamp) {
-        if ((this.system.lastResolvedMessageTS >= timestamp) || !damage) {
-            return;
-        }
-        let update = {};
-        update[`system.health.value`] = this.system.health.value - damage;
-        update[`system.lastResolvedMessageTS`] = timestamp;
-        await this.safeUpdate(update);
+        await this._postDamage({
+            damage: totalDamage,
+            shields: shieldChange,
+            steps: options.affectDamageThreshold && (beatsThreshold || reducedToZero) ? conditionReduction : 0,
+            lines
+        });
     }
 
     async applyHealing(options) {
-        let update = {};
-        const proposedHealAmount = toNumber(options.heal);
-        const maxHealAmount = this.system.health.max - this.system.health.value;
-        const healAmount = Math.min(proposedHealAmount, maxHealAmount);
-        update[`system.health.value`] = this.system.health.value + healAmount;
+        const missing = Math.max(this.system.health.max - this.system.health.value, 0);
+        const amount = Math.min(toNumber(options.heal), missing);
+        await this._postDamage({damage: -amount, healing: true, lines: amount === missing ? ["At full health"] : []});
+    }
 
-        const content = `${this.name} has has healed ${healAmount} damage` + (maxHealAmount < proposedHealAmount ? " reaching max health." : ".")
+    /**
+     * Carry out damage or healing and say so in chat. Somebody who may not change this actor only posts the message;
+     * the GM's client then does the rest (see chat-messages.mjs).
+     */
+    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = []}) {
+        let context = {
+            type: "damage-result",
+            state: "pending",
+            damageTarget: this.uuid,
+            name: this.token?.name ?? this.name,
+            img: this.token?.texture?.src ?? this.img,
+            amount: Math.abs(damage),
+            damage, shields, steps, healing, lines
+        };
+        if (this.isOwner) context = await this.resolveDamage(context);
+        return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context});
+    }
 
-        let flags = {};
-        flags.swse = {};
-        flags.swse.context = {};
-        flags.swse.context.type = "damage-result";
-        flags.swse.context.damageTarget = this.id;
-        flags.swse.context.damage = -healAmount;
+    damageCard(context) {
+        return damageTakenCard(context);
+    }
 
-        await toChat(content, this, "Damage", {flags})
+    /** @return {Promise<object>} the context, now with what changed, so that it can be undone */
+    async resolveDamage(context) {
+        const before = {health: this.system.health.value, condition: `${this.condition}`, shields: this.system.shields?.value ?? 0};
+        const update = {};
+        if (context.damage) update["system.health.value"] = Math.max(before.health - context.damage, Math.min(before.health, 0));
+        if (context.shields) update["system.shields.value"] = Math.max(before.shields + context.shields, 0);
+        if (!foundry.utils.isEmpty(update)) await this.safeUpdate(update);
+
+        const lines = [...(context.lines ?? [])];
+        let condition = before.condition;
+        if (context.steps) {
+            const moved = await this.reduceCondition(context.steps);
+            condition = moved.condition;
+            if (condition !== before.condition) {
+                lines.push(condition === "OUT" ? "Bottom of the condition track" : `Condition track: now ${condition}`);
+            }
+            if (moved.implant) lines.push("One more step because of Implant Disruption");
+        }
+        return {
+            ...context, state: "done", lines, before,
+            after: {
+                health: update["system.health.value"] ?? before.health,
+                shields: update["system.shields.value"] ?? before.shields,
+                condition
+            }
+        };
+    }
+
+    /** Give back what one damage card took, leaving anything that happened since as it is. */
+    async undoDamage(context) {
+        const {before, after} = context;
+        const update = {};
+        if (before.health !== after.health) {
+            update["system.health.value"] = Math.min(this.system.health.value + before.health - after.health, this.system.health.max);
+        }
+        if (before.shields !== after.shields) {
+            update["system.shields.value"] = this.system.shields.value + before.shields - after.shields;
+        }
+        if (!foundry.utils.isEmpty(update)) await this.safeUpdate(update);
+        if (before.condition !== after.condition && `${this.condition}` === after.condition) {
+            await this.setGroupedEffect("condition", before.condition, true);
+        }
+        return {...context, state: "undone", undone: true};
     }
 
     get recoveryActions(){
@@ -2768,7 +2829,7 @@ class SWSEActor extends Actor {
                     buttons: [
                         {action: "ok", label: "Ok", icon: "fas fa-check", default: true},
                         {action: "override", label: "Override", icon: "fas fa-check",
-                         callback: () => this.resolveUpdate(itemId, equipType, slot, position)}
+                         callback: () => this.resolveUpdate(item, equipType, slot, position)}
                     ]
                 });
                 return;
@@ -2778,7 +2839,7 @@ class SWSEActor extends Actor {
             if (meetsPrereqs.doesFail) {
                 foundry.applications.api.DialogV2.prompt({
                     window: {title: "You Don't Meet the Prerequisites!"},
-                    content: `You do not meet the prerequisites for equipping ${item.system.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
+                    content: `You do not meet the prerequisites for equipping ${item.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
                     ok: {label: "Ok"}
                 });
                 return;

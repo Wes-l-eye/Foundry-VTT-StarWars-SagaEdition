@@ -86,5 +86,21 @@
   "SWSE.Effect.DurationNone": "None",
   "SWSE.Effect.Start": "Started",
   "SWSE.Effect.StartRoundTurn": "Round {round}, turn {turn}",
-  "SWSE.Effect.Enabled": "Enabled"
+  "SWSE.Effect.Enabled": "Enabled",
+  "SWSE.Effect.Ends": "Ends",
+  "SWSE.Effect.EndsHint": "Turns are counted for whoever's turn it is when the effect starts.",
+  "SWSE.Effect.CheckedAt": "Ends at",
+  "SWSE.Effect.Ending.never": "When removed",
+  "SWSE.Effect.Ending.thisTurn": "End of this turn",
+  "SWSE.Effect.Ending.nextTurnStart": "Start of next turn",
+  "SWSE.Effect.Ending.nextTurnEnd": "End of next turn",
+  "SWSE.Effect.Ending.encounter": "End of the encounter",
+  "SWSE.Effect.Ending.custom": "Other",
+  "SWSE.Effect.EndedOne": "{names} has ended.",
+  "SWSE.Effect.EndedMany": "These effects have ended: {names}.",
+  "SWSE.Movement.Move": "Move",
+  "SWSE.Movement.Double": "2 moves",
+  "SWSE.Movement.Run": "Run",
+  "SWSE.Movement.AllOut": "All-out",
+  "SWSE.Movement.Over": "Too far"
 }

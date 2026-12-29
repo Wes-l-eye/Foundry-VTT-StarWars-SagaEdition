@@ -1,0 +1,56 @@
+<div class="roll-dialog">
+    {{#if subtitle}}<div class="roll-dialog-subtitle">{{subtitle}}</div>{{/if}}
+    <div class="modifier-list">
+        {{#if isDamage}}
+        <div class="modifier-row base">
+            <span class="modifier-name">{{base.label}}</span>
+            <span class="modifier-value">{{base.value}}</span>
+        </div>
+        {{/if}}
+        {{#each rows}}
+        <label class="modifier-row">
+            <span class="modifier-name">{{label}}{{#if condition}} <em>({{condition}})</em>{{/if}}</span>
+            <span class="modifier-value">{{value}}</span>
+            <input type="checkbox" data-part="{{index}}" {{#unless off}}checked{{/unless}}/>
+        </label>
+        {{/each}}
+        {{#each fixed}}
+        <label class="modifier-row">
+            <span class="modifier-name">{{label}}</span>
+            <span class="modifier-value">{{value}}</span>
+            <input type="checkbox" data-fixed="{{index}}" checked/>
+        </label>
+        {{/each}}
+    </div>
+    <div class="add-row">
+        <input type="text" class="add-name" placeholder="Situational bonus" aria-label="Bonus name"/>
+        <input type="text" class="add-value" placeholder="{{#if isDamage}}+1 or 1d6{{else}}+1{{/if}}" aria-label="Bonus amount"/>
+        <button type="button" class="add-modifier"><i class="fa-solid fa-plus"></i> Add</button>
+    </div>
+    {{#if ranges}}
+    <label class="roll-field"><span>Range</span>
+        <select name="range">
+            {{#each ranges}}<option value="{{index}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    </label>
+    {{/if}}
+    {{#if showDC}}
+    <label class="roll-field"><span>DC</span><input type="number" name="dc" value="{{dc}}" placeholder="None"/></label>
+    {{/if}}
+    {{#if isCheck}}
+    <div class="fate">
+        <label><input type="radio" name="fate" value="kh"/> Best of two</label>
+        <label><input type="radio" name="fate" value="" checked/> Normal</label>
+        <label><input type="radio" name="fate" value="kl"/> Worst of two</label>
+    </div>
+    {{/if}}
+    <label class="roll-field"><span>Shown to</span>
+        <select name="messageMode">
+            {{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    </label>
+    <label class="show-default" data-tooltip="Hold Shift when you click to do the opposite">
+        <span>Show this window by default</span>
+        <input type="checkbox" name="showByDefault" {{#if showByDefault}}checked{{/if}}/>
+    </label>
+</div>

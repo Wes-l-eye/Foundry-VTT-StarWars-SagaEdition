@@ -1,3 +1,4 @@
+import {registerEffectsPanel} from "./ui/effects-panel.mjs";
 import {initializeStatusEffects, SWSE} from "./common/config.mjs";
 import SWSEActor, {getEntityKey} from "./actor/actor.mjs";
 import {SWSEActorSheet} from "./actor/actor-sheet.mjs";
@@ -14,11 +15,13 @@ import {registerTestSuites} from "../module_test/quench/test-suites.test.mjs";
 import {makeAttack} from "./actor/attack/attackDelegate.mjs";
 import {getInheritableAttribute} from "./attribute-helper.mjs";
 import {SWSETokenHud} from "./token/token-hud.mjs";
-import {initializeDragRuler} from "./module-support/drag-ruler.mjs";
+import {SWSETokenRuler} from "./token/token-ruler.mjs";
+import {registerEffectEnding} from "./active-effect/effect-ending.mjs";
 import {initializePolyglot} from "./module-support/polyglot.mjs";
 
 import {initializeCompendiumButtons} from "./compendium/compendium-web.mjs";
-import {buildRollContent} from "./common/chatMessageHelpers.mjs";
+import {registerChatMessages} from "./chat/chat-messages.mjs";
+import {isInCombat, rollCheck, rollForcePower} from "./roll/check.mjs";
 import {SWSETokenDocument} from "./token/token-document.mjs";
 import {CharacterDataModel} from "./actor/data/characterdata.mjs";
 import {VehicleDataModel} from "./actor/data/vehicledata.mjs";
@@ -39,6 +42,7 @@ Hooks.once('init', async function () {
         SWSEItem,
         rollVariable,
         rollItem,
+        rollForcePower: useForcePower,
         makeAttack,
         generateCompendiums, deleteEmptyCompendiums, clearEmptyCompendiums, deleteActorsByName,
         toggleActiveEffect,
@@ -58,9 +62,11 @@ Hooks.once('init', async function () {
 
 
     registerSystemSettings();
+    registerChatMessages();
+    registerEffectsPanel();
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)
-    initializeDragRuler();
+    registerEffectEnding();
     initializePolyglot();
     initializeCompendiumButtons();
 
@@ -82,6 +88,9 @@ Hooks.once('init', async function () {
     CONFIG.Item.documentClass = SWSEItem;
     CONFIG.Token.hudClass = SWSETokenHud;
     CONFIG.Token.documentClass = SWSETokenDocument;
+    CONFIG.Token.rulerClass = SWSETokenRuler;
+    // Climbing has its own, lower speed here and a jump is ordinary movement, so neither costs double as well.
+    for (const action of ["climb", "jump"]) CONFIG.Token.movement.actions[action].costMultiplier = 1;
     CONFIG.ActiveEffect.documentClass = SWSEActiveEffect;
 
     //CONFIG.debug.hooks = true
@@ -114,6 +123,10 @@ Hooks.once('init', async function () {
         'systems/swse/templates/actor/parts/actor-ability-scores.hbs',
         'systems/swse/templates/actor/parts/actor-health.hbs',
         'systems/swse/templates/actor/parts/actor-condition.hbs',
+        'systems/swse/templates/actor/parts/actor-gravity.hbs',
+        'systems/swse/templates/actor/sheet/sidebar.hbs',
+        'systems/swse/templates/actor/sheet/actions.hbs',
+        'systems/swse/templates/actor/sheet/strike-row.hbs',
         'systems/swse/templates/actor/parts/actor-portrait.hbs',
         'systems/swse/templates/actor/parts/actor-darkside.hbs',
         'systems/swse/templates/actor/parts/actor-defenses.hbs',
@@ -141,13 +154,14 @@ Hooks.once('init', async function () {
         'systems/swse/templates/actor/vehicle/vehicle-crew.hbs',
         'systems/swse/templates/credits/credit-chip.hbs',
         'systems/swse/templates/settings/setting.hbs',
-        'systems/swse/templates/actor/parts/attack/attack-chat-card.hbs',
-        'systems/swse/templates/actor/parts/attack/attack-chat-card-individual-attack.hbs',
+        'systems/swse/templates/chat/card-header.hbs',
+        'systems/swse/templates/chat/roll-line.hbs',
+        'systems/swse/templates/chat/attack-card.hbs',
+        'systems/swse/templates/chat/damage-card.hbs',
+        'systems/swse/templates/chat/damage-taken-card.hbs',
+        'systems/swse/templates/chat/check-card.hbs',
+        'systems/swse/templates/chat/roll-dialog.hbs',
         'systems/swse/templates/actor/parts/attack/attack-dialogue.hbs',
-        'systems/swse/templates/actor/parts/attack/attack-dialogue-single-attack.hbs',
-        'systems/swse/templates/roll/roll.hbs',
-        'systems/swse/templates/roll/roll-target.hbs',
-        'systems/swse/templates/roll/roll-tooltip.hbs',
         'systems/swse/templates/active-effect/active-effect-list.hbs',
         'systems/swse/templates/common/select.hbs',
         'systems/swse/templates/common/rollable.hbs',
@@ -191,132 +205,6 @@ Hooks.once("ready", () => {
 function deleteActorsByName(name){
     game.actors.filter(actor => actor.name === name).forEach(actor => actor.delete())
 }
-
-function getHitOptionHTML(target, attack, tokenId) {
-    let hit = target.defense.reflex.total <= attack;
-
-    return `<h4>Target: ${target.name} (Reflex Defense: ${target.defense.reflex.total})</h4>
-<div class="flex flex-col" data-type="target" data-target="${tokenId}">
-    <div>
-        <label>Hit: <input data-attribute="target-hit" type="checkbox" ${hit ? "checked" : ""}></label>
-    </div>
-    <div class="panel">
-        <label>Damage Resistance</label>
-        <div class="flex flex-row" >
-            <label>Additional:<input data-attribute="additional-damage-resistance" type="number"></label> 
-            <label>Bypass:<input data-attribute="bypass-damage-resistance" type="checkbox"></label>
-        </div>
-    </div>
-    
-    <div class="panel">
-        <label>Shield Rating</label>
-        <div class="flex flex-row" >
-            <label>Additional:<input data-attribute="additional-shield-rating" type="number"></label>
-            <label>Bypass:<input data-attribute="bypass-shields" type="checkbox"></label>
-        </div>
-    </div>
-    
-    <div class="panel">
-        <label>Affect Condition</label>
-        <div class="flex flex-row" >
-            <input data-attribute="bypass-damage-threshold" type="checkbox" checked>
-        </div>
-    </div>
-</div>`;
-}
-
-
-async function selectTargetList(originallyTargeted, currentlyTargeted) {
-    if (!(originallyTargeted.length > 0 && currentlyTargeted.length > 0)) {
-        return originallyTargeted.length > 0 ? originallyTargeted : currentlyTargeted;
-    }
-    const sortedOriginal = originallyTargeted.map(a=> a.name).sort();
-    const sortedCurrent = currentlyTargeted.map(a=> a.name).sort();
-    if(sortedOriginal.every((val, index) => val === sortedCurrent[index])){
-        return originallyTargeted;
-    }
-    let response = await openTargetListResolutionDialog(sortedOriginal, sortedCurrent)
-
-    return response === "Original" ? originallyTargeted : currentlyTargeted;
-}
-
-async function openTargetListResolutionDialog(sortedOriginal,sortedCurrent) {
-    const response = await foundry.applications.api.DialogV2.wait({
-        window: {title: "Target Selection"},
-        content: `<p>Do you want to attack the originally selected targets or the current targets?</p>
-<div class="flex flex-row">
-<div><ul><li>`+ sortedOriginal.join("</li><li>")+`</li></ul></div>
-<div><ul><li>`+ sortedCurrent.join("</li><li>")+`</li></ul></div>
-</div>`,
-        buttons: [
-            {action: "original", label: "Original", default: true, callback: () => "Original"},
-            {action: "current", label: "Current", callback: () => "Current"}
-        ]
-    });
-    // Dismissed without a button → default to Original
-    return response ?? "Original";
-}
-
-const applyAttack = async (event) => {
-    const element = event.currentTarget;
-    const type = element.dataset.type;
-    const attackSummaries = JSON.parse(element.dataset.attackSummary || "[]");
-    let actorUUIDs = attackSummaries.map(a=>a.uuid);
-    let targetActors = game.actors.filter(actor => actorUUIDs.includes(actor.uuid)).reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, {})
-
-    canvas.tokens.placeables
-        .filter(token => actorUUIDs.includes(token.actor?.uuid))
-        .map(token => token.actor)
-        .reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, targetActors)
-
-    for (const attackSummary of attackSummaries) {
-        const targetActor = targetActors[attackSummary.uuid]
-
-        if (type === "heal") {
-            targetActor.applyHealing({heal: attackSummary.damage})
-        } else {
-            await targetActor.applyDamage({
-                damage: attackSummary.damage,
-                affectDamageThreshold: true,
-                damageType: attackSummary.damageType,
-                skipShields: false,
-                skipDamageReduction: false,
-                halfDamage: attackSummary.result === "Half Damage"
-            })
-        }
-    }
-}
-
-Hooks.on('renderChatMessageHTML', async (message, html) => {
-    if (typeof message.flags?.swse?.context === 'undefined') {
-        return true;
-    }
-
-    if(message.flags.swse.context.type === "attack-roll"){
-        html.querySelectorAll('[data-action="apply-attack"]').forEach(el => el.addEventListener("click", applyAttack));
-    }
-    if(message.flags.swse.context.type === "damage-result"){
-        let activeGM = game.users.activeGM
-        if(game.user.id === activeGM.id){
-            /**
-             * SWSEActor
-             */
-            let targetActor = game.actors.find(a => a.uuid === message.flags.swse.context.damageTarget)
-            if(!targetActor){
-                targetActor = game.actors.get(message.flags.swse.context.damageTarget)
-            }
-
-            if(!targetActor){
-                targetActor = canvas.tokens?.placeables?.find(token => message.flags.swse.context.damageTarget === token.actor.uuid)?.actor
-            }
-
-            await targetActor?.resolveDamage(message.flags.swse.context.damage, message.timestamp)
-            message.delete();
-        }
-    }
-
-    return true;
-})
 
 Hooks.on("ready", async function () {
     // Vehicles may have been prepared before their crew; recalculate them now that every actor is loaded.
@@ -744,38 +632,28 @@ async function rollVariable(actorId, variable) {
         return ui.notifications.error(msg);
     }
 
-    let rollStr = actor.resolvedVariables.get(variable);
-    let label = actor.resolvedLabels.get(variable);
-    let notes = actor.resolvedNotes.get(variable) || [];
-    let flavor = label ? `${actor.name} rolls for ${label}!` : '';
-
-    if (variable.startsWith('@Initiative') && game.combat) {
-        await actor.rollInitiative({
-            createCombatants: false,
-            rerollInitiative: true
-        })
-    } else {
-        let roll = new Roll(rollStr);
-        await roll.roll()
-
-        let content = buildRollContent(rollStr, roll, notes);
-
-
-        let speaker = ChatMessage.getSpeaker();
-        let messageData = {
-            author: game.user.id,
-            speaker,
-            flavor,
-            style: CONST.CHAT_MESSAGE_STYLES.ROLL,
-            content,
-            sound: CONFIG.sounds.dice,
-            rolls: [roll]
-        }
-
-        let cls = getDocumentClass("ChatMessage");
-        // Same as a roll from the sheet: follow the message mode chosen in the chat controls.
-        await cls.create(messageData, {messageMode: game.settings.get("core", "messageMode")});
+    if (variable.toLowerCase().startsWith("@initiative") && isInCombat(actor)) {
+        return actor.rollInitiative({createCombatants: false, rerollInitiative: true});
     }
+    const formula = actor.resolvedVariables.get(variable);
+    if (!formula) {
+        return ui.notifications.warn(`${actor.name} has nothing to roll for ${variable}.`);
+    }
+    return rollCheck({
+        actor,
+        title: actor.resolvedLabels.get(variable) ?? variable.replace("@", ""),
+        formula,
+        modifiers: actor.resolvedModifiers.get(variable),
+        notes: actor.resolvedNotes.get(variable) ?? []
+    });
+}
+
+/** Use the Force for a power, from a macro or a HUD. */
+async function useForcePower(actorUuid, itemId) {
+    const actor = fromUuidSync(actorUuid);
+    const item = actor?.items.get(itemId);
+    if (!item) return ui.notifications.warn("That Force power no longer exists.");
+    return rollForcePower(actor, item);
 }
 
 Hooks.on('renderChatMessageHTML', (chatItem, html) => {

@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {generateAction} from "../action/generate-action.mjs";
+import {restartsTime} from "./effect-ending.mjs";
 import {effectChangesUpdate, getEffectChanges, prepareEffectCreateData} from "./effect-changes.mjs";
 
 //import * as fields from "../data/fields.mjs";
@@ -39,6 +40,15 @@ export class SWSEActiveEffect extends ActiveEffect {
      */
     get swseChanges() {
         return getEffectChanges(this);
+    }
+
+    /** Switching an effect on, or giving it another duration, starts its time from now. */
+    async _preUpdate(changed, options, user) {
+        if (await super._preUpdate(changed, options, user) === false) return false;
+        if (restartsTime(changed, this)) {
+            changed.start = this.constructor.getEffectStart();
+            foundry.utils.setProperty(changed, "duration.expired", false);
+        }
     }
 
     async safeUpdate(data={}, context={}) {

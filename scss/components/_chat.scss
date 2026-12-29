@@ -1,8 +1,213 @@
-.chat-message{
-  background: var(--color-background);
-  .message-content{
-    .dice-formula, .dice-total{
+@use "sass:map";
+// Results use the same colors everywhere: on the total, the target row and the button to press next.
+$outcomes: (
+  "critical-success": #6fe08a,
+  "success": #79b8ff,
+  "partial": #e8c468,
+  "failure": #f0907c,
+  "critical-failure": #ff6b6b
+);
 
+.chat-message.message {
+  --chat-text: #dfe4ec;
+  --chat-muted: #9aa4b5;
+  --chat-panel: rgba(255, 255, 255, 0.05);
+  --chat-line: rgba(255, 255, 255, 0.12);
+
+  color: var(--chat-text);
+  background: #14171f;
+  border: 1px solid #343b4b;
+  border-radius: 5px;
+  padding: 8px 10px;
+
+  .message-header { color: var(--chat-muted); }
+  .message-header .message-sender { color: var(--chat-text); font-weight: 600; }
+  .message-header .flavor-text { color: var(--chat-muted); }
+  .message-content a:not(.undo) { color: #7cc4ff; }
+  .message-content a.content-link,
+  .message-content a.inline-roll {
+    color: var(--chat-text);
+    background: #262c39;
+    border-color: #48516a;
+  }
+
+  &.whisper { background: #1b1830; border-color: #5a4f8a; }
+  &.blind { background: #2a1822; border-color: #8a4f6b; }
+
+  .dice-roll {
+    cursor: pointer;
+
+    .dice-formula,
+    .dice-total {
+      color: var(--chat-text);
+      background: var(--chat-panel);
+      border: 1px solid var(--chat-line);
+      box-shadow: none;
+      text-shadow: none;
+    }
+
+    .dice-formula { font-size: 0.8125rem; border-radius: 4px 4px 0 0; margin: 0; padding: 2px 6px; }
+    .dice-total { font-size: 1.625rem; font-weight: 700; line-height: 1.5; margin: 0; padding: 0 6px; border-top: 0; border-radius: 0 0 4px 4px; font-variant-numeric: tabular-nums; }
+
+    @each $name, $color in $outcomes {
+      .dice-total.#{$name} { color: $color; }
+    }
+
+    .dice-tooltip { background: none; }
+    .dice-tooltip .tooltip-part,
+    .roll-details { border: 1px solid var(--chat-line); border-top: 0; padding: 6px 8px; }
+    .part-header { border-color: var(--chat-line); }
+    .dice-rolls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .dice-rolls .roll { display: grid; place-content: center; float: none; margin: 0; min-width: 26px; width: auto; height: 26px; padding: 0 5px; color: var(--chat-text); background: #262c39; border: 1px solid #48516a; border-radius: 4px; font-size: 0.8125rem; font-weight: 700; line-height: 1; text-shadow: none; filter: none; }
+    .dice-rolls .roll.max { color: map.get($outcomes, "critical-success"); }
+    .dice-rolls .roll.min { color: map.get($outcomes, "critical-failure"); }
+    .dice-rolls .roll.discarded { opacity: 0.4; }
+  }
+
+  .roll-modifiers {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    font-size: 0.75rem;
+
+    li { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 2px 0; border-top: 1px solid var(--chat-line); }
+    span { color: var(--chat-muted); }
+    b { font-variant-numeric: tabular-nums; }
+  }
+}
+
+.swse-message .message-header .flavor-text { display: none; }
+
+.swse-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  text-align: left;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e8a030;
+
+    img { flex: 0 0 36px; width: 36px; height: 36px; object-fit: cover; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.08); }
+  }
+
+  .card-title { flex: 1; min-width: 0; }
+  .card-title h3 { margin: 0; border: 0; color: #f4d9a4; font-size: 1.0625rem; font-weight: 700; line-height: 1.25; text-transform: none; overflow-wrap: anywhere; }
+  .card-subtitle { display: block; color: var(--chat-muted); font-size: 0.75rem; line-height: 1.3; }
+
+  .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { padding: 1px 7px; border-radius: 3px; background: #2b3345; color: #c9d4e6; font-size: 0.6875rem; line-height: 1.6; }
+
+  .card-roll { position: relative; }
+  .roll-range { color: var(--chat-muted); font-size: 0.75rem; margin-bottom: 3px; }
+  .roll-discarded { color: var(--chat-muted); text-align: center; text-decoration: line-through; font-size: 0.9375rem; }
+
+  .target-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    background: var(--chat-panel);
+    font-size: 0.8125rem;
+
+    .target-name { flex: 1 1 auto; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .target-defense { color: var(--chat-muted); font-size: 0.75rem; }
+    .target-result { font-weight: 700; }
+    .margin { font-weight: 400; font-variant-numeric: tabular-nums; }
+    .target-amount { min-width: 2ch; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .target-note { flex: 1 0 100%; color: var(--chat-muted); font-size: 0.75rem; }
+
+    @each $name, $color in $outcomes {
+      &.#{$name} { background: rgba($color, 0.12); }
+      &.#{$name} .target-result { color: $color; }
     }
   }
+
+  .dice-roll + .target-row { margin-top: 6px; }
+  .target-row:last-child { margin-bottom: 0; }
+
+  .card-notes,
+  .card-description { font-size: 0.8125rem; line-height: 1.45; }
+  .card-notes { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--chat-muted); font-size: 0.75rem; }
+  .card-description p { margin: 0 0 4px; }
+
+  .card-details { font-size: 0.8125rem; }
+  .card-details summary { cursor: pointer; color: var(--chat-muted); padding: 2px 0; }
+  .card-details .card-description { max-height: 260px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
+
+  .card-tiers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+
+    li { display: flex; gap: 8px; margin: 0; padding: 4px 8px; color: var(--chat-muted); border-radius: 4px; }
+    b { flex: 0 0 3.2em; white-space: nowrap; }
+    .reached { color: var(--chat-text); background: rgba(map.get($outcomes, "critical-success"), 0.12); }
+    .reached b { color: map.get($outcomes, "critical-success"); }
+  }
+
+  .card-buttons {
+    display: flex;
+    gap: 6px;
+
+    button {
+      flex: 1;
+      min-width: 0;
+      height: auto;
+      min-height: 32px;
+      margin: 0;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: #2f4b78;
+      color: #fff;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+
+      &:hover { filter: brightness(1.2); box-shadow: none; }
+      &:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+    }
+
+    .critical { background: #2c6b41; }
+    // The button that matches the result
+    .cue { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+  }
+
+  .card-buttons.apply button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: #6b2f35;
+    font-size: 0.75rem;
+
+    i { margin: 0; font-size: 0.9375rem; }
+  }
+
+  .card-buttons.apply .heal { background: #2c6b41; }
+}
+
+.swse-card.damage-taken {
+  gap: 4px;
+
+  .taken-line { display: flex; align-items: center; gap: 8px; }
+  .taken-line span { flex: 1; }
+  .taken-line img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: cover; border: 0; border-radius: 4px; }
+  .amount { color: map.get($outcomes, "failure"); }
+  .undo { color: var(--chat-muted); padding: 4px; }
+  .undo:hover { color: var(--chat-text); }
+  ul { margin: 0; padding-left: 18px; font-size: 0.8125rem; color: var(--chat-muted); }
+  .taken-state { font-size: 0.75rem; color: var(--chat-muted); }
+  &.healing .amount { color: map.get($outcomes, "critical-success"); }
+  &.undone .taken-line span { text-decoration: line-through; opacity: 0.6; }
 }

@@ -20,8 +20,8 @@
                 Winds/Day</label>
             <input class="left-input" id="secondWind" type="text" placeholder="" disabled/>
             {{#times actor.secondWind.perDay}}
-                <input class="left-control-{{this}}" data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.secondWind.toggles.{{this}}"
-                       {{#if (lookup ../actor.system.secondWind.toggles this)}}checked{{/if}}>
+                <input class="left-control-{{this}}" data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.toggles.secondWinds.{{this}}"
+                       {{#if (lookup ../actor.system.toggles.secondWinds this)}}checked{{/if}}>
             {{/times}}
         </div>
 
@@ -32,8 +32,8 @@
             <label for="firstAid" class="top" title="You can usually only accept first aid once per day">First Aid/Day</label>
             <input class="right-input" id="firstAid" type="text" placeholder="" disabled/>
             {{#times actor.firstAid.perDay}}
-                <input class="left-control-{{this}}" data-action="toggle-first-aid" title="Performed" type="checkbox" data-name="system.firstDay.toggles.{{this}}"
-                       {{#if (lookup ../actor.system.firstDay.toggles this)}}checked{{/if}}>
+                <input class="left-control-{{this}}" data-action="toggle-first-aid" title="Performed" type="checkbox" data-name="system.toggles.firstAid.{{this}}"
+                       {{#if (lookup ../actor.system.toggles.firstAid this)}}checked{{/if}}>
             {{/times}}
         </div>
     {{/unless}}
@@ -113,6 +113,7 @@
     </div>
     {{/unless}}
 
+    {{#if actor.shields.max}}
     <h1 class="top-label label resource-label">Shields</h1>
     <div class="flex-row">
         <div class="labeled-input numeric-override" data-override="{{actor.shields.override}}" data-override-name="Total Shields" data-override-key="system.shields.override">
@@ -122,12 +123,10 @@
         </div>
         <div class="divider"></div>
         {{#if actor.shields.failureChance}}
-            <div class="labeled-input"><label>Failure Chance</label><div class="plain input static">{{actor.shields.failureChance}}</div><</div>
-
             <div class="labeled-input">
                 <label for="failureChance">Failure Chance</label>
                 <input class="middle-input" id="failureChance" type="text"
-                       value="{{actor.defense.fort.total}}" placeholder="" disabled/>
+                       value="{{actor.shields.failureChance}}" placeholder="" disabled/>
             </div>
         {{/if}}
         <div class="labeled-input">
@@ -139,4 +138,5 @@
             <div class="control-0" title="Shield -5"><a data-action="shield" data-action-type="minus"><i class="fas fa-minus"></i></a></div>
         </div>
     </div>
+    {{/if}}
 </div>

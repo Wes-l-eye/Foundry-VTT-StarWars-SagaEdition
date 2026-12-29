@@ -1,0 +1,21 @@
+<div class="swse-card check">
+    {{> 'systems/swse/templates/chat/card-header.hbs'}}
+    <section class="card-roll">
+        {{#if result}}
+        <div class="target-row {{result.css}}">
+            <span class="target-name">DC {{dc}}</span>
+            <span class="target-result">{{result.label}}<span class="margin"> {{result.margin}}</span></span>
+        </div>
+        {{/if}}
+        {{#if discarded}}<div class="roll-discarded" data-tooltip="{{discarded.reason}}">{{discarded.total}}</div>{{/if}}
+        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
+    </section>
+    {{#if summary}}<div class="card-description">{{{summary}}}</div>{{/if}}
+    {{#if tiers}}
+    <ul class="card-tiers">
+        {{#each tiers}}<li class="{{#if reached}}reached{{/if}}"><b>DC {{dc}}</b><span>{{{text}}}</span></li>{{/each}}
+    </ul>
+    {{/if}}
+    {{#if description}}<details class="card-details"><summary>Description</summary><div class="card-description">{{{description}}}</div></details>{{/if}}
+    {{#if notes}}<div class="card-notes">{{#each notes}}<span>{{{this}}}</span>{{/each}}</div>{{/if}}
+</div>

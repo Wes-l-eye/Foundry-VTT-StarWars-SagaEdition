@@ -28,7 +28,10 @@
             {{#if item.subType}}<div><span class="entry-source">SubType: {{item.subType}}</span></div>{{/if}}
         </div>
         {{#if item.talentTree}}
-            <div>{{item.talentTree}}</div>
+            <div class="entry-talent-tree">{{item.talentTree}}</div>
+        {{/if}}
+        {{#if item.prerequisiteText}}
+            <div class="entry-prereqs"><b>Prereqs:</b> {{item.prerequisiteText}}</div>
         {{/if}}
     </div>
 </li>

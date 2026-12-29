@@ -67,7 +67,7 @@ export function resolveDefenses(actor) {
             defense.will = {...defense.will, ..._resolveWill(actor, condition)};
         }
         defense.reflex = {...defense.reflex, ..._resolveRef(actor, condition)};
-        defense.damageThreshold = {value: {...defense.damageThreshold, ..._resolveDt(actor, defense.fortitude.total)}};
+        defense.damageThreshold = {...defense.damageThreshold, ..._resolveDt(actor, defense.fortitude.total)};
         defense.situationalBonuses = _getSituationalBonuses(actor);
 
         defense.damageReduction = getInheritableAttribute({
@@ -405,6 +405,7 @@ function _resolveDt(actor, fortitudeTotal) {
         reduce: "NUMERIC_VALUES"
     }).map(value => "*"+value))
     let damageThreshold = actor.system.defense?.damageThreshold || {};
+    total.push(damageThreshold.misc ?? 0);
     damageThreshold.total = resolveValueArray(total, actor);
     return damageThreshold
 }

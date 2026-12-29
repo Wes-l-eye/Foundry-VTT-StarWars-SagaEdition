@@ -230,6 +230,7 @@ export class CrewDelegate {
             slotNumber: numericSlot,
             type: type,
             cover: cover,
+            stationName: type === "Gunner" ? `Gunner ${numericSlot}` : type,
             slotName: type === "Gunner" ? `Gunner ${numericSlot} Slot` : `${type} Slot`
         };
         if (crew) {

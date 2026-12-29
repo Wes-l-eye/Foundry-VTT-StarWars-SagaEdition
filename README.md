@@ -1,27 +1,27 @@
-# Foundry-VTT-StarWars-SagaEdition
+# Star Wars Saga Edition for Foundry VTT v14
 Community content is available under [CC-BY-SA](https://www.fandom.com/licensing) unless otherwise noted.
 
-### Use one of the following Manifest links to install (and receive updates):
+Star Wars Saga Edition with separate attack and damage cards, a modifier window before rolls,
+a new character sheet and on-screen effect icons.
 
-- Latest
-Manifest link: https://raw.githubusercontent.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition/main/system.json
+### Install
 
-- 0.4.X -> v8.9 (no longer supported)
-  - Manifest link for 0.4.45: https://raw.githubusercontent.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition/0.4.45/system.json
+In Foundry, choose Install System and paste this into the Manifest URL box:
 
-- 0.5.X -> v9 (bug fixes only.  no new features at this time)
-  - Manifest link for 0.5.51: https://raw.githubusercontent.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition/0.5.51/system.json
+```
+https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/v14/system.json
+```
 
-- 0.6.X -> V10
+It has the same id (`swse`) as the original system, so it replaces the original if that is installed. Back up your worlds first.
 
-  - Manifest link: https://raw.githubusercontent.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition/main/system.json
+Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
-- 0.7.X -> V10+
-  - Manifest link: https://raw.githubusercontent.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition/unstable/system.json
+### Credits
 
-### Wondering how to install from a Manifest Url? check [here](https://foundryvtt.com/article/tutorial/).
+Based on [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition), by Andy Lijewski and
+its contributors, who wrote most of what is here. This version is maintained separately, so please don't report its
+problems there.
 
-
-### Join the community [discord](https://discord.gg/tGpxsrH9Em) !
-
-I will continue to work on this for free.  if you want to buy me a coffee you can do that here [patreon (subscription)](https://www.patreon.com/stagnu) or [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/A0A1BJ400)
+- For Foundry v13 and older, use [the original](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition).
+- To support the original author: [Patreon](https://www.patreon.com/stagnu) or [Ko-fi](https://ko-fi.com/A0A1BJ400).
+- The original's community is on [Discord](https://discord.gg/tGpxsrH9Em).

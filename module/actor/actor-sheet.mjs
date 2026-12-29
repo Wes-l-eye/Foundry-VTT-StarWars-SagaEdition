@@ -1,3 +1,5 @@
+import {COMBAT_ACTIONS, prepareVehicleStations, VEHICLE_ACTIONS, prepareSidebar, prepareStrikes} from "./sheet-data.mjs";
+import {rollWeaponDamage} from "./attack/strike.mjs";
 import {
     attackOptions,
     filterItemsByTypes,
@@ -20,7 +22,7 @@ import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {onAmmunition} from "../item/ammunition/ammunitionDelegate.mjs";
 import {makeAttack} from "./attack/attackDelegate.mjs";
 import {Attack} from "./attack/attack.mjs";
-import {buildRollContent} from "../common/chatMessageHelpers.mjs";
+import {isInCombat, rollCheck, rollForcePower} from "../roll/check.mjs";
 import {toNumber} from "../common/util.mjs";
 import {enrichForSheet} from "../common/enrich.mjs";
 import {changeModeChoices, effectChangesUpdate, getEffectChanges} from "../active-effect/effect-changes.mjs";
@@ -60,7 +62,8 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
     }
 
     static DEFAULT_OPTIONS = {
-        classes: ["swse", "sheet", "actor"],
+        // The panels are dark whatever the interface theme is, so the text on them has to be light.
+        classes: ["swse", "sheet", "actor", "themed", "theme-dark"],
         position: { width: 1000, height: 900 },
         window: { resizable: true },
         form: {
@@ -154,6 +157,17 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             }
         }
 
+        if (["character", "npc"].includes(actor.type)) {
+            context.sidebar = prepareSidebar(actor);
+            context.strikes = prepareStrikes(actor);
+            context.combatActions = COMBAT_ACTIONS;
+        } else if (vehicleActorTypes.includes(actor.type)) {
+            context.sidebar = prepareSidebar(actor);
+            context.strikes = prepareStrikes(actor);
+            context.combatActions = VEHICLE_ACTIONS;
+            context.vehicleStations = prepareVehicleStations(actor);
+        }
+
         return context;
     }
 
@@ -169,6 +183,19 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
         html.querySelectorAll(".collapse-toggle")
             .forEach(el => el.addEventListener("click", ev => onCollapseToggle(ev)));
+
+        // Item search: filter list items by name as the user types
+        html.querySelectorAll(".item-search").forEach(input => {
+            const container = input.closest(".item-container");
+            if (!container) return;
+            input.addEventListener("input", ev => {
+                const query = ev.currentTarget.value.trim().toLowerCase();
+                container.querySelectorAll("li.item").forEach(li => {
+                    const name = (li.dataset.itemName ?? "").toLowerCase();
+                    li.style.display = (!query || name.includes(query)) ? "" : "none";
+                });
+            });
+        });
 
         if (!this.isEditable) return;
 
@@ -292,6 +319,10 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             .forEach(el => el.addEventListener("click", this._onToggleUse.bind(this)));
         html.querySelectorAll('[data-action="toggle-second-wind"]')
             .forEach(el => el.addEventListener("click", this._onToggleSecondWind.bind(this)));
+        html.querySelectorAll('[data-action="toggle-first-aid"]')
+            .forEach(el => el.addEventListener("click", this._onToggleSecondWind.bind(this)));
+        html.querySelectorAll('[data-action="strike-damage"],[data-action="strike-critical"]')
+            .forEach(el => el.addEventListener("click", this._onStrikeDamage.bind(this)));
         html.querySelectorAll('[data-action="create"]')
             .forEach(el => el.addEventListener("click", this._onCreateNewItem.bind(this)));
         html.querySelectorAll('[data-action="quickCreate"]')
@@ -358,16 +389,6 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
                     }
                 });
             }));
-        html.querySelectorAll('[data-action="remove-vehicleBaseType"]')
-            .forEach(el => el.addEventListener("click", async () => {
-                const items = this.actor.itemTypes['vehicleBaseType'];
-                const ids = [];
-                for (const item of items) {
-                    await this.actor.applyVehicleAttributes(item);
-                    ids.push(item.id);
-                }
-                this.actor.deleteEmbeddedDocuments("Item", ids);
-            }));
         html.querySelectorAll('[data-action="item-warning"]')
             .forEach(el => el.addEventListener("click", async ev => {
                 const item = ev.currentTarget.dataset.item;
@@ -382,12 +403,15 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         if (!nav) return;
         const links = nav.querySelectorAll("[data-tab]");
         const contents = root.querySelectorAll(contentSelector);
-        const initial = this._activeTabGroups[groupKey] ?? links[0]?.dataset.tab;
+        const wanted = this._activeTabGroups[groupKey];
+        const initial = [...links].some(l => l.dataset.tab === wanted) ? wanted : links[0]?.dataset.tab;
 
         const activate = (tabId) => {
             this._activeTabGroups[groupKey] = tabId;
             links.forEach(l => l.classList.toggle("active", l.dataset.tab === tabId));
             contents.forEach(c => c.classList.toggle("active", c.dataset.tab === tabId));
+            const title = nav.querySelector(".tab-title");
+            if (title) title.textContent = nav.querySelector(`[data-tab="${tabId}"]`)?.dataset.title ?? "";
         };
 
         links.forEach(link =>
@@ -411,10 +435,12 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         let formula = getRollFromDataSet.call(this, {key: "@UseTheForce"});
         if (deflectCount > 0) formula = `${formula} - ${deflectCount * 5}`;
 
-        const roll = new Roll(formula, this.actor.system);
-        await roll.roll();
-        const content = buildRollContent(formula, roll, [], "");
-        await toChat(content, this.actor, dataset.label, {rollResult: roll});
+        const modifiers = [...(this.actor.resolvedModifiers.get("@UseTheForce") ?? [])];
+        if (deflectCount > 0) modifiers.push({label: "Earlier blocks and deflections", value: deflectCount * -5});
+        const rolled = await rollCheck({
+            actor: this.actor, title: dataset.label || "Block or Deflect", subtitle: "Use the Force", formula, modifiers
+        });
+        if (!rolled) return;
         this.actor.safeUpdate({"system.deflectCount": deflectCount + 1});
     }
 
@@ -927,7 +953,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             const item = this.actor.items.get(itemId);
 
             const equipTypes = ["equipped", "installed"];
-            const weaponSystemOnlyTypes = ["pilotInstalled"];
+            const weaponSystemOnlyTypes = ["pilotInstalled", ...prepareVehicleStations(this.actor).map(s => s.id)];
             const gunnerPositions = this.actor.gunnerPositions || [];
             weaponSystemOnlyTypes.push(
                 ...gunnerPositions.filter(e => !!e.id).map(e => e.id).filter(unique));
@@ -994,53 +1020,40 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         if (!rawFormula) return;
         const label = getLabelFromDataSet.call(this, dataset);
         const notes = getNotesFromDataSet.call(this, dataset);
-        const flavor = label ? `${this.actor.name} rolls for ${label}!` : '';
 
-        const exceptionalSkills = getInheritableAttribute(
-            {entity: this.actor, attributeKey: "exceptionalSkill", reduce: "VALUES_TO_LOWERCASE"});
-        const exceptionalSkill = exceptionalSkills.includes(label);
+        if (variable?.toLowerCase().startsWith("@initiative") && isInCombat(this.actor)) {
+            await this.actor.rollInitiative({createCombatants: false, rerollInitiative: true});
+            return true;
+        }
 
         for (const formula of rawFormula.split(",")) {
-            if (!!variable && variable.startsWith('@initiative') && game.combat) {
-                await this.actor.rollInitiative({createCombatants: false, rerollInitiative: true});
-                return;
-            }
-
             // Skip incomplete formulas (e.g. "1d20 + " when a value is blank) rather than throwing.
             if (!formula?.trim() || !Roll.validate(formula)) continue;
 
-            const roll = new Roll(formula, this.actor.system);
-            await roll.roll();
-
-            if (exceptionalSkill) {
-                for (const die of roll.dice) {
-                    if (die.faces === 20 && die.total > 1 && die.total < 8) {
-                        const diff = 8 - die.total;
-                        roll._total = roll._total + diff;
-                        die.results = [{result: 8, active: true}];
-                        notes.push("Exceptional Skill");
-                    }
-                }
-            }
-
-            if (changeKey) {
-                if (item && level) {
+            // A roll that fills in a value on the sheet has no card.
+            if (changeKey || name) {
+                const roll = await new Roll(formula, this.actor.system).evaluate();
+                if (changeKey && item && level) {
                     this.updateItemEffectAttribute(roll.total, item, parseInt(level), changeKey, context);
-                } else if (item) {
+                } else if (changeKey && item) {
                     this.actor.items.get(item).setAttribute(changeKey, roll.total);
+                } else if (name) {
+                    const updateCandidate = item ? this.actor.items.get(item) : this.actor;
+                    updateCandidate.safeUpdate({[name]: roll.total});
                 }
-            } else if (name) {
-                const updateCandidate = item ? this.actor.items.get(item) : this.actor;
-                updateCandidate.safeUpdate({[name]: roll.total});
-            } else {
-                let itemFlavor = "";
-                if (item) {
-                    itemFlavor = this.actor.items.get(item)?.getRollFlavor(roll.total) ?? "";
-                }
-                const content = buildRollContent(formula, roll, notes, itemFlavor);
-                await toChat(content, this.actor, flavor, {rollResult: roll});
+                continue;
             }
+
+            const source = item ? this.actor.items.get(item) : undefined;
+            const result = source?.type === "forcePower"
+                ? await rollForcePower(this.actor, source)
+                : await rollCheck({
+                    actor: this.actor, item: source, title: label || "Roll", formula, notes,
+                    modifiers: this.actor.resolvedModifiers.get(variable)
+                });
+            if (!result) return false;
         }
+        return true;
     }
 
     /** Spend a Force Point: roll the Force die to chat, then decrement the pool by one. */
@@ -1054,8 +1067,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
         // Roll first (reuses _onRoll's formula + chat logic via the element's dataset); the Force
         // die formula is level-based and independent of the remaining quantity. Then spend one.
-        await this._onRoll(event);
-        await this.actor.safeUpdate({"system.forcePoints": quantity - 1});
+        if (await this._onRoll(event)) await this.actor.safeUpdate({"system.forcePoints": quantity - 1});
     }
 
     async _onCrewControl(event) {
@@ -1405,6 +1417,13 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         } else {
             await makeAttack({actorUUID: this.actor.uuid, type, attackKeys: [ev.currentTarget.dataset.attackKey]});
         }
+    }
+
+    async _onStrikeDamage(event) {
+        event.preventDefault();
+        const {attackKey, action} = event.currentTarget.dataset;
+        const attack = this.actor.attack.attacks.find(a => a.attackKey === attackKey);
+        if (attack) await rollWeaponDamage(attack, {critical: action === "strike-critical"});
     }
 
     _onActivateItem(ev) {}

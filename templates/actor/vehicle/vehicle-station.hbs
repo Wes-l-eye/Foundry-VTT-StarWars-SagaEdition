@@ -1,20 +1,18 @@
-<div class="vehicle-station panel {{toHtmlClass crew.type}} swse {{#if crew.id}}draggable{{/if}}"
+<div class="vehicle-station panel {{toHtmlClass crew.type}} swse {{#if crew.id}}draggable{{else}}empty{{/if}}"
      data-actor-id="{{crew.id}}" data-position="{{crew.type}}" data-slot="{{crew.slotNumber}}" data-uuid="{{crew.uuid}}" data-type="Actor">
-
-    {{#if crew.id}}
-        <div class="crew-member-portrait"
-             style="background-image: url('{{crew.img}}');">
-            <h3 class="top-label label resource-label">{{crew.slotName}}: {{crew.name}}</h3>
-            <a class="crew-control crew-remove" title="Remove Crew" data-actor-id="{{crew.id}}" data-uuid="{{crew.uuid}}"
-               data-position="{{crew.type}}"><i class="fas fa-trash"></i></a>
-        </div>
-        <!--        <div class=""><img class="crew-member-portrait" src="{{crew.img}}" alt="{{crew.name}}" data-edit="img" title="{{crew.name}}"/></div>-->
-    {{else}}
-        <h3 class="top-label label resource-label">{{crew.slotName}}</h3>
-    {{/if}}
-
-    <div class="crewCover medium labeled-input">
-        <label for="crewCover{{concat crew.type crew.slotNumber}}">Crew Cover</label>
+    <div class="station-heading">
+        <h3>{{crew.stationName}}</h3>
+        {{#if crew.id}}<a class="crew-control crew-remove" title="Remove {{crew.name}}" data-actor-id="{{crew.id}}" data-uuid="{{crew.uuid}}" data-position="{{crew.type}}"><i class="fas fa-trash"></i></a>{{/if}}
+    </div>
+    <div class="station-crew">
+        {{#if crew.id}}
+            <img src="{{crew.img}}" alt=""/><span>{{crew.name}}</span>
+        {{else}}
+            <i class="fas fa-user-plus"></i><span>Drag a character here</span>
+        {{/if}}
+    </div>
+    <div class="crewCover station-cover">
+        <label for="crewCover{{concat crew.type crew.slotNumber}}">Cover</label>
         <select id="crewCover{{concat crew.type crew.slotNumber}}" name="system.crewCover.{{concat crew.type crew.slotNumber}}">
             {{#select crew.cover}}
                 <option value="None">None</option>
