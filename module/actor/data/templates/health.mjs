@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
 import {resolveValueArray} from "../../../common/util.mjs";
+import {levelHitPoints} from "../../hit-points.mjs";
 
 const fields = foundry.data.fields;
 
@@ -46,10 +47,11 @@ export class HealthFunctions {
         if (actor.isFollower) {
             // Followers have 10 hit points plus their level.
             healthBonuses.push(10, actor.heroicLevel);
-        } else for (let charClass of actor.classes || []) {
-            healthBonuses.push(charClass.classLevelHealth);
-            // A negative Constitution modifier doesn't lower hit points.
-            healthBonuses.push(ignoreCon ? 0 : Math.max(system.abilities.con.mod, 0));
+        } else {
+            const conMod = ignoreCon ? 0 : (Number(system.abilities?.con?.mod) || 0);
+            for (let charClass of actor.classes || []) {
+                healthBonuses.push(levelHitPoints(charClass.classLevelHealth, conMod));
+            }
         }
         healthBonuses.push(
             ...getInheritableAttribute({

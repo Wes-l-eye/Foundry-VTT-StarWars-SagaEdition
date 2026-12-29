@@ -36,6 +36,7 @@ import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
+import {featCategory, reduceAvailable} from "./available-items.mjs";
 
 export function getEntityKey(entity) {
     return `${entity.type}:${entity.name}`;
@@ -2077,32 +2078,7 @@ class SWSEActor extends Actor {
                 if (feat.system.supplier.id) {
                     continue;
                 }
-                let type = 'General Feats';
-
-                type = feat.system.activeCategory || feat.system.bonusFeatCategory || type;  //bonusFeatCategory is the old one
-
-                if (!type || type === 'General Feats') {
-                    type = specificProvided[`FEAT:${feat.finalName}`] || type;
-                }
-
-                if (!type || type === 'General Feats') {
-                    let bonusFeatCategories = feat.system.possibleProviders.filter(category => category !== "General Feats");
-                    if (bonusFeatCategories && bonusFeatCategories.length === 1) {
-                        type = bonusFeatCategories[0]
-                    } else if (bonusFeatCategories && bonusFeatCategories.length > 1) {
-                        let selection = innerJoin(bonusFeatCategories, Object.keys(availableItems))
-                        type = selection[0] || type;
-                    }
-                }
-
-                if (!type || type === 'General Feats') {
-                    for (let entry of Object.entries(dynamicGroups)) {
-                        if (entry[1].includes(feat.finalName)) {
-                            type = entry[0];
-                            break;
-                        }
-                    }
-                }
+                const type = featCategory(feat, availableItems, specificProvided, dynamicGroups);
 
                 this.reduceAvailableItem(availableItems, type, 1, "General Feats");
             }
@@ -2119,27 +2095,9 @@ class SWSEActor extends Actor {
 
 
     reduceAvailableItem(availableItems, type, reduceBy = 1, backupType) {
-        if (!type && !backupType) {
-            // Nothing to reduce against — unattributable items are reported via the build warnings
-            // (see CharacterDataModel#_reduceAvailable / warningsFromActor).
-            return;
-        }
-
-        const availableItem = availableItems[type] || 0;
-        availableItems[type] = availableItem - reduceBy;
-
-        if (backupType && availableItems[type] < 0) {
-            let availableBackup = availableItems[backupType] || 0;
-            availableItems[type] = availableBackup + availableItems[type];
-            availableItems[type] = 0;
-        }
-
-        if (availableItems[type] === 0) {
-            delete availableItems[type];
-        }
-        if (availableItems[backupType] === 0) {
-            delete availableItems[backupType];
-        }
+        // Unattributable items are reported via the build warnings
+        // (see CharacterDataModel#_reduceAvailable / warningsFromActor).
+        reduceAvailable(availableItems, type, reduceBy, backupType);
     }
 
     cleanSkillName(key) {
