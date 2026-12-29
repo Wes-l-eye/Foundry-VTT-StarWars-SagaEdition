@@ -38,6 +38,7 @@ import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
+import {featCategory, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
 import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
@@ -2138,32 +2139,7 @@ class SWSEActor extends Actor {
                 if (feat.system.supplier.id) {
                     continue;
                 }
-                let type = 'General Feats';
-
-                type = feat.system.activeCategory || feat.system.bonusFeatCategory || type;  //bonusFeatCategory is the old one
-
-                if (!type || type === 'General Feats') {
-                    type = specificProvided[`FEAT:${feat.finalName}`] || type;
-                }
-
-                if (!type || type === 'General Feats') {
-                    let bonusFeatCategories = feat.system.possibleProviders.filter(category => category !== "General Feats");
-                    if (bonusFeatCategories && bonusFeatCategories.length === 1) {
-                        type = bonusFeatCategories[0]
-                    } else if (bonusFeatCategories && bonusFeatCategories.length > 1) {
-                        let selection = innerJoin(bonusFeatCategories, Object.keys(availableItems))
-                        type = selection[0] || type;
-                    }
-                }
-
-                if (!type || type === 'General Feats') {
-                    for (let entry of Object.entries(dynamicGroups)) {
-                        if (entry[1].includes(feat.finalName)) {
-                            type = entry[0];
-                            break;
-                        }
-                    }
-                }
+                const type = featCategory(feat, availableItems, specificProvided, dynamicGroups);
 
                 this.reduceAvailableItem(availableItems, type, 1, "General Feats");
             }
@@ -2180,27 +2156,9 @@ class SWSEActor extends Actor {
 
 
     reduceAvailableItem(availableItems, type, reduceBy = 1, backupType) {
-        if (!type && !backupType) {
-            // Nothing to reduce against — unattributable items are reported via the build warnings
-            // (see CharacterDataModel#_reduceAvailable / warningsFromActor).
-            return;
-        }
-
-        const availableItem = availableItems[type] || 0;
-        availableItems[type] = availableItem - reduceBy;
-
-        if (backupType && availableItems[type] < 0) {
-            let availableBackup = availableItems[backupType] || 0;
-            availableItems[type] = availableBackup + availableItems[type];
-            availableItems[type] = 0;
-        }
-
-        if (availableItems[type] === 0) {
-            delete availableItems[type];
-        }
-        if (availableItems[backupType] === 0) {
-            delete availableItems[backupType];
-        }
+        // Unattributable items are reported via the build warnings
+        // (see CharacterDataModel#_reduceAvailable / warningsFromActor).
+        reduceAvailable(availableItems, type, reduceBy, backupType);
     }
 
     cleanSkillName(key) {
@@ -2464,7 +2422,6 @@ class SWSEActor extends Actor {
 
         if (context.isUpload) {
             if (entity.type === "class") {
-                let isFirstLevelOfClass = this._isFirstLevelOfClass(entity.name);
                 let availableClassFeats = getInheritableAttribute({
                     entity: entity,
                     attributeKey: "availableClassFeats",
@@ -2478,10 +2435,15 @@ class SWSEActor extends Actor {
                 if (!availableClassFeats) {
                     availableClassFeats = classFeats.length
                 }
-                if (context.isFirstLevel && availableClassFeats) {
-                    SWSEActor.updateOrAddChange(entity, "provides", `${entity.name} Starting Feats:${availableClassFeats}`, true)
-                } else if (isFirstLevelOfClass) {
-                    entity.system.changes.push({key: "provides", value: `${entity.name} Starting Feats`})
+                const provision = startingFeatProvision(entity.name, {
+                    isFirstLevel: context.isFirstLevel,
+                    availableClassFeats,
+                    // The new class item isn't on the actor yet (_isFirstLevelOfClass expects it to be),
+                    // so this is the first level of the class when no class item of that name is.
+                    firstLevelOfClass: !this.itemTypes.class.some(c => c.name === entity.name),
+                });
+                if (provision) {
+                    SWSEActor.updateOrAddChange(entity, "provides", provision, true)
                 }
 
             }

@@ -27,6 +27,37 @@ export async function healthFunctionsTests(quench) {
                         }, {partialMock: true});
                     });
 
+                    it("should lower health by a negative constitution modifier, at least 1 per level", async () => {
+                        await withTestActor(async (actor) => {
+                            actor.classes = [
+                                { classLevelHealth: 18 },
+                                { classLevelHealth: 4 },
+                                { classLevelHealth: 6 }
+                            ];
+                            actor.system.abilities.con.mod = -3;
+
+                            actor.system._prepareHealthDerivedData();
+
+                            // 18 - 3 = 15, 4 - 3 = 1, 6 - 3 = 3
+                            assert.equal(actor.system.health.max, 19);
+                        }, {partialMock: true});
+                    });
+
+                    it("should give at least 1 hit point for a level", async () => {
+                        await withTestActor(async (actor) => {
+                            actor.classes = [
+                                { classLevelHealth: 30 },
+                                { classLevelHealth: 1 }
+                            ];
+                            actor.system.abilities.con.mod = -4;
+
+                            actor.system._prepareHealthDerivedData();
+
+                            // 30 - 4 = 26, 1 - 4 raised to 1
+                            assert.equal(actor.system.health.max, 27);
+                        }, {partialMock: true});
+                    });
+
                     it("should ignore constitution modifier for droids", async () => {
                         await withTestActor(async (actor) => {
                             actor.classes = [

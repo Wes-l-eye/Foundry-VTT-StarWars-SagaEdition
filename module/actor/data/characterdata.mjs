@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {innerJoin, resolveExpression} from "../../common/util.mjs";
+import {featCategory, reduceAvailable} from "../available-items.mjs";
 
 import SystemDataModel from "./abstract.mjs";
 import CommonActorData from "./commondata.mjs";
@@ -194,44 +195,7 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
             if (feat.system.supplier.id) {
                 continue;
             }
-            let type = "General Feats";
-
-            type =
-                feat.system.activeCategory ||
-                feat.system.bonusFeatCategory ||
-                type; //bonusFeatCategory is the old one
-
-            if (!type || type === "General Feats") {
-                type = specificProvided[`FEAT:${feat.finalName}`] || type;
-            }
-
-            if (!type || type === "General Feats") {
-                let bonusFeatCategories = feat.system.possibleProviders.filter(
-                    (category) => category !== "General Feats"
-                );
-                if (bonusFeatCategories && bonusFeatCategories.length === 1) {
-                    type = bonusFeatCategories[0];
-                } else if (
-                    bonusFeatCategories &&
-                    bonusFeatCategories.length > 1
-                ) {
-                    let selection = innerJoin(
-                        bonusFeatCategories,
-                        Object.keys(this.availableItems)
-                    );
-                    type = selection[0] || type;
-                }
-            }
-
-            if (!type || type === "General Feats") {
-                for (let entry of Object.entries(dynamicGroups)) {
-                    if (entry[1].includes(feat.finalName)) {
-                        type = entry[0];
-                        break;
-                    }
-                }
-            }
-
+            const type = featCategory(feat, this.availableItems, specificProvided, dynamicGroups);
             this.#_reduceAvailable(type, 1, "General Feats");
         }
     }
@@ -356,23 +320,7 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
 
         //null check
         system.availableItems = system.availableItems ?? {};
-
-        const availableItem = system.availableItems[type] || 0;
-        system.availableItems[type] = availableItem - reduceBy;
-
-        if (backupType && system.availableItems[type] < 0) {
-            let availableBackup = system.availableItems[backupType] || 0;
-            system.availableItems[type] =
-                availableBackup + system.availableItems[type];
-            system.availableItems[type] = 0;
-        }
-
-        if (system.availableItems[type] === 0) {
-            delete system.availableItems[type];
-        }
-        if (system.availableItems[backupType] === 0) {
-            delete system.availableItems[backupType];
-        }
+        reduceAvailable(system.availableItems, type, reduceBy, backupType);
     }
 
     async #_manageAutomaticItems(removeFeats) {
