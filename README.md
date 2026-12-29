@@ -9,7 +9,7 @@ a new character sheet and on-screen effect icons.
 In Foundry, choose Install System and paste this into the Manifest URL box:
 
 ```
-https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/pf2e-feel/system.json
+https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/v14/system.json
 ```
 
 It has the same id (`swse`) as the original system, so it replaces the original if that is installed. Back up your worlds first.
