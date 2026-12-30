@@ -16,6 +16,35 @@ It has the same id (`swse`) as the original system, so it replaces the original 
 
 Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
+### Compatible modules
+
+Tested with SWSE 14.3.0 on Foundry 14.363 in December 2026: each one alone, then all of them together with a GM and a player
+connected. Newer versions will usually work too, but these are the ones that were checked.
+
+| Module | Version | Notes |
+| --- | --- | --- |
+| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.5.0 | Attacks, skills, gear, talents and Force powers beside the token. Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
+| [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | 7.1.0 | 3D dice for attacks, damage, skills and initiative. Private rolls stay private. |
+| [Dice Tray](https://github.com/mclemente/fvtt-dice-tray) | 4.0.9 | |
+| [Carousel Combat Tracker](https://github.com/theripper93/combat-tracker-dock) | 5.1.1 | Shows hit points and Force Points. Players see only their own. |
+| [Monk's Combat Details](https://github.com/ironmonk108/monks-combat-details) | 14.03 | Its "Automatically set defeated" option has no effect in SWSE. Mark defeated by hand. |
+| [Health Estimate](https://github.com/mclemente/healthEstimate) | 36.3.1 | Characters, NPCs and vehicles. |
+| [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert) | 3.8.0 | Results can be dragged straight onto a character sheet. |
+| [Tokenizer](https://github.com/mrprimate/tokenizer) | 5.1.0 | |
+| [Karmic Dice](https://github.com/mclemente/fvtt-karma) | 2.4.1 | Works on SWSE attack rolls. |
+| [Party Resources](https://github.com/davelens/fvtt-party-resources) | 1.9.1 | Handy for shared credits. |
+| [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) | 4.3.3 | Needs socketlib. |
+| [Prime Performance](https://github.com/Codas/foundryvtt-performance-hacks) | 0.12.9 | Needs libWrapper. |
+| [Game-icons.net](https://github.com/datdamnzotz/icons) | 0.0.45 | |
+| [Michael Ghelfi Studios Audio Pack](https://foundryvtt.com/packages/michaelghelfi) | 1.4 | Foundry warns that it was made for an older version, but it works. |
+| [Tabletop RPG Music](https://www.patreon.com/tabletoprpgmusic) | 3.4.0 | Foundry warns that it was made for an older version, but it works. |
+
+Libraries that other modules may ask for also load without problems:
+[libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) 1.13.5.1, [socketlib](https://github.com/farling42/foundryvtt-socketlib) 1.1.4,
+[Color Settings](https://github.com/ardittristan/VTTColorSettings) 3.0.4,
+[Settings Extender](https://gitlab.com/foundry-azzurite/settings-extender) 2.0.0 and
+[Item Select Dialog](https://github.com/JDCalvert/lib-item-select-dialog) 1.0.3.
+
 ### Credits
 
 Based on [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition), by Andy Lijewski and
