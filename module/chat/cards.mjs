@@ -45,7 +45,7 @@ export function attackCard(context, groups) {
         discarded: context.discarded,
         canCrit: !context.area,
         // The button that fits the result is marked. Without a target only the die can say.
-        cueDamage: outcomes.length ? outcomes.some(o => o === "hit" || o === "half") : !context.critical,
+        cueDamage: outcomes.length ? outcomes.some(o => ["hit", "evaded", "half"].includes(o)) : !context.critical,
         cueCritical: outcomes.length ? outcomes.includes("critical") : context.critical
     });
 }
@@ -77,7 +77,10 @@ export function checkCard(context, roll) {
 }
 
 export function damageTakenCard(context) {
-    return renderTemplate(`${PATH}/damage-taken-card.hbs`, {...context, pending: context.state === "pending"});
+    return renderTemplate(`${PATH}/damage-taken-card.hbs`, {
+        ...context, pending: context.state === "pending",
+        canSurvive: context.state === "done" && !!context.fate?.canSurvive
+    });
 }
 
 /** Post a card, following the message mode the player chose. */

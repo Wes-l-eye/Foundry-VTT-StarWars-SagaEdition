@@ -36,7 +36,8 @@ export const COMBAT_ACTIONS = [
     {
         id: "swift", short: "Swf", label: "Swift", actions: [
             {name: "Aim", text: "Spend two swift actions in a row to ignore your target's cover on your next ranged attack."},
-            {name: "Second Wind", text: "At half hit points or less, regain some of them. Once per encounter."},
+            {name: "Second Wind", text: "At half hit points or less, regain some of them. Once per encounter.",
+                buttons: [{action: "second-wind", label: "Catch a second wind"}]},
             {name: "Recover", text: "Spend three swift actions, over one or more turns, to move up one step on the condition track."}
         ]
     },

@@ -21,6 +21,18 @@ export function registerChatMessages() {
     Hooks.on("getChatMessageContextOptions", addContextOptions);
     // The GM's client carries out damage that a player applied to somebody else's character.
     Hooks.on("createChatMessage", message => resolvePending(message));
+    CONFIG.queries["swse.changeResult"] = async ({messageId, change}, {user}) => {
+        const message = game.messages.get(messageId);
+        // Only for a character of the player who asks, and never the same card twice at once.
+        if (!actorFrom(contextOf(message)?.damageTarget)?.testUserPermission(user, "OWNER") || running.has(message.id)) return false;
+        running.add(message.id);
+        try {
+            await changeResult(message, change);
+        } finally {
+            running.delete(message.id);
+        }
+        return true;
+    };
     Hooks.once("ready", () => game.messages.forEach(message => resolvePending(message)));
 }
 
@@ -68,7 +80,8 @@ async function onAction(event, message) {
         if (swseAction === "rollDamage") await rollDamage(message);
         else if (swseAction === "rollCritical") await rollDamage(message, {critical: true});
         else if (swseAction === "apply") await applyFromCard(message, type);
-        else if (swseAction === "undoDamage") await undoDamage(message);
+        else if (swseAction === "undoDamage") await changeResult(message, "undoDamage");
+        else if (swseAction === "surviveDamage") await changeResult(message, "surviveDamage");
     } finally {
         running.delete(key);
     }
@@ -102,7 +115,7 @@ async function applyFromCard(message, type) {
         if (type === "heal") await actor.applyHealing({heal: amount});
         else await actor.applyDamage({damage: amount, damageType: context.damageType, affectDamageThreshold: true, denied,
             // An area attack that missed and still deals half damage is not a successful attack.
-            effects: ["hit", "critical"].includes(outcome) ? context.effects : undefined});
+            effects: ["hit", "critical", "evaded"].includes(outcome) ? context.effects : undefined});
     }
 }
 
@@ -129,11 +142,19 @@ async function resolvePending(message) {
     await message.update({content: await actor.damageCard(resolved), "flags.swse.context": resolved});
 }
 
-async function undoDamage(message) {
+/** Undo what a damage card did, or let its target survive. */
+async function changeResult(message, change) {
     const context = contextOf(message);
     const actor = actorFrom(context?.damageTarget);
     if (!actor?.isOwner || context.state !== "done") return;
-    const next = await actor.undoDamage(context);
+    if (!["undoDamage", "surviveDamage"].includes(change)) return;
+    // A card from somebody else can only be changed by the GM, so ask the GM's client to do all of it.
+    if (!message.canUserModify(game.user, "update") && game.users.activeGM && game.user.hasPermission("QUERY_USER")) {
+        await game.users.activeGM.query("swse.changeResult", {messageId: message.id, change});
+        return;
+    }
+    const next = await actor[change](context);
+    if (!next) return;
     if (message.canUserModify(game.user, "update")) {
         await message.update({content: await actor.damageCard(next), "flags.swse.context": next});
     } else {

@@ -207,6 +207,7 @@ $outcomes: (
   .undo { color: var(--chat-muted); padding: 4px; }
   .undo:hover { color: var(--chat-text); }
   ul { margin: 0; padding-left: 18px; font-size: 0.8125rem; color: var(--chat-muted); }
+  .taken-fate { font-weight: 700; color: map.get($outcomes, "failure"); }
   .taken-state { font-size: 0.75rem; color: var(--chat-muted); }
   &.healing .amount { color: map.get($outcomes, "critical-success"); }
   &.undone .taken-line span { text-decoration: line-through; opacity: 0.6; }

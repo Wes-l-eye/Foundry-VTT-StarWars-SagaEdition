@@ -5,6 +5,9 @@
 
 const plus = number => number < 0 ? `-${Math.abs(number)}` : `+${number}`;
 
+/** Somebody on the ground is easier to hit up close and harder from afar. */
+export const proneTarget = melee => melee ? 5 : -5;
+
 /** Extra weapon dice. A second shot or strike belongs to an attack on one target, and none of these stack. */
 const EXTRA_DICE = [
     {id: "rapidShot", label: "Rapid Shot", ranged: true, penalty: a => a.vehicleWeapon || a.str >= 13 ? -2 : -5, proficient: true, shots: 2},
@@ -45,6 +48,8 @@ const EXTRA_DICE = [
  * @param a.denied {boolean} the target is flat-footed or otherwise without its Dexterity bonus
  * @param a.near {boolean} the target is close enough for a sneak attack
  * @param a.allyAdjacent {boolean} one of the attacker's allies stands next to the target
+ * @param a.prone {boolean} the attacker lies on the ground
+ * @param a.targetProne {boolean} the one target lies on the ground
  * @param a.remembered {object} what was chosen earlier this round, by option id
  * @return {object[]} the options to offer; the ones with the same group do not go together
  */
@@ -81,6 +86,12 @@ export function featOptions(a) {
                 attack: [{label: "Shooting into melee", value: "-5"}]
             });
         }
+    }
+    if (a.melee && a.prone) {
+        add({id: "prone", label: "You are prone", checked: true, attack: [{label: "Attacking while prone", value: "-5"}]});
+    }
+    if (single && a.targetProne) {
+        add({id: "targetProne", label: "Target is prone", checked: true, attack: [{label: "Prone target", value: plus(proneTarget(a.melee))}]});
     }
     if (single && !a.vehicleWeapon) {
         const dastardly = has("Dastardly Strike");

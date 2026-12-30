@@ -25,8 +25,11 @@ const IMAGES = {
 
 const optionEffects = actor => actor?.effects?.filter(e => !!e.flags?.swse?.[FLAG]) ?? [];
 
-export const isFighting = actor =>
-    !!game.combat?.started && game.combat.combatants.some(c => !!actor?.uuid && c.actor?.uuid === actor.uuid);
+/** The started fight this actor is in. game.combat is empty for a moment while the tracker is drawn again. */
+export const currentFight = actor => !actor?.uuid ? undefined
+    : game.combats.find(combat => combat.started && combat.combatants.some(c => c.actor?.uuid === actor.uuid));
+
+export const isFighting = actor => !!currentFight(actor);
 
 /** What was chosen earlier this round, by option id: an amount, or true. */
 function currentOptions(actor) {
@@ -41,9 +44,9 @@ function currentOptions(actor) {
     return current;
 }
 
-const featNames = actor => (actor?.items ?? []).filter(i => ["feat", "talent"].includes(i.type)).map(i => i.name);
+export const featNames = actor => (actor?.items ?? []).filter(i => ["feat", "talent"].includes(i.type)).map(i => i.name);
 
-const hasFeat = (actor, name) => featNames(actor).some(n => n.trim().toLowerCase() === name.toLowerCase());
+export const hasFeat = (actor, name) => featNames(actor).some(n => n.trim().toLowerCase() === name.toLowerCase());
 
 function isTrained(actor, name) {
     return Object.entries(actor?.system?.skills ?? {}).some(([key, skill]) => key.toLowerCase() === name && !!skill?.trained);
@@ -218,8 +221,16 @@ export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
         denied: isDeniedDexterity(target?.actor),
         near: !target || !token || squaresBetween(token, target) <= 6,
         allyAdjacent: allyIsAdjacent(token, target),
+        prone: hasStatus(attacker, "prone"),
+        targetProne: hasStatus(target?.actor, "prone"),
         remembered: chosen
     });
+}
+
+/** Evasion helps against area attacks, and a pilot's helps the vehicle. */
+export function evadesAreas(actor) {
+    if (!["vehicle", "npc-vehicle"].includes(actor.type)) return hasFeat(actor, "Evasion");
+    return hasFeat(actor.pilot, "Evasion") || hasFeat(actor.pilot, "Vehicular Evasion");
 }
 
 /** What the attacker's talents add when this attack hits. */
@@ -247,6 +258,18 @@ export function registerAttackOptions() {
             if (ids.length) combatant.actor.deleteEmbeddedDocuments("ActiveEffect", ids);
         }
     });
+    // The dead are out of the fight, however they were marked, and back in it when that is taken back.
+    const markDefeated = (effect, defeated) => {
+        const actor = effect.parent;
+        if (!game.users.activeGM?.isSelf || !effect.statuses?.has("dead") || actor?.documentName !== "Actor") return;
+        for (const combat of game.combats) {
+            for (const combatant of combat.combatants) {
+                if (combatant.actor?.uuid === actor.uuid && combatant.defeated !== defeated) combatant.update({defeated});
+            }
+        }
+    };
+    Hooks.on("createActiveEffect", effect => markDefeated(effect, true));
+    Hooks.on("deleteActiveEffect", effect => markDefeated(effect, false));
     // Nobody is flat-footed any more once their first turn starts.
     Hooks.on("combatTurnChange", combat => {
         if (!game.users.activeGM?.isSelf || !combat.started) return;

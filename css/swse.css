@@ -3373,6 +3373,10 @@
     font-size: 0.8125rem;
     color: var(--chat-muted);
   }
+  .swse-card.damage-taken .taken-fate {
+    font-weight: 700;
+    color: #f0907c;
+  }
   .swse-card.damage-taken .taken-state {
     font-size: 0.75rem;
     color: var(--chat-muted);

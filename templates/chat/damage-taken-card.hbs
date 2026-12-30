@@ -4,7 +4,9 @@
         <span>{{#if healing}}<b>{{name}}</b> regains <b class="amount">{{amount}}</b> hit points{{else}}{{#if amount}}<b>{{name}}</b> takes <b class="amount">{{amount}}</b> damage{{else}}<b>{{name}}</b> takes no damage{{/if}}{{/if}}</span>
         {{#unless pending}}{{#unless undone}}<a class="undo" data-swse-action="undoDamage" data-visibility="target-owner" data-tooltip="Undo"><i class="fa-solid fa-rotate-left"></i></a>{{/unless}}{{/unless}}
     </div>
+    {{#unless undone}}{{#if fate.label}}<div class="taken-fate">{{fate.label}}</div>{{/if}}{{/unless}}
     {{#if lines}}<ul>{{#each lines}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+    {{#if canSurvive}}<div class="card-buttons" data-visibility="target-owner"><button type="button" data-swse-action="surviveDamage"><i class="fa-solid fa-dice-d20"></i> Spend a Force Point to survive</button></div>{{/if}}
     {{#if pending}}<div class="taken-state">Waiting for the GM</div>{{/if}}
     {{#if undone}}<div class="taken-state">Undone</div>{{/if}}
 </div>

@@ -29,6 +29,15 @@ The window before an attack offers what the character can do with that weapon, a
 During a fight, whatever lasts until the character's next turn shows as an effect icon and ends by itself. Mark surprised
 characters with the Flat-Footed status: it lowers their Reflex Defense and goes away when their first turn starts.
 
+Prone characters are handled too: +5 to hit them in melee, -5 from range, and -5 on their own melee attacks. Area attacks
+take Evasion and cover into account for each target.
+
+### Hit points and Second Wind
+
+Somebody who drops to 0 hit points falls unconscious, or dies if that damage also reached their Damage Threshold. Droids and
+vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
+takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL

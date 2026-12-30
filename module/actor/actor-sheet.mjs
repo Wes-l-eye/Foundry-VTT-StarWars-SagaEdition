@@ -22,6 +22,7 @@ import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {onAmmunition} from "../item/ammunition/ammunitionDelegate.mjs";
 import {makeAttack} from "./attack/attackDelegate.mjs";
 import {defend} from "./attack/attack-options.mjs";
+import {catchSecondWind} from "./second-wind.mjs";
 import {Attack} from "./attack/attack.mjs";
 import {isInCombat, rollCheck, rollForcePower} from "../roll/check.mjs";
 import {toNumber} from "../common/util.mjs";
@@ -328,6 +329,11 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             .forEach(el => el.addEventListener("click", this._onCreateNewItem.bind(this)));
         html.querySelectorAll('[data-action="quickCreate"]')
             .forEach(el => el.addEventListener("keyup", this._onQuickCreate.bind(this)));
+        html.querySelectorAll('[data-action="second-wind"]')
+            .forEach(el => el.addEventListener("click", ev => {
+                ev.preventDefault();
+                return catchSecondWind(this.actor);
+            }));
         html.querySelectorAll('[data-action="defend"]')
             .forEach(el => el.addEventListener("click", ev => defend(this.actor, ev.currentTarget.dataset.defense)));
         html.querySelectorAll('[data-action="to-chat"]')

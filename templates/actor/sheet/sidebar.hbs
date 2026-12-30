@@ -76,6 +76,7 @@
         {{/unless}}
         <div class="resource-line" title="Second winds per day. Only one can be used per encounter.">
             <span>Second Wind</span>
+            {{#if actor.secondWind.perDay}}<a data-action="second-wind" title="Catch a second wind"><i class="fas fa-heart-pulse"></i></a>{{/if}}
             <span class="resource-boxes">
             {{#times actor.secondWind.perDay}}
                 <input data-action="toggle-second-wind" title="Spent" type="checkbox" data-name="system.toggles.secondWinds.{{this}}" {{#if (lookup ../actor.system.toggles.secondWinds this)}}checked{{/if}}>

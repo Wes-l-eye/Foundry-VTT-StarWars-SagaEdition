@@ -13,6 +13,6 @@
 {{#each combatActions as |group|}}
     <section class="action-group">
         <h3><span class="action-cost {{group.id}}">{{group.short}}</span>{{group.label}}</h3>
-        <dl>{{#each group.actions as |action|}}<div><dt>{{action.name}}</dt><dd>{{action.text}}{{#if action.buttons}}<span class="action-buttons">{{#each action.buttons}}<button type="button" data-action="defend" data-defense="{{id}}">{{label}}</button>{{/each}}</span>{{/if}}</dd></div>{{/each}}</dl>
+        <dl>{{#each group.actions as |action|}}<div><dt>{{action.name}}</dt><dd>{{action.text}}{{#if action.buttons}}<span class="action-buttons">{{#each action.buttons}}<button type="button" data-action="{{#if this.action}}{{this.action}}{{else}}defend{{/if}}"{{#if this.id}} data-defense="{{this.id}}"{{/if}}>{{label}}</button>{{/each}}</span>{{/if}}</dd></div>{{/each}}</dl>
     </section>
 {{/each}}

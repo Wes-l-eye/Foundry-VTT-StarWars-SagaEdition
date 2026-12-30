@@ -7,9 +7,9 @@ import {
 } from "../../roll/roll-dialog.mjs";
 import {attackOutcome, naturalD20, OUTCOMES, shareOfDamage} from "../../roll/roll-parts.mjs";
 import {attackCard, damageCard, postCard} from "../../chat/cards.mjs";
-import {defaultChoices, resolveOptions} from "../../roll/feat-options.mjs";
-import {attackHitEffects, attackOptions, endTotalDefense, rememberOptions} from "./attack-options.mjs";
-import {coverBonus, isDeniedDexterity} from "../situation.mjs";
+import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-options.mjs";
+import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, rememberOptions} from "./attack-options.mjs";
+import {coverBonus, hasStatus, isDeniedDexterity} from "../situation.mjs";
 
 /**
  * Attacks in two steps: the attack roll is a chat card of its own, and damage is rolled from that card. The card keeps
@@ -26,6 +26,8 @@ function targetData(actor) {
         flatFooted: actor.system.defense?.reflex?.defenseModifiers?.[0]?.total,
         cover: coverBonus(actor),
         denied: isDeniedDexterity(actor),
+        prone: hasStatus(actor, "prone"),
+        evasion: evadesAreas(actor),
         conditional: getInheritableAttribute({
             entity: actor,
             attributeKey: ["reflexDefenseBonus"],
@@ -48,6 +50,20 @@ function adjustDefenses(ranges, {ignoresCover, deniesDexterity}) {
             next.defense -= target.cover;
             next.conditional.push("Cover ignored");
         }
+        return next;
+    })}));
+}
+
+/** What only counts for some of the targets, so that it is not part of the roll. */
+function situate(ranges, {melee, area, proneInRoll}) {
+    return ranges.map(group => ({...group, targets: group.targets.map(target => {
+        const next = {...target, conditional: [...target.conditional]};
+        if (target.prone && !proneInRoll) {
+            next.bonus = proneTarget(melee);
+            next.conditional.push(`Prone: ${melee ? "+5" : "-5"} to hit`);
+        }
+        if (area && target.evasion) next.conditional.push("Evasion");
+        if (area && target.cover) next.conditional.push("In cover: no damage on a miss");
         return next;
     })}));
 }
@@ -85,14 +101,17 @@ export function resolveGroups(attack, roll, context) {
         return {
             range,
             roll: variant,
-            targets: targets.map(target => ({
-                ...target,
-                margin: variant.total - target.defense,
-                outcome: attackOutcome({
-                    total: variant.total, defense: target.defense,
-                    autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical, area: context.area
-                })
-            }))
+            targets: targets.map(target => {
+                const total = variant.total + (target.bonus ?? 0);
+                return {
+                    ...target,
+                    margin: total - target.defense,
+                    outcome: attackOutcome({
+                        total, defense: target.defense, evasion: target.evasion, cover: !!target.cover,
+                        autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical, area: context.area
+                    })
+                };
+            })
         };
     });
 }
@@ -181,6 +200,9 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         area = false;
         attack.burst = true;
     }
+    ranges = situate(ranges, {
+        melee: attack.effectiveRange === "Melee Weapons", area, proneInRoll: options.some(o => o.id === "targetProne")
+    });
     // Two hands on a one-handed weapon also double the Strength bonus to damage.
     attack.hands = options.some(o => o.canGrip) && chosen.twoHands ? 2 : undefined;
     const roll = chooseModifiers(base, withExtras(picked, effects.attack));

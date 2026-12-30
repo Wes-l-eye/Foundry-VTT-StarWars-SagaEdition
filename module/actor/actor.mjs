@@ -1,5 +1,7 @@
 import {stepsTaken} from "../roll/feat-options.mjs";
-import {damageEffect, specialKind} from "../roll/special-damage.mjs";
+import {damageEffect, FATES, specialKind} from "../roll/special-damage.mjs";
+import {returnSecondWind} from "./second-wind.mjs";
+import {hasStatus} from "./situation.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
@@ -1499,7 +1501,8 @@ class SWSEActor extends Actor {
         const effect = damageEffect({
             damage: totalDamage, kind,
             affected: kind === "ion" ? this.isAffectedByIon : this.isEffectedByStun,
-            health: this.system.health.value, threshold: damageThreshhold
+            health: this.system.health.value, threshold: damageThreshhold,
+            down: hasStatus(this, "unconscious", "conditionHelpless") || (this.system.health.max > 0 && this.system.health.value <= 0)
         });
         totalDamage = effect.damage;
         lines.push(...effect.lines);
@@ -1512,21 +1515,33 @@ class SWSEActor extends Actor {
             damage: totalDamage,
             shields: shieldChange,
             steps: (options.affectDamageThreshold ? effect.steps : 0) + talents.length,
-            lines
+            lines,
+            fate: effect.fate ? {id: effect.fate, spared: !!effect.spared} : null
         });
     }
 
     async applyHealing(options) {
         const missing = Math.max(this.system.health.max - this.system.health.value, 0);
-        const amount = Math.min(toNumber(options.heal), missing);
-        await this._postDamage({damage: -amount, healing: true, lines: amount === missing ? ["At full health"] : []});
+        const asked = toNumber(options.heal);
+        if (hasStatus(this, "dead")) {
+            await this._postDamage({damage: 0, healing: true, lines: ["Too late for healing. Take the Dead status away first if that is wrong."]});
+            return;
+        }
+        const amount = Math.min(asked, missing);
+        // Any healing wakes somebody up and moves them one step up the condition track.
+        const revive = asked > 0 && hasStatus(this, "unconscious", "conditionHelpless");
+        await this._postDamage({
+            damage: -amount, healing: true, revive, secondWind: options.secondWind,
+            steps: -((options.steps ?? 0) + (revive ? 1 : 0)),
+            lines: [...(options.lines ?? []), ...(amount === missing ? ["At full health"] : [])]
+        });
     }
 
     /**
      * Carry out damage or healing and say so in chat. Somebody who may not change this actor only posts the message;
      * the GM's client then does the rest (see chat-messages.mjs).
      */
-    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = []}) {
+    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = [], fate = null, revive = false, secondWind}) {
         let context = {
             type: "damage-result",
             state: "pending",
@@ -1534,7 +1549,7 @@ class SWSEActor extends Actor {
             name: this.token?.name ?? this.name,
             img: this.token?.texture?.src ?? this.img,
             amount: Math.abs(damage),
-            damage, shields, steps, healing, lines
+            damage, shields, steps, healing, lines, fate, revive, secondWind
         };
         if (this.isOwner) context = await this.resolveDamage(context);
         return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context});
@@ -1557,18 +1572,73 @@ class SWSEActor extends Actor {
         if (context.steps) {
             const moved = await this.reduceCondition(context.steps);
             condition = moved.condition;
-            if (condition !== before.condition) {
+            // Whoever is brought down is at the bottom anyway.
+            if (condition !== before.condition && !context.fate) {
                 lines.push(condition === "OUT" ? "Bottom of the condition track" : `Condition track: now ${condition}`);
             }
             if (moved.implant) lines.push("One more step because of Implant Disruption");
         }
+        const added = [];
+        const removed = [];
+        let fate = context.fate;
+        if (!fate && condition === "OUT" && before.condition !== "OUT") fate = {id: "unconscious"};
+        if (fate) {
+            const {label, statuses} = this._fate(fate.id);
+            for (const id of statuses) {
+                if (hasStatus(this, id)) continue;
+                await this.toggleStatusEffect(id, {active: true, overlay: id !== "prone"});
+                added.push(id);
+            }
+            fate = {...fate, label, canSurvive: !!fate.spared && !this._isVehicle && this.forcePoints.quantity > 0};
+        }
+        if (context.revive) {
+            if (hasStatus(this, "unconscious")) {
+                await this.toggleStatusEffect("unconscious", {active: false});
+                removed.push("unconscious");
+            }
+            lines.push(hasStatus(this, "prone") ? "Awake again, but still prone" : "Awake again");
+        }
         return {
-            ...context, state: "done", lines, before,
+            ...context, state: "done", lines, before, fate,
             after: {
                 health: update["system.health.value"] ?? before.health,
                 shields: update["system.shields.value"] ?? before.shields,
-                condition
+                condition, added, removed
             }
+        };
+    }
+
+    get _isVehicle() {
+        return ["vehicle", "npc-vehicle"].includes(this.type);
+    }
+
+    /** What being brought down is called for this actor, and the statuses that go with it. */
+    _fate(id) {
+        const {creature, machine, statuses} = FATES[id];
+        const label = this.isDroid || !["character", "npc"].includes(this.type) ? machine : creature;
+        // A disabled vehicle is at the bottom of the condition track, and has no use for the other two.
+        return {label, statuses: this._isVehicle ? statuses.filter(s => s === "dead") : statuses};
+    }
+
+    /** Spend a Force Point to fall unconscious instead of dying. */
+    async surviveDamage(context) {
+        const {quantity} = this.forcePoints;
+        if (!context.fate?.canSurvive || quantity <= 0) {
+            ui.notifications.warn(`${this.name} has no Force Point to spend.`);
+            return null;
+        }
+        await this.safeUpdate({"system.forcePoints": quantity - 1});
+        await this.toggleStatusEffect("dead", {active: false});
+        const {label, statuses} = this._fate("unconscious");
+        const added = context.after.added.filter(id => id !== "dead");
+        for (const id of statuses) {
+            if (hasStatus(this, id)) continue;
+            await this.toggleStatusEffect(id, {active: true, overlay: id !== "prone"});
+            added.push(id);
+        }
+        return {
+            ...context, fate: {id: "unconscious", label, spared: false, canSurvive: false}, lines: [...context.lines, "Spent a Force Point to survive"],
+            after: {...context.after, added, forcePoint: true}
         };
     }
 
@@ -1587,6 +1657,10 @@ class SWSEActor extends Actor {
         if (before.condition !== after.condition && `${this.condition}` === after.condition) {
             await this.setGroupedEffect("condition", before.condition, true);
         }
+        for (const id of after.added ?? []) await this.toggleStatusEffect(id, {active: false});
+        for (const id of after.removed ?? []) await this.toggleStatusEffect(id, {active: true, overlay: true});
+        if (after.forcePoint) await this.safeUpdate({"system.forcePoints": this.forcePoints.quantity + 1});
+        if (Number.isInteger(context.secondWind)) await returnSecondWind(this, context.secondWind);
         return {...context, state: "undone", undone: true};
     }
 

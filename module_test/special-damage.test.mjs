@@ -29,6 +29,21 @@ test("stun damage: half against hit points, all of it against the threshold", ()
 test("ion damage disables droids and vehicles and only singes others", () => {
     expect(hit({damage: 25, kind: "ion"})).to.eql([12, true, 2]);
     expect(hit({damage: 80, kind: "ion"})).to.eql([40, true, 5]);
-    expect(hit({damage: 80, kind: "ion", affected: false})).to.eql([40, false, 0]);
+    expect(hit({damage: 78, kind: "ion", affected: false})).to.eql([39, false, 0]);
+    expect(hit({damage: 80, kind: "ion", affected: false})).to.eql([40, false, 5]);
     expect(hit({damage: 0, kind: "ion", health: 0})).to.eql([0, false, 0]);
+});
+
+test("reaching 0 hit points brings somebody down, and kills when the threshold is reached too", () => {
+    const fate = o => { const r = damageEffect({health: 10, threshold: 20, ...o}); return [r.fate, r.steps, !!r.spared]; };
+    expect(fate({damage: 9})).to.eql(["", 0, false]);
+    expect(fate({damage: 10})).to.eql(["unconscious", 5, false]);
+    expect(fate({damage: 20})).to.eql(["dead", 5, true]);
+    expect(fate({damage: 20, health: 21})).to.eql(["", 1, false]);
+    expect(fate({damage: 19, health: 0, down: true})).to.eql(["", 0, false]);
+    expect(fate({damage: 20, health: 0, down: true})).to.eql(["dead", 1, false]);
+    expect(fate({damage: 0, health: 0})).to.eql(["", 0, false]);
+    expect(fate({damage: 60, kind: "stun"})).to.eql(["unconscious", 5, false]);
+    expect(fate({damage: 60, kind: "ion", affected: false})).to.eql(["unconscious", 5, false]);
+    expect(fate({damage: 60, kind: "stun", affected: false})).to.eql(["", 0, false]);
 });

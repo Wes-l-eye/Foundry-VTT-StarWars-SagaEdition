@@ -68,3 +68,12 @@ test("bonuses to a vehicle weapon are multiplied with it, as the errata says", (
     const plain = [d(3, 8), op("+"), n(2)];
     expect(multiplyBonuses(plain)).to.equal(plain);
 });
+
+test("evasion and cover against area attacks", () => {
+    const area = o => attackOutcome({total: 15, defense: 15, area: true, ...o});
+    expect([area(), area({evasion: true}), area({cover: true})]).to.eql(["hit", "evaded", "hit"]);
+    const near = {defense: 16};
+    expect([area(near), area({...near, evasion: true}), area({...near, cover: true})]).to.eql(["half", "miss", "miss"]);
+    expect(shareOfDamage(21, {outcome: "evaded"})).to.equal(10);
+    expect(attackOutcome({total: 15, defense: 15, evasion: true, cover: true})).to.equal("hit");
+});

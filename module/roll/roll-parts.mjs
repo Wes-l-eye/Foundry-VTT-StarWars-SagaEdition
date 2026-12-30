@@ -135,6 +135,7 @@ export function naturalD20(roll) {
 export const OUTCOMES = {
     critical: {label: "Critical Hit", css: "critical-success", hits: true, share: 1},
     hit: {label: "Hit", css: "success", hits: true, share: 1},
+    evaded: {label: "Hit, Half Damage", css: "partial", hits: true, share: 0.5},
     half: {label: "Half Damage", css: "partial", hits: true, share: 0.5},
     miss: {label: "Miss", css: "failure", hits: false, share: 0},
     fumble: {label: "Automatic Miss", css: "critical-failure", hits: false, share: 0}
@@ -148,13 +149,16 @@ export const OUTCOMES = {
  * @param autoMiss {boolean} natural 1, or a weapon that fails on more than that
  * @param critical {boolean} the die shows a critical threat
  * @param area {boolean} area attacks cannot be critical hits, and deal half damage on a near miss
+ * @param evasion {boolean} takes half damage from an area attack that hits, and none from one that misses
+ * @param cover {boolean} takes no damage from an area attack that misses
  * @return {keyof OUTCOMES}
  */
-export function attackOutcome({total, defense, autoHit = false, autoMiss = false, critical = false, area = false}) {
+export function attackOutcome({total, defense, autoHit = false, autoMiss = false, critical = false, area = false,
+    evasion = false, cover = false}) {
     const beats = !autoMiss && (autoHit || total >= defense);
     if (area) {
-        if (beats && (autoHit || total >= 10)) return "hit";
-        return total >= 10 ? "half" : (autoMiss ? "fumble" : "miss");
+        if (beats && (autoHit || total >= 10)) return evasion ? "evaded" : "hit";
+        return total >= 10 && !evasion && !cover ? "half" : (autoMiss ? "fumble" : "miss");
     }
     if (beats) return critical ? "critical" : "hit";
     return autoMiss ? "fumble" : "miss";
