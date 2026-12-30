@@ -86,6 +86,8 @@ export class ItemAmmunitionDelegate {
 
         for (const ammoDeclaration of ammoDeclarations) {
             let ammunition = ItemAmmunitionDelegate.parseAmmunitionString(ammoDeclaration);
+            // A firing mode can repeat what the weapon itself says. That is the same ammunition, not more of it.
+            if (ammoResponse.some(other => other.type?.toLowerCase() === ammunition.type?.toLowerCase())) continue;
             let current = this.getAmmunition(ammunition.type);
             ammunition.current = current.value || 0;
             ammunition.queueCapacity = this.getQueueCapacity(ammunition.type);
@@ -322,7 +324,11 @@ export class ItemAmmunitionDelegate {
     }
 
     get hasAmmunition() {
-        return (this.item?.changes || []).filter(c => c.key === "ammo").length > 0;
+        // Some weapons only say what they are loaded with in the firing mode that is on. Read directly:
+        // getInheritableAttribute asks this very question.
+        const isAmmo = change => change?.key === "ammo";
+        return !!this.item && ((this.item.changes ?? []).some(isAmmo)
+            || !!this.item.effects?.some(effect => !effect.disabled && effect.swseChanges?.some(isAmmo)));
     }
 
 }
