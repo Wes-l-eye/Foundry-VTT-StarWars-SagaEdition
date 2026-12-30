@@ -16,6 +16,30 @@ It has the same id (`swse`) as the original system, so it replaces the original 
 
 Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
+### Made for this system
+
+To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
+box.
+
+- **[Saga Builder](https://github.com/Wes-l-eye/sagabuilder/tree/foundry-release)** (2.0.0): plan a character level by
+  level inside Foundry, then create it as a finished sheet. You can also use it in your browser, without Foundry, at
+  **[saga-builder.pages.dev](https://saga-builder.pages.dev)**.
+  ```
+  https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
+  ```
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.5.0): a six-book adventure path for levels 1 to
+  20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
+  ```
+  https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
+  ```
+- **[SWSE Icon Pack](https://github.com/Wes-l-eye/swse-icon-pack)** (1.0.0): pictures for classes, destinies, weapons,
+  armor, equipment, backgrounds and talents in place of the plain bag icon.
+  ```
+  https://raw.githubusercontent.com/Wes-l-eye/swse-icon-pack/main/module.json
+  ```
+- **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.5.0): attacks, skills, gear, talents
+  and Force powers in a menu beside the token.
+
 ### Compatible modules
 
 Tested with SWSE 14.3.0 on Foundry 14.363 in December 2026: each one alone, then all of them together with a GM and a player
@@ -23,7 +47,7 @@ connected. Newer versions will usually work too, but these are the ones that wer
 
 | Module | Version | Notes |
 | --- | --- | --- |
-| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.5.0 | Attacks, skills, gear, talents and Force powers beside the token. Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
+| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.5.0 | Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
 | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | 7.1.0 | 3D dice for attacks, damage, skills and initiative. Private rolls stay private. |
 | [Dice Tray](https://github.com/mclemente/fvtt-dice-tray) | 4.0.9 | |
 | [Carousel Combat Tracker](https://github.com/theripper93/combat-tracker-dock) | 5.1.1 | Shows hit points and Force Points. Players see only their own. |
