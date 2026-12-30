@@ -31,3 +31,13 @@ export function loadRounds(changes, capacity) {
         changes: changes.filter(change => change !== mark && !(change?.key === "suffix" && change.value === `(${mark.value})`))
     };
 }
+
+/**
+ * What a weapon is loaded with: "Power Pack:50", or with the price and weight of a new one, "Slug Clip:10:40:0.2".
+ * @param {string} text
+ * @return {{type: string, capacity: string}|null} null if it can't be read
+ */
+export function parseAmmo(text) {
+    const [type, capacity] = `${text ?? ""}`.split(":");
+    return type && Number(capacity) > 0 ? {type, capacity} : null;
+}

@@ -1,7 +1,7 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {SWSEItemSheet} from "../item-sheet.mjs";
 import {selectItemFromArray} from "../../common/helpers.mjs";
-import {ejectedChanges, loadRounds} from "./rounds.mjs";
+import {ejectedChanges, loadRounds, parseAmmo} from "./rounds.mjs";
 
 export async function onAmmunition(event){
     event.preventDefault();
@@ -99,10 +99,8 @@ export class ItemAmmunitionDelegate {
     }
 
     static parseAmmunitionString(ammoString) {
-        const toks = ammoString.split(":")
-        if (toks.length === 2) {
-            return {type: toks[0], capacity: toks[1]}
-        }
+        const ammunition = parseAmmo(ammoString);
+        if (ammunition) return ammunition;
 
         console.warn("UNKNOWN AMMO STRING", ammoString);
         return {error: "UNKNOWN AMMO STRING", ammoString}

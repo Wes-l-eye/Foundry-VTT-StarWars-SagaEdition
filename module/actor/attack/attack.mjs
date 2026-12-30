@@ -212,7 +212,7 @@ export class Attack {
         if (!this.burst) baseCounts.push(...ammoModifiers.filter(m => m.key === "ammoUse").map(m => parseInt(m.value)))
         count = Math.max(...baseCounts);
 
-        for (const mod of ammoModifiers.filter(m => m.type === "ammoUseMultiplier")) {
+        for (const mod of ammoModifiers.filter(m => m.key === "ammoUseMultiplier")) {
             count *= parseInt(mod.value, 10)
         }
 
