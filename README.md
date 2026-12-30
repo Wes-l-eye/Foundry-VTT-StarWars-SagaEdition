@@ -21,7 +21,7 @@ Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWa
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
 box.
 
-- **[Saga Builder](https://github.com/Wes-l-eye/sagabuilder/tree/foundry-release)** (2.0.0): plan a character level by
+- **[Saga Builder](https://github.com/Wes-l-eye/sagabuilder/tree/foundry-release)** (2.0.1): plan a character level by
   level inside Foundry, then create it as a finished sheet. You can also use it in your browser, without Foundry, at
   **[saga-builder.pages.dev](https://saga-builder.pages.dev)**.
   ```
