@@ -16,6 +16,7 @@ import {activateChoices} from "../choice/choice.mjs";
 import {formatPrerequisites, meetsPrerequisites} from "../prerequisite.mjs";
 import {resolveEntity} from "../compendium/compendium-util.mjs";
 import {generateAction} from "../action/generate-action.mjs";
+import {defaultItemImage, itemImage} from "./item-image.mjs";
 /**
  * Extend the basic Item with some very simple modifications.
  * @extends {Item}
@@ -58,7 +59,14 @@ export class SWSEItem extends Item {
             }
             system.attributes = {}; // some code reads both lists, so never leave the modifiers in two places
         }
+        if (source?.img) source.img = itemImage(source);
         return super.migrateData(source);
+    }
+
+    /** @override */
+    static getDefaultArtwork(itemData) {
+        const img = defaultItemImage(itemData);
+        return img ? {img} : super.getDefaultArtwork(itemData);
     }
 
     /**

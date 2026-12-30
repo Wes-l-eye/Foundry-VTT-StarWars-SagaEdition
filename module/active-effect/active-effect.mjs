@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {generateAction} from "../action/generate-action.mjs";
+import {fromOldPack} from "../item/item-image.mjs";
 import {restartsTime} from "./effect-ending.mjs";
 import {effectChangesUpdate, getEffectChanges, prepareEffectCreateData} from "./effect-changes.mjs";
 
@@ -21,6 +22,7 @@ export class SWSEActiveEffect extends ActiveEffect {
             const n = Math.trunc(Number(d.value));
             d.value = (Number.isFinite(n) && n >= 0) ? n : null;
         }
+        if (source?.img) source.img = fromOldPack(source.img);
         return super.migrateData(source);
     }
 

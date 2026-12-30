@@ -38,6 +38,13 @@ Somebody who drops to 0 hit points falls unconscious, or dies if that damage als
 vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
 takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
 
+### Pictures for items
+
+Classes and destinies have their own picture. Weapons, armor, equipment, backgrounds, talents, feats and Force powers show
+one for their kind. Any picture you choose yourself is kept.
+
+These used to be a separate module, the SWSE Icon Pack. You no longer need it and can uninstall it.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
@@ -53,11 +60,6 @@ box.
   20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
-  ```
-- **[SWSE Icon Pack](https://github.com/Wes-l-eye/swse-icon-pack)** (1.0.0): pictures for classes, destinies, weapons,
-  armor, equipment, backgrounds and talents in place of the plain bag icon.
-  ```
-  https://raw.githubusercontent.com/Wes-l-eye/swse-icon-pack/main/module.json
   ```
 - **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.5.0): attacks, skills, gear, talents
   and Force powers in a menu beside the token.
@@ -92,6 +94,9 @@ Libraries that other modules may ask for also load without problems:
 [Item Select Dialog](https://github.com/JDCalvert/lib-item-select-dialog) 1.0.3.
 
 ### Credits
+
+The item pictures in `icon/art` were made with Midjourney. This is unofficial, free fan work, not made or endorsed by
+Lucasfilm Ltd. or Disney. Star Wars is their trademark.
 
 Based on [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition), by Andy Lijewski and
 its contributors, who wrote most of what is here. This version is maintained separately, so please don't report its

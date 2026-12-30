@@ -1,3 +1,4 @@
+import {replaceOldPackImages, replaceOldPackImagesIn} from "./item/old-icon-pack.mjs";
 import {registerEffectsPanel} from "./ui/effects-panel.mjs";
 import {initializeStatusEffects, SWSE} from "./common/config.mjs";
 import SWSEActor, {getEntityKey} from "./actor/actor.mjs";
@@ -211,6 +212,7 @@ function deleteActorsByName(name){
 Hooks.on("ready", async function () {
     // Vehicles may have been prepared before their crew; recalculate them now that every actor is loaded.
     game.actors.forEach(actor => actor.refreshCrewedVehicles());
+    replaceOldPackImages();
 
 
     let startTime = new Date();
@@ -659,6 +661,7 @@ async function useForcePower(actorUuid, itemId) {
 }
 
 Hooks.on('renderChatMessageHTML', (chatItem, html) => {
+    replaceOldPackImagesIn(html);
     html.querySelectorAll(".toggle-hide").forEach(el => el.addEventListener("click", (ev) => {
         const nodes = ev.currentTarget.parentElement.childNodes;
         for (let node of nodes) {
