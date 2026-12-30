@@ -1,4 +1,5 @@
 import {stepsTaken} from "../roll/feat-options.mjs";
+import {damageEffect, specialKind} from "../roll/special-damage.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
@@ -1452,6 +1453,9 @@ class SWSEActor extends Actor {
         }
 
         const damageTypes = `${options.damageType ?? ""}`.split(COMMMA_LIST);
+        const kind = specialKind(options.damageType);
+        // Stun and ion are kinds of energy damage, also for a weapon that only says "Stun".
+        if (kind && !damageTypes.includes("Energy")) damageTypes.push("Energy");
 
         const lines = [];
         let shieldChange = 0;
@@ -1491,55 +1495,23 @@ class SWSEActor extends Actor {
             }
         }
 
-        let conditionReduction = 1;
-        const currentHealth = this.system.health.value;
-
-
-        // Damage that equals the threshold is enough.
         const damageThreshhold = Math.max(this.system.defense.damageThreshold.total - (options.effects?.threshold ?? 0), 0);
-        const reaches = damage => damage > 0 && damage >= damageThreshhold;
-        let reducedToZero = false;
-        if(damageTypes.includes("Energy (Ion)")){
-            if (this.takesFullDamageFromIon) {
-                if(totalDamage >= currentHealth){
-                    conditionReduction = 5;
-                    lines.push("Ion damage: 0 hit points and helpless");
-                    reducedToZero = true;
-                } else if(reaches(totalDamage)){
-                    conditionReduction = 2;
-                    lines.push("Ion damage: one more step down the condition track");
-                }
-            } else {
-                totalDamage = Math.floor(totalDamage / 2);
-            }
-        } else if(damageTypes.includes("Energy (Stun)")){
-            if(this.isEffectedByStun){
-                if(totalDamage >= currentHealth){
-                    conditionReduction = 5;
-                    lines.push("Stun damage: 0 hit points and helpless");
-                    reducedToZero = true;
-                } else if(reaches(totalDamage)){
-                    conditionReduction = 2;
-                    lines.push("Stun damage: one more step down the condition track");
-                }
-            } else {
-                totalDamage = 0;
-                lines.push("Not affected by stun damage");
-            }
-        }
-
-        totalDamage = Math.max(totalDamage, 0);
-        const beatsThreshold = reaches(totalDamage);
-        if (beatsThreshold) lines.push(`Reached the Damage Threshold of ${damageThreshhold}`);
+        const effect = damageEffect({
+            damage: totalDamage, kind,
+            affected: kind === "ion" ? this.isAffectedByIon : this.isEffectedByStun,
+            health: this.system.health.value, threshold: damageThreshhold
+        });
+        totalDamage = effect.damage;
+        lines.push(...effect.lines);
         // These talents only work on characters, not on vehicles or objects.
         const talents = ["character", "npc"].includes(this.type)
-            ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold}) : [];
+            ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold: effect.reached}) : [];
         lines.push(...talents.map(name => `${name}: one step down the condition track`));
 
         await this._postDamage({
             damage: totalDamage,
             shields: shieldChange,
-            steps: (options.affectDamageThreshold && (beatsThreshold || reducedToZero) ? conditionReduction : 0) + talents.length,
+            steps: (options.affectDamageThreshold ? effect.steps : 0) + talents.length,
             lines
         });
     }
@@ -1605,7 +1577,8 @@ class SWSEActor extends Actor {
         const {before, after} = context;
         const update = {};
         if (before.health !== after.health) {
-            update["system.health.value"] = Math.min(this.system.health.value + before.health - after.health, this.system.health.max);
+            update["system.health.value"] = Math.min(this.system.health.value + before.health - after.health,
+                Math.max(this.system.health.max, before.health));
         }
         if (before.shields !== after.shields) {
             update["system.shields.value"] = this.system.shields.value + before.shields - after.shields;
@@ -1778,8 +1751,9 @@ class SWSEActor extends Actor {
     /**
      * @return boolean
      */
-    get takesFullDamageFromIon(){
-        if(this.isDroid){
+    /** Ion damage disables droids, vehicles, devices and creatures with cybernetics. */
+    get isAffectedByIon(){
+        if(this.isDroid || ["vehicle", "npc-vehicle", "computer"].includes(this.type)){
             return true;
         }
 

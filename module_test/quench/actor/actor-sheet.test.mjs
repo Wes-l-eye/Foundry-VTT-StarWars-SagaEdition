@@ -72,7 +72,7 @@ export async function actorSheetTests(quench) {
                                 actor.suppressDialog = true
                                 await actor.sheet._onDropItem(getMockEvent(), {name: "2nd-Degree Droid Model", type: "species", answers: ["Medium"]})
 
-                                assert.equal(actor.takesFullDamageFromIon, true);
+                                assert.equal(actor.isAffectedByIon, true);
                             });
                         });
                         it('should understand if a character is effected by ion damage if they have a cybernetic', async function () {
@@ -80,14 +80,14 @@ export async function actorSheetTests(quench) {
                                 actor.suppressDialog = true
                                 await actor.sheet._onDropItem(getMockEvent(), {name: "Cybernetic Prosthesis", type: "item", equip: "equipped"})
 
-                                assert.equal(actor.takesFullDamageFromIon, true);
+                                assert.equal(actor.isAffectedByIon, true);
                             });
                         });
                         it('should understand if a character is effected by ion damage if they do not have a cybernetic', async function () {
                             await withTestActor(async actor => {
                                 actor.suppressDialog = true
 
-                                assert.equal(actor.takesFullDamageFromIon, false);
+                                assert.equal(actor.isAffectedByIon, false);
                             });
                         });
                         it('should understand if a character is effected by ion damage if they have an ion-shielded prosthetic', async function () {
@@ -101,7 +101,7 @@ export async function actorSheetTests(quench) {
                                     }
                                 }
 
-                                assert.equal(actor.takesFullDamageFromIon, false);
+                                assert.equal(actor.isAffectedByIon, false);
                             });
                         });
 
