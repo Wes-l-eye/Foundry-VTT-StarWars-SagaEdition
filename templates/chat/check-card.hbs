@@ -2,7 +2,7 @@
     {{> 'systems/swse/templates/chat/card-header.hbs'}}
     <section class="card-roll">
         {{#if result}}
-        <div class="target-row {{result.css}}">
+        <div class="target-row {{result.css}}"{{#if dcHidden}} data-visibility="gm"{{/if}}>
             <span class="target-name">DC {{dc}}</span>
             <span class="target-result">{{result.label}}<span class="margin"> {{result.margin}}</span></span>
         </div>

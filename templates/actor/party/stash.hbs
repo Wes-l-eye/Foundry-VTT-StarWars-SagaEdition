@@ -1,0 +1,31 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="stash">
+    <div class="party-credits">
+        <label for="{{party.id}}-credits">Credits</label>
+        <input id="{{party.id}}-credits" type="number" name="system.credits" value="{{credits}}" min="0" step="1" {{#unless isGM}}disabled{{/unless}}/>
+        {{#if canGive}}
+        <button type="button" data-action="putCredits"><i class="fa-solid fa-arrow-right-to-bracket"></i> Put in</button>
+        <button type="button" data-action="takeCredits"><i class="fa-solid fa-arrow-right-from-bracket"></i> Take out</button>
+        {{/if}}
+        {{#if isGM}}<button type="button" data-action="shareCredits"><i class="fa-solid fa-divide"></i> Split evenly</button>{{/if}}
+    </div>
+    <h3>Shared gear</h3>
+    {{#if stash}}
+    <ul class="party-items">
+        {{#each stash as |item|}}{{> "systems/swse/templates/actor/party/item-row.hbs" item=item canDelete=@root.isGM}}{{/each}}
+    </ul>
+    {{/if}}
+    <p class="party-hint">Drag gear here from a character sheet, a compendium or the lists below. Drag it onto a character to hand it over.</p>
+    <h3>What everybody carries</h3>
+    {{#each members as |member|}}
+    <details class="party-carried" data-member-id="{{member.id}}" {{#if member.open}}open{{/if}}>
+        <summary><img src="{{member.img}}" alt=""/><b>{{member.name}}</b>
+            <span class="{{#if member.overloaded}}overloaded{{/if}}">{{member.weight}}{{#if member.heavy}} / {{member.heavy}}{{/if}} kg</span>
+            <span>{{member.credits}} credits</span></summary>
+        {{#if member.gear}}
+        <ul class="party-items">
+            {{#each member.gear as |item|}}{{> "systems/swse/templates/actor/party/item-row.hbs" item=item canDelete=false}}{{/each}}
+        </ul>
+        {{else}}<p class="party-hint">Nothing.</p>{{/if}}
+    </details>
+    {{/each}}
+</section>

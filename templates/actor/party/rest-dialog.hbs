@@ -1,0 +1,15 @@
+<p>Characters regain hit points equal to their level, go back to a normal condition, and get their Second Wind and first aid back. Droids don't heal by resting.</p>
+<table class="party-rest">
+    <thead><tr><th scope="col">Rests</th><th scope="col">Hit points</th><th scope="col">Condition</th></tr></thead>
+    <tbody>
+    {{#each members as |member|}}
+    <tr>
+        <td><label class="party-choice"><input type="checkbox" name="resting" value="{{member.id}}" {{#if member.dead}}disabled{{else}}checked{{/if}}/> <img src="{{member.img}}" alt=""/> {{member.name}}</label></td>
+        <td>{{member.health}} / {{member.max}}</td>
+        <td>{{#if member.dead}}Dead{{else}}{{#if member.condition}}{{member.condition}}
+            <label title="Poison, disease and some injuries: no hit points from resting, and the condition stays"><input type="checkbox" name="persistent" value="{{member.id}}"/> Persistent</label>{{else}}Normal{{/if}}{{/if}}</td>
+    </tr>
+    {{/each}}
+    </tbody>
+</table>
+<label class="party-choice"><input type="checkbox" name="full" value="1" {{#if full}}checked{{/if}}/> House rule: everybody heals completely</label>

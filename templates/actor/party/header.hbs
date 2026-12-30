@@ -1,0 +1,15 @@
+<header class="party-header">
+    <img src="{{party.img}}" alt="" data-edit="img" {{#if editable}}data-action="editImage"{{/if}}/>
+    <input type="text" name="name" value="{{party.name}}" aria-label="Name of the party" {{#unless editable}}disabled{{/unless}}/>
+    {{#if isGM}}
+    <div class="party-buttons">
+        <button type="button" data-action="askCheck"><i class="fa-solid fa-dice-d20"></i> Ask for a check</button>
+        <button type="button" data-action="rest"><i class="fa-solid fa-bed"></i> Rest</button>
+        {{#if gathered}}
+        <button type="button" data-action="release" title="Put everybody back on the map around the party's token"><i class="fa-solid fa-people-arrows"></i> Spread out</button>
+        {{else}}
+        <button type="button" data-action="gather" title="Replace the members on this scene with one token"><i class="fa-solid fa-users-line"></i> Gather</button>
+        {{/if}}
+    </div>
+    {{/if}}
+</header>

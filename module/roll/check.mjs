@@ -38,14 +38,16 @@ function raiseToEight(roll) {
  * @param options.formula {string}
  * @param options.modifiers {{label: string, value: number}[]} what the bonus is made of
  * @param options.item {SWSEItem} a Force power, when the check is made to use one
+ * @param options.dcHidden {boolean} only the GM may see the DC and whether it was reached
+ * @param options.request {string} the id of the chat message in which the GM asked for this check
  * @return {Promise<{message: ChatMessage, roll: Roll}|null>} null when the player closed the window
  */
-export async function rollCheck({actor, title, subtitle, formula, modifiers = [], notes = [], item, dc, skipDialog = false}) {
+export async function rollCheck({actor, title, subtitle, formula, modifiers = [], notes = [], item, dc, dcHidden = false, request, skipDialog = false}) {
     const base = checkRoll(formula, modifiers);
     const isCheck = base.terms[0]?.faces === 20;
     let picked = null;
     if (isCheck && !skipDialog && wantsDialog("check")) {
-        picked = await promptRoll({title, roll: base, dc: dc ?? ""});
+        picked = await promptRoll({title, roll: base, dc: dcHidden ? undefined : dc ?? ""});
         if (!picked) return null;
     }
     const roll = applyChoices(base, picked);
@@ -65,6 +67,8 @@ export async function rollCheck({actor, title, subtitle, formula, modifiers = []
         img: item?.img ?? actor.token?.texture?.src ?? actor.img,
         notes,
         dc: picked?.dc ?? (Number.isFinite(dc) ? dc : null),
+        ...(dcHidden ? {dcHidden} : {}),
+        ...(request ? {request} : {}),
         raises,
         messageMode: picked?.messageMode
     };

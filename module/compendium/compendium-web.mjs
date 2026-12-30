@@ -96,7 +96,7 @@ export class CompendiumWeb extends HandlebarsApplicationMixin(ApplicationV2) {
                 }
             },
             options: () => game.actors
-                .filter(a => a.canUserModify(game.user, 'update'))
+                .filter(a => a.type !== "party" && a.canUserModify(game.user, 'update'))
                 .map(a => ({value: a.id, display: a.name}))
         },
         {

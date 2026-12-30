@@ -3,6 +3,8 @@ import {rebuildAttack, rollDamage} from "../actor/attack/strike.mjs";
 import {buildCheck} from "../roll/check.mjs";
 import {copyRoll, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
 import {postCard} from "./cards.mjs";
+import {answerRequest, onRenderRequest, recordAnswer} from "../party/party-check.mjs";
+import {undoRest} from "../party/party-rest.mjs";
 
 const contextOf = message => message?.flags?.swse?.context;
 
@@ -20,7 +22,10 @@ export function registerChatMessages() {
     Hooks.on("renderChatMessageHTML", onRender);
     Hooks.on("getChatMessageContextOptions", addContextOptions);
     // The GM's client carries out damage that a player applied to somebody else's character.
-    Hooks.on("createChatMessage", message => resolvePending(message));
+    Hooks.on("createChatMessage", message => {
+        resolvePending(message);
+        recordAnswer(message);
+    });
     CONFIG.queries["swse.changeResult"] = async ({messageId, change}, {user}) => {
         const message = game.messages.get(messageId);
         // Only for a character of the player who asks, and never the same card twice at once.
@@ -43,7 +48,9 @@ export function registerChatMessages() {
 function onRender(message, html) {
     const context = contextOf(message);
     if (!context) return;
+    if (context.type === "check-request") onRenderRequest(message, html);
     const hide = {
+        gm: !game.user.isGM,
         defense: !game.user.isGM && !game.settings.get("swse", "showDefensesToPlayers"),
         owner: !game.user.isGM && !message.isAuthor && !actorFrom(context.actorUuid)?.isOwner,
         "target-owner": !actorFrom(context.damageTarget)?.isOwner
@@ -71,7 +78,7 @@ const running = new Set();
 async function onAction(event, message) {
     event.preventDefault();
     event.stopPropagation();
-    const {swseAction, type} = event.currentTarget.dataset;
+    const {swseAction, type, skill} = event.currentTarget.dataset;
     // A second click while the first is still being handled would roll or apply twice.
     const key = `${message.id}.${swseAction}`;
     if (running.has(key)) return;
@@ -82,6 +89,8 @@ async function onAction(event, message) {
         else if (swseAction === "apply") await applyFromCard(message, type);
         else if (swseAction === "undoDamage") await changeResult(message, "undoDamage");
         else if (swseAction === "surviveDamage") await changeResult(message, "surviveDamage");
+        else if (swseAction === "answerRequest") await answerRequest(message, skill);
+        else if (swseAction === "undoRest") await undoRest(message);
     } finally {
         running.delete(key);
     }

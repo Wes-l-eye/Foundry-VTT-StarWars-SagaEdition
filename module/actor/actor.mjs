@@ -55,6 +55,15 @@ export function getEntityKey(entity) {
  */
 class SWSEActor extends Actor {
 
+    /** Set at startup, see party-actor.mjs. */
+    static partyClass = null;
+
+    constructor(data, context) {
+        // Foundry has one class for every type of actor, but a party has next to nothing in common with the others.
+        if (new.target === SWSEActor && data?.type === "party" && SWSEActor.partyClass) return new SWSEActor.partyClass(data, context);
+        super(data, context);
+    }
+
     /**
      * Augment the basic actor data with additional dynamic data.
      */

@@ -1,0 +1,11 @@
+<div class="swse-card party-rest-card {{#if undone}}undone{{/if}}">
+    <div class="taken-line"><span><b>{{party}}</b>: eight hours of rest</span>
+        {{#unless undone}}<a class="undo" data-swse-action="undoRest" data-visibility="gm" data-tooltip="Undo"><i class="fa-solid fa-rotate-left"></i></a>{{/unless}}</div>
+    <ul class="request-members">
+        {{#each results as |result|}}
+        <li><img src="{{result.img}}" alt=""/><span class="request-name">{{result.name}}{{#if result.notes}}<small>{{result.notes}}</small>{{/if}}</span>
+            <span class="request-skill">{{result.health}} / {{result.max}}</span><b>{{#if result.heal}}+{{result.heal}}{{else}}+0{{/if}}</b></li>
+        {{/each}}
+    </ul>
+    {{#if undone}}<div class="taken-state">Undone</div>{{/if}}
+</div>

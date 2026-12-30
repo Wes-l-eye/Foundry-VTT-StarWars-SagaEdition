@@ -1,0 +1,27 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="skills">
+    {{#if rows}}
+    <table class="party-skills">
+        <thead><tr>
+            <th scope="col">Skill</th>
+            {{#each members as |member|}}<th scope="col"><img src="{{member.img}}" alt=""/><span>{{member.name}}</span></th>{{/each}}
+        </tr></thead>
+        <tbody>
+        {{#each rows as |row|}}
+            <tr data-skill="{{row.key}}">
+                <th scope="row">{{#if @root.isGM}}<a data-action="askCheck" data-skill="{{row.key}}" title="Ask the party for this check">{{row.label}}</a>{{else}}{{row.label}}{{/if}}</th>
+                {{#each row.cells as |cell|}}
+                <td class="{{#if cell.best}}best{{/if}}{{#if cell.trained}} trained{{/if}}">
+                    {{#if cell.none}}<span title="{{cell.name}} doesn't have this skill">-</span>
+                    {{else if cell.canRoll}}<a data-action="rollSkill" data-member-id="{{cell.id}}" title="Roll for {{cell.name}}{{#if cell.trained}} (trained){{/if}}">{{cell.text}}</a>
+                    {{else}}<span title="{{#if cell.trained}}Trained{{/if}}">{{cell.text}}</span>{{/if}}
+                </td>
+                {{/each}}
+            </tr>
+        {{/each}}
+        </tbody>
+    </table>
+    <p class="party-hint">The best bonus is highlighted, and a dot marks a trained skill. {{#if isGM}}Click a skill's name to ask the party for it.{{/if}}</p>
+    {{else}}
+    <p class="party-empty">Skills show up here once the party has members.</p>
+    {{/if}}
+</section>

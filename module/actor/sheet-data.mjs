@@ -102,6 +102,14 @@ function crewLabel(attack) {
     return operator?.name && operator.name !== "-" ? `${place}: ${operator.name} crew` : place;
 }
 
+/** The steps of the condition track, with where the actor is on it. */
+export function conditionsFor(actor) {
+    const at = CONDITIONS.findIndex(c => c.value === `${actor.condition ?? 0}`);
+    return CONDITIONS.map((c, i) => ({...c, active: i === at, passed: i < at}));
+}
+
+export const plainSpeed = actor => `${actor.speed ?? ""}`.replace(/^Base Speed\s*/i, "");
+
 export function prepareSidebar(actor) {
     const vehicle = isVehicle(actor);
     const {defense, skills} = actor.system;
@@ -115,8 +123,6 @@ export function prepareSidebar(actor) {
         };
     });
     const max = Number(actor.health?.max) || 0;
-    const current = `${actor.condition ?? 0}`;
-    const at = CONDITIONS.findIndex(c => c.value === current);
     const rolls = [];
     const quickSkills = vehicle
         ? [["Initiative (Pilot)", "Initiative"], ["Pilot (Pilot)", "Pilot"]]
@@ -139,9 +145,9 @@ export function prepareSidebar(actor) {
         healthPercent: max ? Math.round(Math.min(Math.max(Number(actor.health.value) / max, 0), 1) * 100) : 0,
         defenses,
         flatFooted: defense?.reflex?.defenseModifiers?.find(m => /flat/i.test(m.name) && !m.skip)?.total,
-        conditions: CONDITIONS.map((c, i) => ({...c, active: i === at, passed: i < at})),
+        conditions: conditionsFor(actor),
         rolls,
-        speed: vehicle ? actor.system.vehicle?.speed?.characterScale || "-" : `${actor.speed ?? ""}`.replace(/^Base Speed\s*/i, "")
+        speed: vehicle ? actor.system.vehicle?.speed?.characterScale || "-" : plainSpeed(actor)
     };
 }
 

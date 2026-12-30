@@ -38,6 +38,22 @@ Somebody who drops to 0 hit points falls unconscious, or dies if that damage als
 vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
 takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
 
+### The party sheet
+
+In the Actors sidebar, choose Create Actor, pick **Party**, and drag the characters onto the sheet that opens. Players can
+open it too.
+
+- **Overview:** everybody's hit points, condition, defenses, Damage Threshold, speed, Force Points and Second Wind, and the
+  languages and senses the party has between them.
+- **Skills:** all bonuses side by side with the best one highlighted. The GM clicks a skill to ask the party for a check,
+  with a DC that can stay hidden. Players roll from the button in chat, and the results appear on that same card.
+- **Stash:** shared gear and credits. Drag things between the stash and the characters, or split the credits evenly. It also
+  shows what everybody carries.
+- **Rest:** eight hours of rest for the whole party or for part of it, on one card that can be undone.
+- **Gather and Spread out:** travel as one token, then put everybody back on the map around it.
+
+Players own a new party, so that they can use the stash. To let them only look, change it with Configure Ownership.
+
 ### Pictures for items
 
 Classes and destinies have their own picture. Weapons, armor, equipment, backgrounds, talents, feats and Force powers show
@@ -56,7 +72,7 @@ box.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
   ```
-- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.7.1): a six-book adventure path for levels 1 to
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.9.0): a six-book adventure path for levels 1 to
   20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json

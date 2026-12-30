@@ -27,6 +27,9 @@ import {isInCombat, rollCheck, rollForcePower} from "./roll/check.mjs";
 import {SWSETokenDocument} from "./token/token-document.mjs";
 import {CharacterDataModel} from "./actor/data/characterdata.mjs";
 import {VehicleDataModel} from "./actor/data/vehicledata.mjs";
+import {createPartyClass} from "./party/party-actor.mjs";
+import {PartyDataModel} from "./party/party-data.mjs";
+import {registerPartySheet, SWSEPartySheet} from "./party/party-sheet.mjs";
 
 
 
@@ -66,6 +69,7 @@ Hooks.once('init', async function () {
     registerSystemSettings();
     registerChatMessages();
     registerEffectsPanel();
+    registerPartySheet();
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)
     registerEffectEnding();
@@ -84,10 +88,13 @@ Hooks.once('init', async function () {
     // Define custom Entity classes
     CONFIG.SWSE = SWSE;
     CONFIG.Actor.documentClass = SWSEActor;
+    SWSEActor.partyClass = createPartyClass(SWSEActor);
     CONFIG.Actor.dataModels.character = CharacterDataModel;
     CONFIG.Actor.dataModels.npc = CharacterDataModel;
     CONFIG.Actor.dataModels.vehicle = VehicleDataModel;
     CONFIG.Actor.dataModels["npc-vehicle"] = VehicleDataModel;
+    CONFIG.Actor.dataModels.party = PartyDataModel;
+    CONFIG.Actor.typeIcons = {...CONFIG.Actor.typeIcons, party: "fa-solid fa-users"};
     CONFIG.Item.documentClass = SWSEItem;
     CONFIG.Token.hudClass = SWSETokenHud;
     CONFIG.Token.documentClass = SWSETokenDocument;
@@ -102,6 +109,11 @@ Hooks.once('init', async function () {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEActorSheet, {
         label: "SWSE Actor Sheet",
         types: ["character", "npc", "vehicle", "npc-vehicle", "computer"],
+        makeDefault: true
+    });
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEPartySheet, {
+        label: "SWSE Party Sheet",
+        types: ["party"],
         makeDefault: true
     });
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Item, "swse", SWSEItemSheet, {
@@ -157,6 +169,7 @@ Hooks.once('init', async function () {
         'systems/swse/templates/actor/vehicle/vehicle-crew.hbs',
         'systems/swse/templates/credits/credit-chip.hbs',
         'systems/swse/templates/settings/setting.hbs',
+        'systems/swse/templates/actor/party/item-row.hbs',
         'systems/swse/templates/chat/card-header.hbs',
         'systems/swse/templates/chat/roll-line.hbs',
         'systems/swse/templates/chat/attack-card.hbs',

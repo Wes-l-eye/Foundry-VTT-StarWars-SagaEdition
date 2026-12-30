@@ -36,6 +36,7 @@
   "TYPES.Actor.computer": "Computer",
   "TYPES.Actor.vehicle": "Vehicle",
   "TYPES.Actor.npc-vehicle": "NPC Vehicle",
+  "TYPES.Actor.party": "Party",
   "TYPES.Item.weapon": "Weapon",
   "TYPES.Item.armor": "Armor",
   "TYPES.Item.equipment": "Equipment",

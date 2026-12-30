@@ -1,0 +1,20 @@
+<div class="swse-card check-request">
+    <header class="card-header"><div class="card-title"><h3>{{title}}</h3><span class="card-subtitle">Check</span></div></header>
+    {{#if reason}}<div class="card-description">{{reason}}</div>{{/if}}
+    {{#if hasDC}}<div class="card-tags" {{#if hidden}}data-visibility="gm"{{/if}}><span class="tag">DC {{dc}}</span></div>{{/if}}
+    <ul class="request-members">
+        {{#each members as |member|}}
+        <li><img src="{{member.img}}" alt=""/><span class="request-name">{{member.name}}</span>
+            {{#if member.result}}
+                {{#if member.result.skill}}<span class="request-skill">{{member.result.skill}}</span>{{/if}}
+                {{#if member.result.secret}}<span class="request-skill">rolled</span>{{/if}}
+                <b {{#if member.result.secret}}data-visibility="gm"{{/if}}>{{member.result.total}}</b>
+                {{#if @root.hasDC}}<span class="request-outcome {{#if member.result.success}}success{{else}}failure{{/if}}" {{#if @root.hidden}}data-visibility="gm"{{else}}{{#if member.result.secret}}data-visibility="gm"{{/if}}{{/if}}>{{#if member.result.success}}Success{{else}}Failure{{/if}}</span>{{/if}}
+            {{else}}<span class="request-skill">waiting</span>{{/if}}
+        </li>
+        {{/each}}
+    </ul>
+    <div class="card-buttons">
+        {{#each skills as |skill|}}<button type="button" data-swse-action="answerRequest" data-skill="{{skill.key}}"><i class="fa-solid fa-dice-d20"></i> Roll {{skill.label}}</button>{{/each}}
+    </div>
+</div>

@@ -1,0 +1,11 @@
+<li class="party-item{{#if item.isOwner}} draggable{{/if}}" data-item-uuid="{{item.uuid}}" {{#if item.isOwner}}draggable="true"{{/if}}>
+    <img src="{{item.img}}" alt=""/>
+    <a class="item-name" data-action="openItem">{{item.name}}</a>
+    {{#if item.several}}<span class="item-quantity">&times;{{item.quantity}}</span>{{/if}}
+    <span class="item-kind">{{item.kind}}{{#if item.equipped}}, equipped{{/if}}</span>
+    <span class="item-weight">{{item.weight}} kg</span>
+    <span class="item-controls">
+        {{#if item.isOwner}}<a data-action="giveItem" title="Move to..." aria-label="Move {{item.name}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}
+        {{#if canDelete}}<a data-action="deleteItem" title="Remove" aria-label="Remove {{item.name}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+    </span>
+</li>

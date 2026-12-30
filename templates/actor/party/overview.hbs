@@ -1,0 +1,42 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="overview">
+    {{#unless members}}
+    <p class="party-empty">{{#if isGM}}Drag characters here from the Actors sidebar.{{else}}The GM hasn't added anybody yet.{{/if}}</p>
+    {{/unless}}
+    {{#each members as |member|}}
+    <article class="party-member" data-member-id="{{member.id}}">
+        <img class="member-portrait{{#if member.canOpen}} clickable{{/if}}" src="{{member.img}}" alt="" {{#if member.canOpen}}data-action="openMember"{{/if}}/>
+        <div class="member-main">
+            <div class="member-title">
+                {{#if member.canOpen}}<a class="member-name" data-action="openMember">{{member.name}}</a>{{else}}<span class="member-name">{{member.name}}</span>{{/if}}
+                <span class="member-classes">{{member.classes}}</span>
+                {{#if member.state}}<b class="member-state">{{member.state}}</b>{{/if}}
+                {{#if @root.isGM}}<a class="member-remove" data-action="removeMember" title="Take out of the party" aria-label="Take {{member.name}} out of the party"><i class="fa-solid fa-user-minus"></i></a>{{/if}}
+            </div>
+            <div class="member-health" title="Hit points">
+                <div class="hp-bar"><div style="width: {{member.percent}}%"></div></div>
+                <b>{{member.health}} / {{member.max}}</b>
+            </div>
+            <div class="condition-steps" aria-label="Condition track">
+                {{#each member.conditions as |step|}}<span class="condition-step{{#if step.active}} active{{/if}}{{#if step.passed}} passed{{/if}}" title="{{step.title}}">{{step.label}}</span>{{/each}}
+            </div>
+        </div>
+        <dl class="member-stats">
+            {{#each member.defenses as |def|}}<div><dt>{{def.label}}</dt><dd>{{def.total}}</dd></div>{{/each}}
+            <div title="Damage Threshold"><dt>Threshold</dt><dd>{{member.threshold}}</dd></div>
+            <div><dt>Speed</dt><dd>{{member.speed}}</dd></div>
+            <div><dt>Force Pts</dt><dd>{{member.forcePoints}}</dd></div>
+            <div title="Second winds left today"><dt>Second Wind</dt><dd>{{#if member.winds}}{{member.windsLeft}}/{{member.winds}}{{#if member.isOwner}}{{#if member.windsLeft}} <a data-action="secondWind" title="Catch a second wind" aria-label="Catch a second wind"><i class="fa-solid fa-heart-pulse"></i></a>{{/if}}{{/if}}{{else}}-{{/if}}</dd></div>
+        </dl>
+    </article>
+    {{/each}}
+    {{#if languages}}
+    <section class="party-shared"><h3>Languages</h3>
+        {{#each languages as |entry|}}<span class="tag{{#if entry.all}} all{{/if}}" title="{{entry.who}}">{{entry.name}}</span>{{/each}}
+    </section>
+    {{/if}}
+    {{#if senses}}
+    <section class="party-shared"><h3>Senses</h3>
+        {{#each senses as |entry|}}<span class="tag{{#if entry.all}} all{{/if}}" title="{{entry.who}}">{{entry.name}}</span>{{/each}}
+    </section>
+    {{/if}}
+</section>

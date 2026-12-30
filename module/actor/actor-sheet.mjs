@@ -23,6 +23,8 @@ import {onAmmunition} from "../item/ammunition/ammunitionDelegate.mjs";
 import {makeAttack} from "./attack/attackDelegate.mjs";
 import {defend} from "./attack/attack-options.mjs";
 import {catchSecondWind} from "./second-wind.mjs";
+import {itemFromDrag} from "../party/party-sheet.mjs";
+import {transferItem} from "../party/stash.mjs";
 import {Attack} from "./attack/attack.mjs";
 import {isInCombat, rollCheck, rollForcePower} from "../roll/check.mjs";
 import {toNumber} from "../common/util.mjs";
@@ -54,6 +56,12 @@ function getNotesFromDataSet(dataset) {
     return [];
 }
 
+
+/** Use up one of an item. */
+async function takeOne(item) {
+    if (item.system.quantity > 1) await item.decreaseQuantity(1);
+    else await item.delete();
+}
 
 export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
 
@@ -857,6 +865,10 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
         if (!data || !this.actor.isOwner) return super._onDrop(event);
 
+        // Gear from a party's stash or from the party sheet is handed over as it is, rather than added as new.
+        const handed = await itemFromDrag(data);
+        const fromParty = handed?.parent?.type === "party";
+
         // 1) Mod/upgrade dropped onto an item row that accepts modifications (e.g. armor upgrade onto
         //    armor). handleDroppedItem resolves the dropped item, verifies it's a mod, and attaches it;
         //    it returns {success:false} for non-mods so we fall through to the equip-move handling.
@@ -866,7 +878,15 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             // Not silent: a mod whose prerequisites fail should explain why rather than vanish. (Non-mods
             // return {success:false} before any dialog, so this won't pop spurious dialogs on equip moves.)
             const response = await target?.handleDroppedItem(data, {silent: false});
-            if (response?.success) return true;
+            if (response?.success) {
+                // The upgrade is now part of the item it was dropped on.
+                if (fromParty) await takeOne(handed);
+                return true;
+            }
+        }
+        if (fromParty) {
+            await transferItem(handed, this.actor);
+            return true;
         }
 
         // 2) Moving an already-owned item between equip containers (equip / unequip / install).

@@ -5,8 +5,10 @@
       "npc",
       "computer",
       "vehicle",
-      "npc-vehicle"
+      "npc-vehicle",
+      "party"
     ],
+    "party": {},
     "templates": {
       "alignment": {
         "darkSideScore": 0,
