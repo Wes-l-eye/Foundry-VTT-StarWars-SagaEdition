@@ -319,7 +319,7 @@ export async function makeAttack(data) {
     }
 
     const messages = [];
-    const carry = {};
+    const carry = {fullAttack: attacks.length > 1};
     for (const [i, attack] of attacks.entries()) {
         try {
             const message = await rollAttack(attack, {

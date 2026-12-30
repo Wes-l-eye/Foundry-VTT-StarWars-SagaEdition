@@ -208,7 +208,8 @@ export class Attack {
         let ammoModifiers = getInheritableAttribute({entity: this.item, attributeKey: ["ammoUse", "ammoUseMultiplier"]})
 
         const baseCounts = [count];
-        baseCounts.push(...ammoModifiers.filter(m => m.key === "ammoUse").map(m => parseInt(m.value)))
+        // A burst takes fewer shots than the autofire setting it is fired with.
+        if (!this.burst) baseCounts.push(...ammoModifiers.filter(m => m.key === "ammoUse").map(m => parseInt(m.value)))
         count = Math.max(...baseCounts);
 
         for (const mod of ammoModifiers.filter(m => m.type === "ammoUseMultiplier")) {
@@ -551,6 +552,11 @@ export class Attack {
         if (isMelee(item)) {
             const meleeDamageAbilityModifier = this.#getMeleeDamageAbilityModifier(actor, item);
             terms.push(...meleeDamageAbilityModifier)
+            // The talent has no bonus of its own in the compendium.
+            const smash = actor.items?.find(i => i.type === "talent" && i.name === "Melee Smash");
+            if (smash && !Object.values(smash.system.changes ?? {}).some(c => c?.key === "bonusDamage")) {
+                terms.push(...appendNumericTerm(1, "Melee Smash"));
+            }
         }
 
         let weaponTypes = getPossibleProficiencies(actor, item);
@@ -1091,6 +1097,11 @@ export class Attack {
     };
 
 
+    /** Is the weapon set to autofire, whatever this attack does with it? */
+    get isAutofire() {
+        return this.#isAutofireActive();
+    }
+
     #isAutofireActive() {
         const item = this.item;
         const autofireEffect = item.effects?.find(effect => effect.name === "Autofire");
@@ -1326,7 +1337,7 @@ export class Attack {
             entity: this.item,
             attributeKey: "skipCriticalMultiply",
             reduce: "OR"
-        }) || areaAttack
+        }) && !this.burst || areaAttack
 
         if (critical && !ignoreCritical) {
             const damageRoll1 = modifyRollForCriticalHit(this, damageRoll);

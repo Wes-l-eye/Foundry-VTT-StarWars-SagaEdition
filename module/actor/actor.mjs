@@ -1,3 +1,4 @@
+import {stepsTaken} from "../roll/feat-options.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
@@ -1439,6 +1440,8 @@ class SWSEActor extends Actor {
      * @param options.skipDamageReduction
      * @param options.affectDamageThreshold
      * @param options.halfDamage
+     * @param options.effects {{threshold: number, reduction: number, steps: object[]}} from the attacker's talents
+     * @param options.denied {boolean} the target had no Dexterity bonus against this attack
      * @return {Promise<void>}
      */
     async applyDamage(options) {
@@ -1481,7 +1484,8 @@ class SWSEActor extends Actor {
                     let modifiers = modifier.split(COMMMA_LIST);
                     let innerJoin1 = innerJoin(damageTypes, modifiers);
                     if (!modifier || innerJoin1.length === 0) {
-                        totalDamage = Math.max(totalDamage - toNumber(damageReduction.value), 0)
+                        const reduction = Math.max(toNumber(damageReduction.value) - (options.effects?.reduction ?? 0), 0);
+                        totalDamage = Math.max(totalDamage - reduction, 0)
                     }
                 }
             }
@@ -1491,7 +1495,9 @@ class SWSEActor extends Actor {
         const currentHealth = this.system.health.value;
 
 
-        let damageThreshhold = this.system.defense.damageThreshold.total;
+        // Damage that equals the threshold is enough.
+        const damageThreshhold = Math.max(this.system.defense.damageThreshold.total - (options.effects?.threshold ?? 0), 0);
+        const reaches = damage => damage > 0 && damage >= damageThreshhold;
         let reducedToZero = false;
         if(damageTypes.includes("Energy (Ion)")){
             if (this.takesFullDamageFromIon) {
@@ -1499,7 +1505,7 @@ class SWSEActor extends Actor {
                     conditionReduction = 5;
                     lines.push("Ion damage: 0 hit points and helpless");
                     reducedToZero = true;
-                } else if(totalDamage > damageThreshhold){
+                } else if(reaches(totalDamage)){
                     conditionReduction = 2;
                     lines.push("Ion damage: one more step down the condition track");
                 }
@@ -1512,7 +1518,7 @@ class SWSEActor extends Actor {
                     conditionReduction = 5;
                     lines.push("Stun damage: 0 hit points and helpless");
                     reducedToZero = true;
-                } else if(totalDamage > damageThreshhold){
+                } else if(reaches(totalDamage)){
                     conditionReduction = 2;
                     lines.push("Stun damage: one more step down the condition track");
                 }
@@ -1523,13 +1529,17 @@ class SWSEActor extends Actor {
         }
 
         totalDamage = Math.max(totalDamage, 0);
-        const beatsThreshold = totalDamage > damageThreshhold;
-        if (beatsThreshold) lines.push(`Beat the Damage Threshold of ${damageThreshhold}`);
+        const beatsThreshold = reaches(totalDamage);
+        if (beatsThreshold) lines.push(`Reached the Damage Threshold of ${damageThreshhold}`);
+        // These talents only work on characters, not on vehicles or objects.
+        const talents = ["character", "npc"].includes(this.type)
+            ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold}) : [];
+        lines.push(...talents.map(name => `${name}: one step down the condition track`));
 
         await this._postDamage({
             damage: totalDamage,
             shields: shieldChange,
-            steps: options.affectDamageThreshold && (beatsThreshold || reducedToZero) ? conditionReduction : 0,
+            steps: (options.affectDamageThreshold && (beatsThreshold || reducedToZero) ? conditionReduction : 0) + talents.length,
             lines
         });
     }

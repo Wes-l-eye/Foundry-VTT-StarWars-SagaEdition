@@ -1,6 +1,7 @@
 import SWSEActor from "./actor.mjs";
 import {resolveValueArray, toNumber} from "../common/util.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
+import {coverBonus, isDeniedDexterity, withoutDexterity} from "./situation.mjs";
 
 
 function reduceSpeedForArmorType(speed, armorType) {
@@ -313,6 +314,9 @@ function _resolveRef(actor, condition) {
         const negativeAbilityBonus = abilityBonus*-1;
         bonuses.push({value: negativeAbilityBonus, type: "Encumbrance"});
     }
+    bonuses.push({value: coverBonus(actor), type: "Cover"});
+    const flatFooted = _resolveFFRef(actor, bonuses, actor.system.defense?.reflex?.defenseModifiers);
+    if (isDeniedDexterity(actor)) bonuses = withoutDexterity(bonuses);
     let total = resolveValueArray(bonuses, actor);
     let name = 'Reflex';
     actor.setResolvedVariable("@RefDef", total, name, name);
@@ -323,7 +327,7 @@ function _resolveRef(actor, condition) {
     reflexDefense.name = name;
     reflexDefense.skip = false;
     reflexDefense.defenseBlock = true;
-    reflexDefense.defenseModifiers = [_resolveFFRef(actor, bonuses,  reflexDefense.defenseModifiers)];
+    reflexDefense.defenseModifiers = [flatFooted];
     return reflexDefense
 }
 
@@ -358,7 +362,7 @@ function getArmorBonus(actor) {
 function _resolveFFRef(actor, bonuses, defenseModifiers) {
     bonuses = JSON.parse(JSON.stringify(bonuses));
 
-    bonuses = bonuses.filter(b => !((b.type === "Ability" && b.value > -1) || b.type === "Encumbrance"));
+    bonuses = withoutDexterity(bonuses);
 
     let total = resolveValueArray(bonuses, actor);
     let name = 'Reflex (Flat-Footed)';

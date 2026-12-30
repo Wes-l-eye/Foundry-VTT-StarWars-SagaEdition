@@ -1,4 +1,5 @@
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
+import {coverBonus, isDeniedDexterity, withoutDexterity} from "../../situation.mjs";
 import {equippedItems, resolveValueArray, toNumber} from "../../../common/util.mjs";
 
 const fields = foundry.data.fields;
@@ -340,6 +341,9 @@ export class DefenseFunctions {
         bonuses.push({value: bonusDodgeReflexDefense["SUM"], type: "Dodge"});
         bonuses.push({value: condition, type: "Condition"});
         bonuses.push({value: naturalArmorBonus, type: "Natural"});
+        const cover = coverBonus(actor);
+        bonuses.push({value: cover, type: "Cover"});
+        const denied = isDeniedDexterity(actor);
 
         reflexDefense.defenseModifiers = [
             this._resolveFFRef(
@@ -349,7 +353,9 @@ export class DefenseFunctions {
             ),
         ];
 
-        let total = system.overrides.ref ?? resolveValueArray(bonuses, actor);
+        if (denied) bonuses = withoutDexterity(bonuses);
+        let total = system.overrides.ref === undefined || system.overrides.ref === null
+            ? resolveValueArray(bonuses, actor) : system.overrides.ref + cover;
         let name = "Reflex";
         reflexDefense.value = total;
         reflexDefense.total = total;
@@ -483,7 +489,7 @@ export class DefenseFunctions {
     ) {
         bonuses = JSON.parse(JSON.stringify(bonuses));
 
-        bonuses = bonuses.filter(b => !((b.type === "Ability" && b.value > -1) || b.type === "Encumbrance"));
+        bonuses = withoutDexterity(bonuses);
 
         let total = resolveValueArray(bonuses, actor);
         let name = 'Reflex (Flat-Footed)';

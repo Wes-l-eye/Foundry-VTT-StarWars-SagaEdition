@@ -125,6 +125,20 @@ export function getFocusAttackBonuses(actor, weaponTypes) {
 }
 
 /**
+ * Does a talent that is chosen for one weapon group, such as Devastating Attack, count for this weapon?
+ * @param actor {SWSEActor}
+ * @param weaponTypes {[string]}
+ * @param attributeKey {string}
+ * @returns {boolean}
+ */
+export function hasWeaponTalent(actor, weaponTypes, attributeKey) {
+    const groups = explodeProficiencies(getInheritableAttribute({
+        entity: actor, attributeKey, reduce: ["VALUES_TO_LOWERCASE", "UNIQUE"]
+    }));
+    return weaponTypes.some(type => groups.includes(`${type}`.toLowerCase()));
+}
+
+/**
  *
  * @param actor {SWSEActor}
  * @param weaponTypes {[string]}

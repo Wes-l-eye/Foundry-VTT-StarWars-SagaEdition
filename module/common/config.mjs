@@ -210,18 +210,23 @@ export function initializeStatusEffects(config){
             id: "cover",
             name: "EFFECT.StatusCover",
             img: "systems/swse/icon/status/cover.png",
-            changes: [{key: "dexterityBonus", value:"5"}]
+            changes: [{key: "coverBonus", value:"5"}]
         },
         {
             id: "improvedCover",
             name: "EFFECT.StatusImprovedCover",
             img: "systems/swse/icon/status/improved-cover.png",
-            changes: [{key: "dexterityBonus", value:"10"}]
+            changes: [{key: "coverBonus", value:"10"}]
         },
         {
             id: "totalCover",
             name: "EFFECT.StatusTotalCover",
             img: "systems/swse/icon/status/total-cover.png"
+        },
+        {
+            id: "flatFooted",
+            name: "EFFECT.StatusFlatFooted",
+            img: "icons/svg/falling.svg"
         }
     ])
 }

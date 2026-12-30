@@ -1,4 +1,4 @@
-import {powerAttackDamage, resolveOptions} from "./feat-options.mjs";
+import {amountLabel, resolveOptions, settleChoices} from "./feat-options.mjs";
 import {describeParts, joinParts, meetsPrerequisites, multiplyPart, signed, splitTerms, weaponMultiplier} from "./roll-parts.mjs";
 
 const TEMPLATE = "systems/swse/templates/chat/roll-dialog.hbs";
@@ -45,7 +45,10 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
         amounts: options.filter(o => o.amount).map(o => ({
             ...o, choices: o.choices.map(value => ({value, selected: value === o.value}))
         })),
-        toggles: options.filter(o => !o.amount).map(o => ({...o, value: o.attack ? signed(o.attack) : "", die: o.damage.slice(1)})),
+        toggles: options.filter(o => !o.amount).map(o => {
+            const attack = o.attack.reduce((sum, part) => sum + Number(part.value), 0);
+            return {...o, value: attack ? signed(attack) : ""};
+        }),
         presets,
         isCheck: kind === "check",
         isDamage: kind === "damage",
@@ -57,6 +60,11 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
         showByDefault: game.settings.get("swse", settingKey)
     });
 
+    const readOptions = form => Object.fromEntries([
+        ...[...form.querySelectorAll("select[data-option]")].map(s => [s.dataset.option, Number(s.value)]),
+        ...[...form.querySelectorAll("input[data-option]")].map(i => [i.dataset.option, i.checked])
+    ]);
+
     const read = form => {
         const extras = [...form.querySelectorAll(".modifier-row[data-extra]")]
             .filter(row => row.querySelector("input[type=checkbox]").checked)
@@ -67,10 +75,7 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
             disabled: [...form.querySelectorAll("input[data-part]:not(:checked)")].map(i => Number(i.dataset.part)),
             fixedOff: [...form.querySelectorAll("input[data-fixed]:not(:checked)")].map(i => Number(i.dataset.fixed)),
             extras,
-            options: Object.fromEntries([
-                ...[...form.querySelectorAll("select[data-option]")].map(s => [s.dataset.option, Number(s.value)]),
-                ...[...form.querySelectorAll("input[data-option]")].map(i => [i.dataset.option, i.checked])
-            ]),
+            options: readOptions(form),
             fate: form.querySelector("[name=fate]:checked")?.value ?? "",
             messageMode: form.querySelector("[name=messageMode]")?.value,
             range: rangeIndex === undefined ? undefined : ranges[Number(rangeIndex)],
@@ -120,10 +125,9 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
             const refresh = () => {
                 label.textContent = `Roll (${total(form)})`;
                 for (const option of options.filter(o => o.amount)) {
-                    const twoHanded = option.twoHanded || !!form.querySelector("input[data-option=twoHands]")?.checked;
                     for (const item of form.querySelectorAll(`select[data-option="${option.id}"] option`)) {
                         const amount = Number(item.value);
-                        if (amount) item.textContent = `-${amount} attack, +${powerAttackDamage(amount, twoHanded)} damage`;
+                        if (amount) item.textContent = amountLabel(option, amount, readOptions(form));
                     }
                 }
                 form.querySelectorAll(".modifier-row").forEach(row =>
@@ -157,12 +161,11 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
                 refresh();
             };
             form.addEventListener("change", event => {
-                // Feats that each add a die do not stack: choosing one lets go of the other.
-                const group = event.target.checked ? event.target.dataset.group : "";
-                if (group) {
-                    for (const other of form.querySelectorAll(`input[data-group="${group}"]`)) {
-                        if (other !== event.target) other.checked = false;
-                    }
+                // Some choices do not go together: making one lets go of the other.
+                if (event.target.dataset.option) {
+                    const settled = settleChoices(options, readOptions(form), event.target.dataset.option);
+                    for (const input of form.querySelectorAll("input[data-option]")) input.checked = !!settled[input.dataset.option];
+                    for (const select of form.querySelectorAll("select[data-option]")) select.value = `${settled[select.dataset.option] || 0}`;
                 }
                 if (event.target.name === "showByDefault") {
                     game.settings.set("swse", settingKey, event.target.checked);

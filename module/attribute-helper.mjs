@@ -160,6 +160,10 @@ function getLocalChangesOnDocument(document, flags) {
     if (document instanceof ActiveEffect) {
         // v14 stores effect changes on `system.changes` with string types and deserialized values.
         values = getEffectChanges(document);
+        // Cover that was set before it had its own bonus raised the Dexterity score instead.
+        if (document.statuses?.has("cover") || document.statuses?.has("improvedCover")) {
+            values = values.map(v => v.key === "dexterityBonus" ? {...v, key: "coverBonus"} : v);
+        }
     } else {
         values = document.changes || document.system?.changes || document._source?.system?.changes || [];
     }

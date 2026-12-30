@@ -20,7 +20,8 @@ export const COMBAT_ACTIONS = [
             {name: "Attack", text: "Make one melee or ranged attack."},
             {name: "Aid Another", text: "Help an ally's attack or check, or hinder an enemy's attack."},
             {name: "Charge", text: "Move in a straight line and make one melee attack at the end, leaving yourself more open to attack."},
-            {name: "Fight Defensively", text: "Trade accuracy, or your attacks, for a better Reflex Defense until your next turn."},
+            {name: "Fight Defensively", text: "Trade accuracy, or your attacks, for a better Reflex Defense until your next turn.",
+                buttons: [{id: "fightDefensively", label: "-5 on attacks"}, {id: "totalDefense", label: "No attacks"}]},
             {name: "Grab or Grapple", text: "Hold on to an adjacent enemy."}
         ]
     },

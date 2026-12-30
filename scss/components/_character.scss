@@ -157,6 +157,8 @@
     dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; padding: 3px 0; border-top: 1px solid var(--sheet-line); font-size: 0.8125rem; }
     dt { font-weight: 700; }
     dd { margin: 0; color: var(--sheet-muted); }
+    .action-buttons { display: flex; gap: 6px; margin-top: 4px; }
+    .action-buttons button { flex: 0 0 auto; width: auto; min-height: 24px; height: 24px; padding: 0 10px; font-size: 0.75rem; }
   }
   .action-cost { padding: 1px 6px; font-size: 0.6875rem; color: #fff; border-radius: 3px; background: #2f4b78; &.move { background: #2d6a3f; } &.swift { background: #7b5416; } &.full { background: #7a2f36; } }
 }

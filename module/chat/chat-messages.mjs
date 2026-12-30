@@ -1,3 +1,4 @@
+import {isDeniedDexterity} from "../actor/situation.mjs";
 import {rebuildAttack, rollDamage} from "../actor/attack/strike.mjs";
 import {buildCheck} from "../roll/check.mjs";
 import {copyRoll, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
@@ -81,23 +82,27 @@ async function applyFromCard(message, type) {
     const stored = contextOf(message);
     const context = stored?.type === "damage-roll" ? stored : stored?.damage;
     if (!context) return;
-    let targets = context.groups.flatMap(group => group.targets.map(({uuid, outcome}) =>
-        ({actor: actorFrom(uuid), outcome, total: group.total})));
+    let targets = context.groups.flatMap(group => group.targets.map(({uuid, outcome, denied}) =>
+        ({actor: actorFrom(uuid), outcome, denied, total: group.total})));
     if (!targets.length) {
-        targets = canvas.tokens.controlled.filter(t => t.actor).map(t => ({actor: t.actor, outcome: "hit", total: context.groups[0].total}));
+        targets = canvas.tokens.controlled.filter(t => t.actor).map(t => ({
+            actor: t.actor, outcome: "hit", denied: context.denied || isDeniedDexterity(t.actor), total: context.groups[0].total
+        }));
         if (!targets.length) {
             ui.notifications.warn("Select the tokens that take this damage first.");
             return;
         }
     }
-    for (const {actor, outcome, total} of targets) {
+    for (const {actor, outcome, denied, total} of targets) {
         if (!actor) {
             ui.notifications.warn("One of the targets no longer exists.");
             continue;
         }
         const amount = shareOfDamage(total, {outcome, type});
         if (type === "heal") await actor.applyHealing({heal: amount});
-        else await actor.applyDamage({damage: amount, damageType: context.damageType, affectDamageThreshold: true});
+        else await actor.applyDamage({damage: amount, damageType: context.damageType, affectDamageThreshold: true, denied,
+            // An area attack that missed and still deals half damage is not a successful attack.
+            effects: ["hit", "critical"].includes(outcome) ? context.effects : undefined});
     }
 }
 

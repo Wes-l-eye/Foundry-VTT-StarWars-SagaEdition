@@ -16,11 +16,18 @@ It has the same id (`swse`) as the original system, so it replaces the original 
 
 Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
-### Feats in the attack window
+### Feats and situations in the attack window
 
-If a character has Power Attack, Rapid Shot, Rapid Strike, Mighty Swing or Deadeye, the window before an attack offers it
-when the weapon fits. The attack penalty and the extra damage are filled in for you. In combat, Power Attack is remembered
-until the character's next turn and shows as an effect icon.
+The window before an attack offers what the character can do with that weapon, and fills in the numbers:
+
+- **Anyone:** Charge, Aim, Shooting into melee and, during a fight, Fight Defensively.
+- **Feats:** Power Attack, Power Blast, Melee Defense, Powerful Charge, Charging Fire, Careful Shot, Deadeye, Rapid Shot,
+  Burst Fire, Rapid Strike, Improved Rapid Strike and Mighty Swing.
+- **Talents:** Sneak Attack, Skirmisher, Melee Smash, Dastardly Strike, Stunning Strike, Hunter's Mark, and the Devastating
+  and Penetrating Attack talents. The last five count when damage is applied from the chat card.
+
+During a fight, whatever lasts until the character's next turn shows as an effect icon and ends by itself. Mark surprised
+characters with the Flat-Footed status: it lowers their Reflex Defense and goes away when their first turn starts.
 
 ### Made for this system
 

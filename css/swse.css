@@ -2837,6 +2837,23 @@
     margin: 0;
     color: var(--sheet-muted);
   }
+  .swse .character-sheet .action-group .action-buttons {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .swse .character-sheet .action-group .action-buttons button {
+    -webkit-box-flex: 0;
+    -ms-flex: 0 0 auto;
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 24px;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+  }
   .swse .character-sheet .action-cost {
     padding: 1px 6px;
     font-size: 0.6875rem;

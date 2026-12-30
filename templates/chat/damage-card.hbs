@@ -13,6 +13,7 @@
         {{/each}}
     </section>
     {{/each}}
+    {{#if notes}}<div class="card-notes">{{#each notes}}<span>{{this}}</span>{{/each}}</div>{{/if}}
     <div class="card-buttons apply" data-tooltip="{{#if hasTargets}}Applies to the targets listed above{{else}}Applies to the tokens you have selected{{/if}}">
         <button type="button" data-swse-action="apply" data-type="damage"><i class="fa-solid fa-heart-crack"></i><span>Damage</span></button>
         <button type="button" data-swse-action="apply" data-type="half"><i class="fa-solid fa-heart-crack"></i><span>Half</span></button>

@@ -30,9 +30,9 @@
         {{/each}}
         {{#each toggles}}
         <label class="modifier-row feat">
-            <span class="modifier-name">{{label}} <em>(+{{die}} damage{{#if hint}}, {{hint}}{{/if}})</em></span>
+            <span class="modifier-name">{{label}} {{#if note}}<em>({{note}})</em>{{/if}}</span>
             <span class="modifier-value">{{value}}</span>
-            <input type="checkbox" data-option="{{id}}" data-group="{{group}}"/>
+            <input type="checkbox" data-option="{{id}}" {{#if checked}}checked{{/if}}/>
         </label>
         {{/each}}
     </div>
