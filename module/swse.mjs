@@ -17,6 +17,7 @@ import {getInheritableAttribute} from "./attribute-helper.mjs";
 import {SWSETokenHud} from "./token/token-hud.mjs";
 import {SWSETokenRuler} from "./token/token-ruler.mjs";
 import {registerEffectEnding} from "./active-effect/effect-ending.mjs";
+import {registerAttackOptions} from "./actor/attack/attack-options.mjs";
 import {initializePolyglot} from "./module-support/polyglot.mjs";
 
 import {initializeCompendiumButtons} from "./compendium/compendium-web.mjs";
@@ -67,6 +68,7 @@ Hooks.once('init', async function () {
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)
     registerEffectEnding();
+    registerAttackOptions();
     initializePolyglot();
     initializeCompendiumButtons();
 

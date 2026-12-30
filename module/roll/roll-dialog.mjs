@@ -1,3 +1,4 @@
+import {powerAttackDamage, resolveOptions} from "./feat-options.mjs";
 import {describeParts, joinParts, meetsPrerequisites, multiplyPart, signed, splitTerms, weaponMultiplier} from "./roll-parts.mjs";
 
 const TEMPLATE = "systems/swse/templates/chat/roll-dialog.hbs";
@@ -20,10 +21,12 @@ export function wantsDialog(kind = "check") {
  * @param options.ranges {{label: string, range: string, penalty: number, selected: boolean}[]} offered when there is no target to measure to
  * @param options.fixed {{label: string, value: number}[]} modifiers that depend on the target and can be switched off
  * @param options.range {string} the range already known
+ * @param options.options {object[]} feats that can be used for this attack, see feat-options.mjs
+ * @param options.presets {{label: string, value: string, off: boolean}[]} extra damage that was chosen with the attack
  * @param options.dc {number|string} shown as an input when not undefined
  * @return {Promise<object|null>} the choices, or null when the window was closed
  */
-export async function promptRoll({title, subtitle = "", roll, kind = "check", ranges = [], fixed = [], range, dc}) {
+export async function promptRoll({title, subtitle = "", roll, kind = "check", ranges = [], fixed = [], options = [], presets = [], range, dc}) {
     const parts = splitTerms(roll.terms);
     const rows = describeParts(roll).map(row => ({
         ...row,
@@ -39,6 +42,11 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
         rows: rows.filter(row => !row.base),
         fixed: fixed.map((f, index) => ({...f, index, value: signed(f.value)})),
         ranges: ranges.map((r, index) => ({...r, index})),
+        amounts: options.filter(o => o.amount).map(o => ({
+            ...o, choices: o.choices.map(value => ({value, selected: value === o.value}))
+        })),
+        toggles: options.filter(o => !o.amount).map(o => ({...o, value: o.attack ? signed(o.attack) : "", die: o.damage.slice(1)})),
+        presets,
         isCheck: kind === "check",
         isDamage: kind === "damage",
         showDC: dc !== undefined,
@@ -59,6 +67,10 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
             disabled: [...form.querySelectorAll("input[data-part]:not(:checked)")].map(i => Number(i.dataset.part)),
             fixedOff: [...form.querySelectorAll("input[data-fixed]:not(:checked)")].map(i => Number(i.dataset.fixed)),
             extras,
+            options: Object.fromEntries([
+                ...[...form.querySelectorAll("select[data-option]")].map(s => [s.dataset.option, Number(s.value)]),
+                ...[...form.querySelectorAll("input[data-option]")].map(i => [i.dataset.option, i.checked])
+            ]),
             fate: form.querySelector("[name=fate]:checked")?.value ?? "",
             messageMode: form.querySelector("[name=messageMode]")?.value,
             range: rangeIndex === undefined ? undefined : ranges[Number(rangeIndex)],
@@ -79,6 +91,7 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
             .forEach(row => add(row.amount ?? row.value));
         fixed.filter((f, i) => !choice.fixedOff.includes(i)).forEach(f => add(f.value));
         choice.extras.forEach(e => add(e.value));
+        resolveOptions(options, choice.options).attack.forEach(e => add(e.value));
         if (choice.range) add(choice.range.penalty);
         const pieces = [];
         if (kind === "damage") pieces.push(base?.value ?? "");
@@ -106,8 +119,15 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
             const label = form.querySelector('button[data-action="roll"] span') ?? form.querySelector('button[data-action="roll"]');
             const refresh = () => {
                 label.textContent = `Roll (${total(form)})`;
+                for (const option of options.filter(o => o.amount)) {
+                    const twoHanded = option.twoHanded || !!form.querySelector("input[data-option=twoHands]")?.checked;
+                    for (const item of form.querySelectorAll(`select[data-option="${option.id}"] option`)) {
+                        const amount = Number(item.value);
+                        if (amount) item.textContent = `-${amount} attack, +${powerAttackDamage(amount, twoHanded)} damage`;
+                    }
+                }
                 form.querySelectorAll(".modifier-row").forEach(row =>
-                    row.classList.toggle("off", !row.querySelector("input[type=checkbox]")?.checked));
+                    row.classList.toggle("off", !row.classList.contains("feat") && !row.querySelector("input[type=checkbox]")?.checked));
             };
             const addRow = () => {
                 const name = form.querySelector(".add-name");
@@ -137,6 +157,13 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
                 refresh();
             };
             form.addEventListener("change", event => {
+                // Feats that each add a die do not stack: choosing one lets go of the other.
+                const group = event.target.checked ? event.target.dataset.group : "";
+                if (group) {
+                    for (const other of form.querySelectorAll(`input[data-group="${group}"]`)) {
+                        if (other !== event.target) other.checked = false;
+                    }
+                }
                 if (event.target.name === "showByDefault") {
                     game.settings.set("swse", settingKey, event.target.checked);
                 }

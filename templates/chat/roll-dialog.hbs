@@ -21,7 +21,35 @@
             <input type="checkbox" data-fixed="{{index}}" checked/>
         </label>
         {{/each}}
+        {{#each presets}}
+        <label class="modifier-row extra" data-extra="{{value}}" data-label="{{label}}">
+            <span class="modifier-name">{{label}}{{#if notVehicles}} <em>(not against objects or vehicles)</em>{{/if}}</span>
+            <span class="modifier-value">{{value}}</span>
+            <input type="checkbox" {{#unless off}}checked{{/unless}}/>
+        </label>
+        {{/each}}
+        {{#each toggles}}
+        <label class="modifier-row feat">
+            <span class="modifier-name">{{label}} <em>(+{{die}} damage{{#if hint}}, {{hint}}{{/if}})</em></span>
+            <span class="modifier-value">{{value}}</span>
+            <input type="checkbox" data-option="{{id}}" data-group="{{group}}"/>
+        </label>
+        {{/each}}
     </div>
+    {{#each amounts}}
+    <label class="roll-field"><span>{{label}}</span>
+        <select data-option="{{id}}">
+            <option value="0">Not used</option>
+            {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>-{{value}}</option>{{/each}}
+        </select>
+    </label>
+    {{#if canGrip}}
+    <label class="roll-check">
+        <input type="checkbox" data-option="twoHands" {{#if gripped}}checked{{/if}}/>
+        <span>Held in two hands (doubles Strength and {{label}} damage)</span>
+    </label>
+    {{/if}}
+    {{/each}}
     <div class="add-row">
         <input type="text" class="add-name" placeholder="Situational bonus" aria-label="Bonus name"/>
         <input type="text" class="add-value" placeholder="{{#if isDamage}}+1 or 1d6{{else}}+1{{/if}}" aria-label="Bonus amount"/>

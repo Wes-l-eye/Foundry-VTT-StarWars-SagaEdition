@@ -7,6 +7,8 @@ import {
 } from "../../roll/roll-dialog.mjs";
 import {attackOutcome, naturalD20, OUTCOMES, shareOfDamage} from "../../roll/roll-parts.mjs";
 import {attackCard, damageCard, postCard} from "../../chat/cards.mjs";
+import {resolveOptions} from "../../roll/feat-options.mjs";
+import {attackOptions, rememberPowerAttack} from "./attack-options.mjs";
 
 /**
  * Attacks in two steps: the attack roll is a chat card of its own, and damage is rolled from that card. The card keeps
@@ -18,6 +20,7 @@ function targetData(actor) {
     return {
         uuid: actor.uuid,
         name: token?.name ?? actor.name,
+        vehicle: ["vehicle", "npc-vehicle"].includes(actor.type),
         defense: actor.system.defense?.reflex?.total ?? 10,
         conditional: getInheritableAttribute({
             entity: actor,
@@ -105,9 +108,10 @@ export async function buildAttack(attack, roll, context) {
  * @param options.changes {{key: string, value: string}[]} bonuses for this attack only
  * @param options.label {string} such as "Attack 1 of 2"
  * @param options.skipDialog {boolean}
+ * @param options.carry {object} shared by the attacks of a full attack, so that Power Attack counts for all of them
  * @return {Promise<ChatMessage|null>} null when the player backed out
  */
-export async function rollAttack(attack, {changes = [], label = "", skipDialog = false} = {}) {
+export async function rollAttack(attack, {changes = [], label = "", skipDialog = false, carry = {}} = {}) {
     attack.temporaryChanges = changes ?? [];
     const area = attack.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET;
     let ranges = await targetsByRange(attack);
@@ -115,6 +119,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     const base = attack.attackRoll;
     if (!base) return null;
 
+    const options = attackOptions(attack, {powerAttack: carry.powerAttack});
     const known = ranges.length === 1 ? ranges[0] : null;
     let picked = null;
     if (!skipDialog && wantsDialog("check")) {
@@ -125,6 +130,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
             roll: base,
             ranges: choices,
             range: known?.range ?? choices[0]?.range,
+            options,
             fixed: known?.penalty ? [{label: `${known.range} range`, value: known.penalty}] : []
         });
         if (!picked) return null;
@@ -135,7 +141,16 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         ranges = [{range: range?.range ?? "", penalty: range?.penalty ?? 0, targets: []}];
     }
 
-    const roll = chooseModifiers(base, picked);
+    // Without the window, Power Attack still counts when it was chosen earlier this round.
+    const powerAttack = options.find(o => o.id === "powerAttack");
+    const effects = resolveOptions(options, picked?.options ?? {powerAttack: powerAttack?.value, twoHands: powerAttack?.gripped});
+    if (picked && powerAttack) {
+        carry.powerAttack = {amount: Number(picked.options.powerAttack) || 0, twoHands: !!picked.options.twoHands};
+        await rememberPowerAttack(attack.operator, carry.powerAttack);
+    }
+    // Two hands on a one-handed weapon also double the Strength bonus to damage.
+    attack.hands = powerAttack?.canGrip && (picked ? picked.options.twoHands : powerAttack.gripped && powerAttack.value) ? 2 : undefined;
+    const roll = chooseModifiers(base, withExtras(picked, effects.attack));
     await roll.evaluate();
 
     const combined = game.settings.get("swse", "attackAndDamageTogether");
@@ -146,6 +161,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         actorUuid: attack.actor.uuid,
         hands: attack.hands,
         changes: attack.temporaryChanges,
+        bonusDamage: effects.damage,
         title: attack.name,
         subtitle: [label, area ? "Area attack" : ""].filter(s => !!s).join(" · ") || "Attack",
         img: item.img || item.actor?.img || attack.actor.img,
@@ -164,25 +180,38 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     const message = await postCard({
         actor: attack.actor, token: attack.actor.token, flags: context, messageMode: picked?.messageMode, ...built
     });
-    await attack.reduceAmmunition();
+    await attack.reduceAmmunition(effects.shots);
     return message;
+}
+
+const withExtras = (picked, extras) => extras.length ? {...picked, extras: [...extras, ...(picked?.extras ?? [])]} : picked;
+
+/** Damage from feats like Power Attack. What never counts against vehicles starts switched off when they are the target. */
+function featDamage({bonusDamage = [], ranges}) {
+    const targets = ranges.flatMap(r => r.targets);
+    const vehicles = targets.length > 0 && targets.every(t => t.vehicle);
+    return bonusDamage.map(bonus => ({...bonus, off: !!bonus.off || (!!bonus.notVehicles && vehicles)}));
 }
 
 async function buildDamage(attack, attackContext, {critical, skipDialog, choices = []}) {
     let base = attack.damageRoll;
     let picked = null;
     let ranges = attackContext.ranges;
+    const presets = featDamage(attackContext);
     if (!skipDialog && wantsDialog("damage")) {
         picked = await promptRoll({
             title: `${attack.name}: ${critical ? "Critical Damage" : "Damage"}`,
             subtitle: critical ? "The critical hit is applied to these" : "",
             roll: base,
             kind: "damage",
+            presets,
             ranges: choices,
             range: ranges.length === 1 ? ranges[0].range : undefined
         });
         if (!picked) return null;
         if (picked.range) ranges = [{...ranges[0], range: picked.range.range}];
+    } else {
+        picked = withExtras(null, presets.filter(preset => !preset.off));
     }
     base = attack.processDamage(critical, chooseModifiers(base, picked), attackContext.area);
     await base.evaluate();
@@ -257,7 +286,15 @@ export async function rollWeaponDamage(attack, {critical = false, skipDialog = f
     const choices = ranges.length || area ? [] : rangeChoices(attack, {withPenalty: false}).map(c => ({...c, penalty: 0}));
     if (!ranges.length) ranges = [{range: choices[0]?.range ?? "", penalty: 0, targets: []}];
     const item = attack.item;
+    // There was no attack roll to choose feats for, so offer their damage here.
+    const options = attackOptions(attack);
+    const powerAttack = options.find(o => o.id === "powerAttack");
+    const twoHands = !!(powerAttack?.gripped && powerAttack.value);
+    attack.hands = twoHands ? 2 : undefined;
+    const bonusDamage = options.flatMap(option => resolveOptions([option], {twoHands, [option.id]: option.amount ? option.value : true}).damage
+        .map(bonus => ({...bonus, off: !option.amount})));
     const damage = await buildDamage(attack, {
+        bonusDamage,
         actorUuid: attack.actor.uuid, img: item.img || item.actor?.img || attack.actor.img, area, ranges
     }, {critical, skipDialog, choices});
     if (!damage) return null;

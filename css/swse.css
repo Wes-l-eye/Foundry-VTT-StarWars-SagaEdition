@@ -3453,6 +3453,19 @@
     -ms-flex: 0 0 60%;
     flex: 0 0 60%;
   }
+  .swse-roll-dialog .roll-check {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .swse-roll-dialog .roll-check input[type=checkbox] {
+    margin: 0;
+  }
   .swse-roll-dialog .fate {
     display: -webkit-box;
     display: -ms-flexbox;

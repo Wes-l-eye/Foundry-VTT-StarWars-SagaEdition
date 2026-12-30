@@ -16,6 +16,12 @@ It has the same id (`swse`) as the original system, so it replaces the original 
 
 Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
+### Feats in the attack window
+
+If a character has Power Attack, Rapid Shot, Rapid Strike, Mighty Swing or Deadeye, the window before an attack offers it
+when the weapon fits. The attack penalty and the extra damage are filled in for you. In combat, Power Attack is remembered
+until the character's next turn and shows as an effect icon.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL

@@ -319,12 +319,14 @@ export async function makeAttack(data) {
     }
 
     const messages = [];
+    const carry = {};
     for (const [i, attack] of attacks.entries()) {
         try {
             const message = await rollAttack(attack, {
                 changes: data.changes,
                 label: attacks.length > 1 ? `Attack ${i + 1} of ${attacks.length}` : "",
-                skipDialog: data.skipDialog
+                skipDialog: data.skipDialog,
+                carry
             });
             if (!message) break;
             messages.push(message);

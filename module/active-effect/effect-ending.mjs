@@ -62,6 +62,8 @@ async function announceEnded() {
 async function endEffect(effect) {
     const actor = effect.actor;
     if (!actor) return;
+    // A choice made for one round, such as Power Attack, needs no message every time.
+    if (effect.flags?.swse?.attackOption) return effect.delete();
     const name = game.i18n.localize(effect.name);
     const entry = ended.get(actor.uuid) ?? {actor, names: []};
     entry.names.push(name);

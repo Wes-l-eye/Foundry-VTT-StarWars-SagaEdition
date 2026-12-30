@@ -28,6 +28,8 @@
   .add-row { display: grid; grid-template-columns: 1fr 84px auto; gap: 6px; }
   .roll-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .roll-field select, .roll-field input { flex: 0 0 60%; }
+  .roll-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .roll-check input[type="checkbox"] { margin: 0; }
   .fate { display: flex; justify-content: space-between; gap: 8px; }
   .fate label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
   .show-default { display: flex; align-items: center; justify-content: space-between; color: #9aa4b5; font-size: 0.8125rem; }
