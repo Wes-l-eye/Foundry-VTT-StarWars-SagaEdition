@@ -1,0 +1,13 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="achievements" data-kind="achievements">
+    <div class="party-heading"><h3>Achievements</h3>{{#if isGM}}<button type="button" data-action="addEntry"><i class="fa-solid fa-plus"></i> Achievement</button>{{/if}}</div>
+    <div class="party-achievements">
+        {{#each achievements as |entry|}}
+        <div class="party-entry{{#if entry.hidden}} unseen{{/if}}" data-entry-id="{{entry.id}}">
+            <img src="{{entry.img}}" alt=""/>
+            <div class="entry-text"><b class="entry-name">{{entry.name}}</b>{{#if entry.notes}}<small>{{entry.notes}}</small>{{/if}}<small class="earned">{{entry.who}}{{#if entry.date}}, {{entry.date}}{{/if}}</small></div>
+            {{> "systems/swse/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
+        </div>
+        {{/each}}
+    </div>
+    {{#unless achievements}}<p class="party-empty">No achievements yet.</p>{{/unless}}
+</section>

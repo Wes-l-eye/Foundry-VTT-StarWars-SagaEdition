@@ -1,0 +1,15 @@
+{{#each fields as |field|}}
+{{#if field.members}}
+{{#if field.choices}}<fieldset><legend>{{field.label}}</legend>
+    {{#each field.choices as |member|}}<label class="party-choice"><input type="checkbox" name="members" value="{{member.id}}" {{#if member.checked}}checked{{/if}}/> <img src="{{member.img}}" alt=""/> {{member.name}}</label>{{/each}}
+</fieldset>{{/if}}
+{{else}}
+<div class="form-group{{#if field.area}} stacked{{/if}}"><label for="party-entry-{{field.name}}">{{field.label}}</label><div class="form-fields">
+    {{#if field.text}}<input id="party-entry-{{field.name}}" type="text" name="{{field.name}}" value="{{field.value}}"/>{{/if}}
+    {{#if field.number}}<input id="party-entry-{{field.name}}" type="number" name="{{field.name}}" value="{{field.value}}" min="{{field.min}}" max="{{field.max}}" step="1"/>{{/if}}
+    {{#if field.area}}<textarea id="party-entry-{{field.name}}" name="{{field.name}}" rows="3">{{field.value}}</textarea>{{/if}}
+    {{#if field.box}}<input id="party-entry-{{field.name}}" type="checkbox" name="{{field.name}}" {{#if field.value}}checked{{/if}}/>{{/if}}
+    {{#if field.image}}<file-picker id="party-entry-{{field.name}}" type="image" name="{{field.name}}" value="{{field.value}}"></file-picker>{{/if}}
+</div></div>
+{{/if}}
+{{/each}}

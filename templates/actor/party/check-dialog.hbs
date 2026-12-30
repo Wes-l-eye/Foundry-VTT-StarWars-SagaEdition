@@ -1,8 +1,8 @@
 <div class="form-group"><label>Skill</label><div class="form-fields"><select name="skill">{{#each skills as |skill|}}<option value="{{skill.key}}" {{#if skill.selected}}selected{{/if}}>{{skill.label}}</option>{{/each}}</select></div></div>
 <div class="form-group"><label>Or</label><div class="form-fields"><select name="other"><option value=""></option>{{#each skills as |skill|}}<option value="{{skill.key}}">{{skill.label}}</option>{{/each}}</select></div></div>
-<div class="form-group"><label>DC</label><div class="form-fields"><input type="number" name="dc" step="1" placeholder="None"/></div></div>
+<div class="form-group"><label>DC</label><div class="form-fields"><input type="number" name="dc" step="1" value="{{dc}}" placeholder="None"/></div></div>
 <div class="form-group"><label>Players see the DC and the result</label><div class="form-fields"><input type="checkbox" name="showDC" {{#if showDC}}checked{{/if}}/></div></div>
-<div class="form-group"><label>What for</label><div class="form-fields"><input type="text" name="reason" placeholder="Optional, everybody can read it"/></div></div>
+<div class="form-group"><label>What for</label><div class="form-fields"><input type="text" name="reason" value="{{reason}}" placeholder="Optional, everybody can read it"/></div></div>
 <fieldset><legend>Who</legend>
 {{#each members as |member|}}<label class="party-choice"><input type="checkbox" name="members" value="{{member.id}}" checked/> <img src="{{member.img}}" alt=""/> {{member.name}}</label>{{/each}}
 </fieldset>

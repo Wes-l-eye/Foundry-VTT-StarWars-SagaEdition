@@ -1,6 +1,6 @@
 import {describe, it} from "node:test";
 import {expect} from "chai";
-import {isSameItem, placesAround, restFor, skillTable, splitCredits} from "../module/party/party-rules.mjs";
+import {attitudeFor, isSameItem, placesAround, progressOf, readHazard, restFor, skillTable, splitCredits, stepEntry} from "../module/party/party-rules.mjs";
 
 describe("splitting credits", () => {
     it("keeps what can't be shared", () => expect(splitCredits(1003, 4)).to.deep.equal({each: 250, rest: 3}));
@@ -58,4 +58,37 @@ describe("piles of the same item", () => {
     it("ignores the number, the order of fields and whether it is worn", () =>
         expect(isSameItem(pack, {...pack, _id: "x", system: {b: {d: 2, c: 1}, cost: 1, quantity: 9}})).to.equal(true));
     it("keeps different things apart", () => expect(isSameItem(pack, {...pack, system: {...pack.system, cost: 2}})).to.equal(false));
+});
+
+describe("reading a hazard", () => {
+    const poison = readHazard({
+        changes: [{key: "damage", value: "4d6"}, {key: "keywords", value: ["Atmosphere", "Poison"]}, {key: "recurrence", value: "Each round."},
+            {key: "skillCheck", value: "Treat Injury (DC 23; Requires Medical Kit): The character treats it."}],
+        description: "<p><b>Attack:</b> +10 vs <a>Fortitude Defense</a></p>"
+    });
+    it("finds the attack, damage and treatment", () => expect(poison).to.deep.equal({
+        kind: "Poison", attack: 10, defense: "fortitude", damage: "4d6", recurrence: "Each round.", dc: 23, special: ""
+    }));
+    it("reads one that is only described", () => {
+        const plague = readHazard({changes: [{key: "keywords", value: "Disease"}],
+            description: "the attack occurs each day (1d20+1) the disease remains, treating it requires a successful DC 25 Treat Injury check"});
+        expect([plague.kind, plague.attack, plague.dc]).to.deep.equal(["Disease", 1, 25]);
+    });
+    it("leaves out what isn't there", () => expect(readHazard({})).to.include({kind: "Hazard", attack: null, dc: null, damage: ""}));
+});
+
+describe("reputation and progress", () => {
+    it("names the attitude", () => expect([-10, -6, -5, -2, -1, 0, 1, 2, 5, 6, 10].map(attitudeFor)).to.deep.equal([
+        "Hostile", "Hostile", "Unfriendly", "Unfriendly", "Indifferent", "Indifferent", "Indifferent", "Friendly", "Friendly", "Helpful", "Helpful"]));
+    it("stays within its ends", () => {
+        expect(stepEntry({value: 10}, "value", 1).value).to.equal(10);
+        expect(stepEntry({value: -10}, "value", -1).value).to.equal(-10);
+        expect(stepEntry({successes: 2, needed: 3, allowed: 3}, "successes", 1).successes).to.equal(3);
+        expect(stepEntry({failures: 0, needed: 3, allowed: 3}, "failures", -1).failures).to.equal(0);
+    });
+    it("knows when it is over", () => {
+        expect(progressOf({successes: 3, needed: 3, failures: 0, allowed: 3})).to.equal("done");
+        expect(progressOf({successes: 1, needed: 3, failures: 3, allowed: 3})).to.equal("failed");
+        expect(progressOf({successes: 1, needed: 3, failures: 0, allowed: 0})).to.equal("");
+    });
 });

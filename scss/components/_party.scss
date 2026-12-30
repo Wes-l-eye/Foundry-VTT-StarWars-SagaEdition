@@ -90,6 +90,55 @@
     .overloaded { color: #ff8d8d; font-weight: 700; }
     .party-hint { padding: 0 8px; }
   }
+
+  .tag { padding: 1px 8px; font-size: 0.75rem; background: #10131b; border: 1px solid var(--sheet-line); border-radius: 10px;
+    &.persistent, &.failed { color: #f0b9b9; border-color: #a13a42; }
+    &.done { color: #a9e0b1; border-color: #4fae5b; }
+  }
+  .party-entry .tag { margin-left: 4px; }
+  .party-heading { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; }
+  .party-entry { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 4px; background: var(--sheet-panel); border: 1px solid var(--sheet-line); border-radius: 6px;
+    > img { flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; border: 0; border-radius: 3px; }
+    &.unseen { border-style: dashed; opacity: 0.75; }
+    .entry-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .entry-name { font-weight: 700; color: var(--sheet-text); }
+    small { display: block; font-size: 0.75rem; color: var(--sheet-muted); white-space: pre-line; }
+  }
+  .entry-controls { flex: 0 0 auto; display: flex; gap: 10px; color: var(--sheet-muted);
+    .on { color: #f0b9b9; }
+  }
+  .party-sufferer { padding: 6px 8px; margin-bottom: 6px; border: 1px solid var(--sheet-line); border-radius: 6px;
+    header { display: flex; align-items: center; gap: 10px;
+      > img { flex: 0 0 30px; width: 30px; height: 30px; object-fit: cover; object-position: top; border: 0; border-radius: 3px; }
+      > b { flex: 1 1 auto; font-size: 1rem; }
+    }
+    .condition-steps { flex: 0 0 300px; }
+    .party-entry { margin: 6px 0 0; }
+  }
+  .party-effects { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    .tag { display: flex; align-items: center; gap: 5px; }
+    img { width: 16px; height: 16px; border: 0; }
+  }
+  .reputation { flex: 0 0 340px; display: flex; align-items: center; gap: 8px;
+    b { flex: 0 0 28px; text-align: right; font-variant-numeric: tabular-nums; }
+    .attitude { flex: 0 0 74px; font-size: 0.8125rem; color: var(--sheet-muted); }
+    &.hostile .attitude, &.unfriendly .attitude { color: #f0907c; }
+    &.friendly .attitude, &.helpful .attitude { color: #a9e0b1; }
+  }
+  .reputation-bar { position: relative; flex: 1 1 auto; height: 6px; border-radius: 3px; background: linear-gradient(to right, #a13a42, #4a5164 45%, #4a5164 55%, #4fae5b);
+    span { position: absolute; top: -4px; width: 6px; height: 14px; margin-left: -3px; background: #fff; border-radius: 2px; }
+  }
+  .counter { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 0.75rem; color: var(--sheet-muted); }
+  .pips { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 240px;
+    i { width: 12px; height: 12px; border: 1px solid var(--sheet-muted); border-radius: 50%; }
+  }
+  .counter.good .on { background: #4fae5b; border-color: #4fae5b; }
+  .counter.bad .on { background: #c8505a; border-color: #c8505a; }
+  .party-achievements { display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    .party-entry { margin: 0; }
+    .party-entry > img { flex-basis: 48px; width: 48px; height: 48px; }
+    .earned { color: var(--color-foreground); }
+  }
 }
 
 .swse-party-dialog {
@@ -112,5 +161,11 @@
   .request-outcome { font-size: 0.75rem; font-weight: 700; }
   .request-outcome.success { color: #79b8ff; }
   .request-outcome.failure { color: #f0907c; }
-  &.check-request .card-buttons { flex-wrap: wrap; }
+  &.check-request .card-buttons, &.hazard-card .card-buttons { flex-wrap: wrap; }
+  &.party-achievement-card { display: flex; flex-flow: row nowrap; align-items: center; gap: 12px;
+    img { flex: 0 0 56px; width: 56px; height: 56px; object-fit: contain; border: 0; }
+    h3 { margin: 0; border: 0; }
+    p { margin: 4px 0 0; }
+    small { color: var(--chat-muted); }
+  }
 }

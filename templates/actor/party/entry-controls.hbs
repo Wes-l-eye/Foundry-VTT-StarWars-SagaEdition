@@ -1,0 +1,7 @@
+{{#if isGM}}
+<div class="entry-controls">
+    <a data-action="hideEntry" title="{{#if entry.hidden}}Show this to the players{{else}}Hide this from the players{{/if}}" aria-label="Show or hide {{entry.name}}"><i class="fa-solid {{#if entry.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></a>
+    <a data-action="editEntry" title="Edit" aria-label="Edit {{entry.name}}"><i class="fa-solid fa-pen"></i></a>
+    <a data-action="removeEntry" title="Remove" aria-label="Remove {{entry.name}}"><i class="fa-solid fa-trash"></i></a>
+</div>
+{{/if}}

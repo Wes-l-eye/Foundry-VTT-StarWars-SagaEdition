@@ -6,8 +6,8 @@
     <tr>
         <td><label class="party-choice"><input type="checkbox" name="resting" value="{{member.id}}" {{#if member.dead}}disabled{{else}}checked{{/if}}/> <img src="{{member.img}}" alt=""/> {{member.name}}</label></td>
         <td>{{member.health}} / {{member.max}}</td>
-        <td>{{#if member.dead}}Dead{{else}}{{#if member.condition}}{{member.condition}}
-            <label title="Poison, disease and some injuries: no hit points from resting, and the condition stays"><input type="checkbox" name="persistent" value="{{member.id}}"/> Persistent</label>{{else}}Normal{{/if}}{{/if}}</td>
+        <td>{{#if member.dead}}Dead{{else}}{{#if member.condition}}{{member.condition}}{{else}}Normal{{/if}}
+            {{#if (or member.condition member.persistent)}}<label title="Poison, disease and some injuries: no hit points from resting, and the condition stays"><input type="checkbox" name="persistent" value="{{member.id}}" {{#if member.persistent}}checked{{/if}}/> Persistent</label>{{/if}}{{/if}}</td>
     </tr>
     {{/each}}
     </tbody>

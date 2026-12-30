@@ -1550,7 +1550,7 @@ class SWSEActor extends Actor {
      * Carry out damage or healing and say so in chat. Somebody who may not change this actor only posts the message;
      * the GM's client then does the rest (see chat-messages.mjs).
      */
-    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = [], fate = null, revive = false, secondWind}) {
+    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = [], fate = null, revive = false, secondWind, text}) {
         let context = {
             type: "damage-result",
             state: "pending",
@@ -1558,7 +1558,7 @@ class SWSEActor extends Actor {
             name: this.token?.name ?? this.name,
             img: this.token?.texture?.src ?? this.img,
             amount: Math.abs(damage),
-            damage, shields, steps, healing, lines, fate, revive, secondWind
+            damage, shields, steps, healing, lines, fate, revive, secondWind, text
         };
         if (this.isOwner) context = await this.resolveDamage(context);
         return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context});

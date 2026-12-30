@@ -4,11 +4,13 @@ import {hasStatus} from "../actor/situation.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {resolveWeight} from "../common/util.mjs";
 import {signed} from "../roll/roll-parts.mjs";
-import {GEAR_TYPES, skillTable} from "./party-rules.mjs";
+import {attitudeFor, GEAR_TYPES, progressOf, REPUTATION_LIMIT, skillTable} from "./party-rules.mjs";
 import {addToStash, moveCredits, shareCredits, transferItem} from "./stash.mjs";
 import {gatherParty, isGathered, releaseParty} from "./party-token.mjs";
 import {requestCheck, rollMemberSkill} from "./party-check.mjs";
 import {restParty} from "./party-rest.mjs";
+import {addHazard, afflictionsOf, attackWith, editAffliction, removeAffliction, toggleAffliction} from "./afflictions.mjs";
+import {earnedBy, editEntry, removeEntry, stepBy, toggleHidden} from "./party-log.mjs";
 
 const {HandlebarsApplicationMixin} = foundry.applications.api;
 const {ActorSheetV2} = foundry.applications.sheets;
@@ -36,7 +38,21 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             giveItem: SWSEPartySheet.#onGiveItem,
             putCredits() { return moveCredits(this.actor, {give: true}); },
             takeCredits() { return moveCredits(this.actor, {give: false}); },
-            shareCredits() { return shareCredits(this.actor); }
+            shareCredits() { return shareCredits(this.actor); },
+            addAffliction: SWSEPartySheet.#onAffliction,
+            editAffliction: SWSEPartySheet.#onAffliction,
+            removeAffliction: SWSEPartySheet.#onAffliction,
+            hideAffliction: SWSEPartySheet.#onAffliction,
+            persistAffliction: SWSEPartySheet.#onAffliction,
+            attackAffliction: SWSEPartySheet.#onAffliction,
+            treatAffliction: SWSEPartySheet.#onAffliction,
+            openAffliction: SWSEPartySheet.#onAffliction,
+            endEffect: SWSEPartySheet.#onEndEffect,
+            addEntry: SWSEPartySheet.#onEntry,
+            editEntry: SWSEPartySheet.#onEntry,
+            removeEntry: SWSEPartySheet.#onEntry,
+            hideEntry: SWSEPartySheet.#onEntry,
+            stepEntry: SWSEPartySheet.#onEntry
         }
     };
 
@@ -45,7 +61,10 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         tabs: {template: "templates/generic/tab-navigation.hbs"},
         overview: {template: `${PATH}/overview.hbs`, scrollable: [""]},
         skills: {template: `${PATH}/skills.hbs`, scrollable: [""]},
-        stash: {template: `${PATH}/stash.hbs`, scrollable: [""]}
+        stash: {template: `${PATH}/stash.hbs`, scrollable: [""]},
+        conditions: {template: `${PATH}/conditions.hbs`, scrollable: [""]},
+        standing: {template: `${PATH}/standing.hbs`, scrollable: [""]},
+        achievements: {template: `${PATH}/achievements.hbs`, scrollable: [""]}
     };
 
     static TABS = {
@@ -54,7 +73,10 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             tabs: [
                 {id: "overview", icon: "fa-solid fa-users", label: "Overview"},
                 {id: "skills", icon: "fa-solid fa-dice-d20", label: "Skills"},
-                {id: "stash", icon: "fa-solid fa-box-open", label: "Stash"}
+                {id: "stash", icon: "fa-solid fa-box-open", label: "Stash"},
+                {id: "conditions", icon: "fa-solid fa-biohazard", label: "Conditions"},
+                {id: "standing", icon: "fa-solid fa-handshake", label: "Reputation"},
+                {id: "achievements", icon: "fa-solid fa-trophy", label: "Achievements"}
             ]
         }
     };
@@ -82,6 +104,7 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             })})),
             stash: gearOf(party).map(item => itemView(item, party)),
             credits: party.system.credits,
+            ...this.#logView(),
             canGive: party.isOwner && members.some(member => member.isOwner)
         });
     }
@@ -91,6 +114,30 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const part = await super._preparePartContext(partId, context, options);
         if (part.tabs?.[partId]) part.tab = part.tabs[partId];
         return part;
+    }
+
+    /** Reputation, progress and achievements, without what players should not see yet. */
+    #logView() {
+        const {factions, progress, achievements} = this.actor.system;
+        const seen = entries => entries.filter(entry => game.user.isGM || !entry.hidden);
+        const pips = (filled, total) => Array.from({length: total}, (_, i) => i < filled);
+        return {
+            factions: seen(factions).map(entry => {
+                const attitude = attitudeFor(entry.value);
+                return {
+                    ...entry, attitude, css: attitude.toLowerCase(), text: signed(entry.value),
+                    marker: (entry.value + REPUTATION_LIMIT) / (2 * REPUTATION_LIMIT) * 100
+                };
+            }),
+            progress: seen(progress).map(entry => {
+                const state = progressOf(entry);
+                return {
+                    ...entry, state, stateLabel: {done: "Done", failed: "Failed"}[state],
+                    good: pips(entry.successes, entry.needed), bad: pips(entry.failures, entry.allowed)
+                };
+            }),
+            achievements: seen(achievements).map(entry => ({...entry, who: earnedBy(entry) || "The whole party"}))
+        };
     }
 
     #memberView(member) {
@@ -120,7 +167,12 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
             weight: round(member.carriedWeight),
             heavy: encumbrance ? round(member.heavyLoad) : null,
             overloaded: encumbrance && member.carriedWeight >= member.heavyLoad,
-            open: this.#open.has(member.id)
+            open: this.#open.has(member.id),
+            afflictions: afflictionsOf(member).filter(entry => game.user.isGM || !entry.hidden).map(entry => ({
+                ...entry, canAttack: Number.isFinite(entry.attack) || !!entry.damage,
+                attackText: Number.isFinite(entry.attack) ? `${signed(entry.attack)} vs. ${entry.defense.titleCase()}` : ""
+            })),
+            effects: effectsOf(member)
         };
     }
 
@@ -160,6 +212,38 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     static #onRollSkill(event, target) {
         return rollMemberSkill(game.actors.get(target.dataset.memberId), target.closest("[data-skill]").dataset.skill);
+    }
+
+    static async #onAffliction(event, target) {
+        const member = game.actors.get(target.closest("[data-member-id]").dataset.memberId);
+        const id = target.closest("[data-affliction-id]")?.dataset.afflictionId;
+        switch (target.dataset.action) {
+            case "addAffliction": return editAffliction(member);
+            case "editAffliction": return editAffliction(member, id);
+            case "removeAffliction": return removeAffliction(member, id);
+            case "hideAffliction": return toggleAffliction(member, id, "hidden");
+            case "persistAffliction": return toggleAffliction(member, id, "persistent");
+            case "attackAffliction": return attackWith(member, id);
+        }
+        const entry = afflictionsOf(member).find(e => e.id === id);
+        if (target.dataset.action === "openAffliction") return (await fromUuid(entry.uuid))?.sheet.render({force: true});
+        return requestCheck(this.actor, this.rows, "treat injury", {dc: entry.dc, reason: entry.hidden ? "" : `${member.name}: ${entry.name}`});
+    }
+
+    static async #onEndEffect(event, target) {
+        const member = game.actors.get(target.closest("[data-member-id]").dataset.memberId);
+        await member.effects.get(target.closest("[data-effect-id]").dataset.effectId)?.delete();
+    }
+
+    static #onEntry(event, target) {
+        const {kind} = target.closest("[data-kind]").dataset;
+        const id = target.closest("[data-entry-id]")?.dataset.entryId;
+        switch (target.dataset.action) {
+            case "removeEntry": return removeEntry(this.actor, kind, id);
+            case "hideEntry": return toggleHidden(this.actor, kind, id);
+            case "stepEntry": return stepBy(this.actor, kind, id, target.dataset.field, Number(target.dataset.by));
+            default: return editEntry(this.actor, kind, id);
+        }
     }
 
     #itemOf(target) {
@@ -209,6 +293,10 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (!this.isEditable) return;
         const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
         const item = await itemFromDrag(data);
+        if (item?.type === "hazard" && event.target.closest?.('[data-tab="conditions"]')) {
+            const member = game.actors.get(event.target.closest("[data-member-id]")?.dataset.memberId);
+            return member ? addHazard(member, item) : ui.notifications.warn(`Drop ${item.name} on one of the characters.`);
+        }
         if (item) {
             const memberId = event.target.closest?.("details[data-member-id]")?.dataset.memberId;
             const target = memberId ? game.actors.get(memberId) : this.actor;
@@ -258,6 +346,13 @@ function itemView(item, actor) {
         isOwner: actor.isOwner
     };
 }
+
+/** What is on somebody for a while, except the condition track, which has a place of its own. */
+const effectsOf = member => member.effects.filter(effect => effect.active && (effect.statuses.size > 0 || effect.isTemporary)
+    && ![...effect.statuses].some(status => /^condition/.test(status))).map(effect => ({
+        id: effect.id, name: effect.name, img: effect.img,
+        left: Number.isFinite(effect.duration?.remaining) ? `${effect.duration.label ?? ""}` : ""
+    }));
 
 const sensesOf = member => member.items.filter(item => item.type === "beastSense" || SENSES.test(item.name)).map(item => item.name);
 

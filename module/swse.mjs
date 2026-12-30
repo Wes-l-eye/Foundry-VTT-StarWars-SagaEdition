@@ -170,6 +170,7 @@ Hooks.once('init', async function () {
         'systems/swse/templates/credits/credit-chip.hbs',
         'systems/swse/templates/settings/setting.hbs',
         'systems/swse/templates/actor/party/item-row.hbs',
+        'systems/swse/templates/actor/party/entry-controls.hbs',
         'systems/swse/templates/chat/card-header.hbs',
         'systems/swse/templates/chat/roll-line.hbs',
         'systems/swse/templates/chat/attack-card.hbs',

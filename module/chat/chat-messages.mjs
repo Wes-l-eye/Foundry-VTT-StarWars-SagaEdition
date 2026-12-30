@@ -4,6 +4,7 @@ import {buildCheck} from "../roll/check.mjs";
 import {copyRoll, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
 import {postCard} from "./cards.mjs";
 import {answerRequest, onRenderRequest, recordAnswer} from "../party/party-check.mjs";
+import {applyHazard} from "../party/afflictions.mjs";
 import {undoRest} from "../party/party-rest.mjs";
 
 const contextOf = message => message?.flags?.swse?.context;
@@ -91,6 +92,7 @@ async function onAction(event, message) {
         else if (swseAction === "surviveDamage") await changeResult(message, "surviveDamage");
         else if (swseAction === "answerRequest") await answerRequest(message, skill);
         else if (swseAction === "undoRest") await undoRest(message);
+        else if (swseAction === "applyHazard") await applyHazard(message, type);
     } finally {
         running.delete(key);
     }

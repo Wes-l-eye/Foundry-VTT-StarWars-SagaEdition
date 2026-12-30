@@ -1,7 +1,7 @@
 <div class="swse-card damage-taken {{#if healing}}healing{{/if}} {{#if undone}}undone{{/if}}">
     <div class="taken-line">
         {{#if img}}<img src="{{img}}" alt=""/>{{/if}}
-        <span>{{#if healing}}<b>{{name}}</b> regains <b class="amount">{{amount}}</b> hit points{{else}}{{#if amount}}<b>{{name}}</b> takes <b class="amount">{{amount}}</b> damage{{else}}<b>{{name}}</b> takes no damage{{/if}}{{/if}}</span>
+        <span>{{#if text}}<b>{{name}}</b> {{text}}{{else}}{{#if healing}}<b>{{name}}</b> regains <b class="amount">{{amount}}</b> hit points{{else}}{{#if amount}}<b>{{name}}</b> takes <b class="amount">{{amount}}</b> damage{{else}}<b>{{name}}</b> takes no damage{{/if}}{{/if}}{{/if}}</span>
         {{#unless pending}}{{#unless undone}}<a class="undo" data-swse-action="undoDamage" data-visibility="target-owner" data-tooltip="Undo"><i class="fa-solid fa-rotate-left"></i></a>{{/unless}}{{/unless}}
     </div>
     {{#unless undone}}{{#if fate.label}}<div class="taken-fate">{{fate.label}}</div>{{/if}}{{/unless}}

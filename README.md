@@ -49,8 +49,15 @@ open it too.
   with a DC that can stay hidden. Players roll from the button in chat, and the results appear on that same card.
 - **Stash:** shared gear and credits. Drag things between the stash and the characters, or split the credits evenly. It also
   shows what everybody carries.
+- **Conditions:** the condition track and statuses of each character. The GM drags a poison or disease from the Hazard
+  compendium onto a character to keep track of it, roll its attack and ask for the Treat Injury check. What a hit does differs
+  between hazards, so the GM chooses that on the card. Persistent conditions are remembered when the party rests.
+- **Reputation:** how factions feel about the party, and successes and failures for a chase, an infiltration or research.
+- **Achievements:** for the whole party or for one character.
 - **Rest:** eight hours of rest for the whole party or for part of it, on one card that can be undone.
 - **Gather and Spread out:** travel as one token, then put everybody back on the map around it.
+
+The GM can hide any condition, faction, progress or achievement from the players until they find out about it.
 
 Players own a new party, so that they can use the stash. To let them only look, change it with Configure Ownership.
 

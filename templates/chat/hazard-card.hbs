@@ -1,0 +1,16 @@
+<div class="swse-card hazard-card">
+    <header class="card-header"><img src="{{img}}" alt=""/><div class="card-title"><h3>{{name}}</h3><span class="card-subtitle">against {{target}}</span></div></header>
+    <section class="card-roll">
+        {{#if attack}}
+        <div class="target-row {{#if hit}}failure{{else}}success{{/if}}" data-visibility="gm"><span class="target-name">{{defense}} {{against}}</span><span class="target-result">{{#if hit}}Hit{{else}}Miss{{/if}}<span class="margin"> {{margin}}</span></span></div>
+        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=attack}}
+        {{/if}}
+        {{#if damage}}<div class="card-subtitle">Damage</div>{{> 'systems/swse/templates/chat/roll-line.hbs' roll=damage}}{{/if}}
+    </section>
+    {{#if notes}}<div class="card-description" data-visibility="gm">{{notes}}</div>{{/if}}
+    <div class="card-buttons" data-visibility="gm">
+        {{#if damage}}<button type="button" data-swse-action="applyHazard" data-type="full">Damage</button>
+        <button type="button" data-swse-action="applyHazard" data-type="half">Half</button>{{/if}}
+        <button type="button" data-swse-action="applyHazard" data-type="step" title="One step down the condition track, as a persistent condition">Persistent step</button>
+    </div>
+</div>

@@ -1,0 +1,36 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="standing">
+    <div data-kind="factions">
+        <div class="party-heading"><h3>Reputation</h3>{{#if isGM}}<button type="button" data-action="addEntry"><i class="fa-solid fa-plus"></i> Faction</button>{{/if}}</div>
+        {{#each factions as |entry|}}
+        <div class="party-entry{{#if entry.hidden}} unseen{{/if}}" data-entry-id="{{entry.id}}">
+            <div class="entry-text"><b class="entry-name">{{entry.name}}</b>{{#if entry.notes}}<small>{{entry.notes}}</small>{{/if}}</div>
+            <div class="reputation {{entry.css}}">
+                {{#if @root.isGM}}<a data-action="stepEntry" data-field="value" data-by="-1" title="Worse" aria-label="{{entry.name}}: worse"><i class="fa-solid fa-minus"></i></a>{{/if}}
+                <div class="reputation-bar"><span style="left: {{entry.marker}}%"></span></div>
+                {{#if @root.isGM}}<a data-action="stepEntry" data-field="value" data-by="1" title="Better" aria-label="{{entry.name}}: better"><i class="fa-solid fa-plus"></i></a>{{/if}}
+                <b>{{entry.text}}</b><span class="attitude">{{entry.attitude}}</span>
+            </div>
+            {{> "systems/swse/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
+        </div>
+        {{else}}<p class="party-hint">Nobody has an opinion about the party yet.</p>{{/each}}
+    </div>
+    <div data-kind="progress">
+        <div class="party-heading"><h3>Progress</h3>{{#if isGM}}<button type="button" data-action="addEntry"><i class="fa-solid fa-plus"></i> Progress</button>{{/if}}</div>
+        {{#each progress as |entry|}}
+        <div class="party-entry{{#if entry.hidden}} unseen{{/if}}" data-entry-id="{{entry.id}}">
+            <div class="entry-text"><b class="entry-name">{{entry.name}}</b>{{#if entry.state}} <span class="tag {{entry.state}}">{{entry.stateLabel}}</span>{{/if}}{{#if entry.notes}}<small>{{entry.notes}}</small>{{/if}}</div>
+            <div class="counters">
+                <div class="counter good"><span>Successes</span>
+                    {{#if @root.isGM}}<a data-action="stepEntry" data-field="successes" data-by="-1" title="One success less" aria-label="{{entry.name}}: one success less"><i class="fa-solid fa-minus"></i></a>{{/if}}
+                    <span class="pips" aria-label="{{entry.successes}} of {{entry.needed}}">{{#each entry.good as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>
+                    {{#if @root.isGM}}<a data-action="stepEntry" data-field="successes" data-by="1" title="One success more" aria-label="{{entry.name}}: one success more"><i class="fa-solid fa-plus"></i></a>{{/if}}</div>
+                {{#if entry.allowed}}<div class="counter bad"><span>Failures</span>
+                    {{#if @root.isGM}}<a data-action="stepEntry" data-field="failures" data-by="-1" title="One failure less" aria-label="{{entry.name}}: one failure less"><i class="fa-solid fa-minus"></i></a>{{/if}}
+                    <span class="pips" aria-label="{{entry.failures}} of {{entry.allowed}}">{{#each entry.bad as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>
+                    {{#if @root.isGM}}<a data-action="stepEntry" data-field="failures" data-by="1" title="One failure more" aria-label="{{entry.name}}: one failure more"><i class="fa-solid fa-plus"></i></a>{{/if}}</div>{{/if}}
+            </div>
+            {{> "systems/swse/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
+        </div>
+        {{else}}<p class="party-hint">{{#if isGM}}Keep track of a chase, an infiltration, research or a skill challenge.{{else}}Nothing at the moment.{{/if}}</p>{{/each}}
+    </div>
+</section>

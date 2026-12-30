@@ -96,3 +96,61 @@ export function isSameItem(a, b) {
 
 const ordered = value => JSON.stringify(value, (key, v) => v && typeof v === "object" && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x < y ? -1 : 1)) : v);
+
+/* -------------------------------------------- */
+/*  Poisons, diseases and other hazards         */
+/* -------------------------------------------- */
+
+const plainText = html => `${html ?? ""}`.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * What a hazard from the compendium says about itself, for as far as it can be read from its text.
+ * @param {{changes?: {key: string, value: *}[], description?: string}} system
+ */
+export function readHazard({changes = [], description = ""} = {}) {
+    const all = key => changes.filter(change => change.key === key).flatMap(change => change.value).map(plainText).filter(Boolean);
+    const text = plainText(description);
+    const attack = text.match(/Attack:?\s*([+-]\s*\d+)\s*vs\.?\s*(Reflex|Fortitude|Will)/i);
+    const secondary = attack ? null : text.match(/\(1?d20\s*([+-]\s*\d+)\)/i);
+    const treatment = `${all("skillCheck").join(" ")} ${text}`.match(/Treat Injury \(DC (\d+)|DC (\d+) Treat Injury/i);
+    const about = [...all("keywords"), ...all("seeAlso")].join(" ");
+    return {
+        kind: /disease/i.test(about) ? "Disease" : (/poison/i.test(about) ? "Poison" : "Hazard"),
+        attack: attack || secondary ? Number((attack ?? secondary)[1].replace(/\s/g, "")) : null,
+        defense: attack?.[2].toLowerCase() ?? "fortitude",
+        damage: all("damage")[0] ?? "",
+        recurrence: all("recurrence")[0] ?? "",
+        dc: treatment ? Number(treatment[1] ?? treatment[2]) : null,
+        special: all("special").map(line => line.replace(/^Special:\s*/i, "")).join(" ")
+    };
+}
+
+/* -------------------------------------------- */
+/*  Reputation and progress                     */
+/* -------------------------------------------- */
+
+export const REPUTATION_LIMIT = 10;
+
+/** How somebody feels about the party, in the words the rules use for attitudes. */
+export function attitudeFor(value) {
+    if (value <= -6) return "Hostile";
+    if (value <= -2) return "Unfriendly";
+    if (value < 2) return "Indifferent";
+    return value < 6 ? "Friendly" : "Helpful";
+}
+
+const clamp = (value, max, min = 0) => Math.min(Math.max(Number(value) || 0, min), max);
+
+/** One step more or less for an entry of the party's log, never past its ends. */
+export function stepEntry(entry, field, by) {
+    const [max, min] = {
+        value: [REPUTATION_LIMIT, -REPUTATION_LIMIT], successes: [entry.needed, 0], failures: [entry.allowed, 0]
+    }[field];
+    return {...entry, [field]: clamp((entry[field] ?? 0) + by, max, min)};
+}
+
+/** Too many failures end it, also when enough successes came later. */
+export function progressOf({successes, needed, failures, allowed}) {
+    if (allowed > 0 && failures >= allowed) return "failed";
+    return successes >= needed ? "done" : "";
+}

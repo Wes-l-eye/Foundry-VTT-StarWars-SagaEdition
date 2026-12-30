@@ -27,7 +27,7 @@ export async function rollMemberSkill(actor, key, options = {}) {
 /* -------------------------------------------- */
 
 /** The GM asks members of the party for a check. They get a card in chat with a button to roll it. */
-export async function requestCheck(party, rows, key = "") {
+export async function requestCheck(party, rows, key = "", {dc: knownDC = null, reason = ""} = {}) {
     if (!game.user.isGM) return;
     if (!party.members.length) return ui.notifications.warn(`${party.name} has no members yet.`);
     const answer = await DialogV2.prompt({
@@ -37,7 +37,8 @@ export async function requestCheck(party, rows, key = "") {
         content: await renderTemplate("systems/swse/templates/actor/party/check-dialog.hbs", {
             skills: rows.map(row => ({key: row.key, label: row.label, selected: row.key === key})),
             members: party.members.map(({id, name, img}) => ({id, name, img})),
-            showDC: game.settings.get("swse", "showDefensesToPlayers")
+            showDC: game.settings.get("swse", "showDefensesToPlayers"),
+            dc: knownDC, reason
         }),
         ok: {
             label: "Ask", icon: "fa-solid fa-comment",

@@ -1,0 +1,39 @@
+<section class="tab party-tab {{tab.cssClass}}" data-group="primary" data-tab="conditions">
+    {{#if isGM}}<p class="party-hint">Drag a poison or disease from the Hazard compendium onto a character, or add a persistent condition yourself.</p>{{/if}}
+    {{#each members as |member|}}
+    <article class="party-sufferer" data-member-id="{{member.id}}">
+        <header><img src="{{member.img}}" alt=""/><b>{{member.name}}</b>
+            <div class="condition-steps" aria-label="Condition track">
+                {{#each member.conditions as |step|}}<span class="condition-step{{#if step.active}} active{{/if}}{{#if step.passed}} passed{{/if}}" title="{{step.title}}">{{step.label}}</span>{{/each}}
+            </div>
+            {{#if @root.isGM}}<button type="button" data-action="addAffliction"><i class="fa-solid fa-plus"></i> Condition</button>{{/if}}
+        </header>
+        {{#each member.afflictions as |entry|}}
+        <div class="party-entry{{#if entry.hidden}} unseen{{/if}}" data-affliction-id="{{entry.id}}">
+            <img src="{{entry.img}}" alt=""/>
+            <div class="entry-text">
+                <div>{{#if (and entry.uuid @root.isGM)}}<a class="entry-name" data-action="openAffliction">{{entry.name}}</a>{{else}}<b class="entry-name">{{entry.name}}</b>{{/if}}
+                    <span class="tag">{{entry.kind}}</span>{{#if entry.persistent}}<span class="tag persistent" title="Resting gives no hit points back, and the condition stays">Persistent</span>{{/if}}</div>
+                {{#if @root.isGM}}<small>{{#if entry.attackText}}{{entry.attackText}}. {{/if}}{{#if entry.damage}}Damage {{entry.damage}}. {{/if}}{{#if entry.dc}}Treat Injury DC {{entry.dc}}. {{/if}}{{entry.recurrence}}</small>{{/if}}
+                {{#if entry.notes}}<small>{{entry.notes}}</small>{{/if}}
+            </div>
+            {{#if @root.isGM}}
+            <div class="entry-controls">
+                {{#if entry.canAttack}}<a data-action="attackAffliction" title="Roll its attack and damage" aria-label="{{entry.name}} attacks"><i class="fa-solid fa-dice-d20"></i></a>{{/if}}
+                <a data-action="treatAffliction" title="Ask for a Treat Injury check" aria-label="Treat {{entry.name}}"><i class="fa-solid fa-kit-medical"></i></a>
+                <a data-action="persistAffliction" class="{{#if entry.persistent}}on{{/if}}" title="Persistent condition: on or off" aria-label="{{entry.name}} is persistent"><i class="fa-solid fa-lock"></i></a>
+                <a data-action="hideAffliction" title="{{#if entry.hidden}}Show this to the players{{else}}Hide this from the players{{/if}}" aria-label="Show or hide {{entry.name}}"><i class="fa-solid {{#if entry.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></a>
+                <a data-action="editAffliction" title="Edit" aria-label="Edit {{entry.name}}"><i class="fa-solid fa-pen"></i></a>
+                <a data-action="removeAffliction" title="Cured" aria-label="{{entry.name}} is cured"><i class="fa-solid fa-trash"></i></a>
+            </div>
+            {{/if}}
+        </div>
+        {{/each}}
+        {{#if member.effects}}
+        <div class="party-effects">
+            {{#each member.effects as |effect|}}<span class="tag" data-effect-id="{{effect.id}}"><img src="{{effect.img}}" alt=""/> {{effect.name}}{{#if effect.left}} ({{effect.left}}){{/if}}{{#if member.isOwner}} <a data-action="endEffect" title="End this" aria-label="End {{effect.name}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}</span>{{/each}}
+        </div>
+        {{/if}}
+    </article>
+    {{/each}}
+</section>

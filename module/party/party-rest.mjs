@@ -1,6 +1,7 @@
 import {hasStatus} from "../actor/situation.mjs";
 import {SWSE} from "../common/config.mjs";
 import {postCard} from "../chat/cards.mjs";
+import {isPersistent} from "./afflictions.mjs";
 import {restFor} from "./party-rules.mjs";
 
 const HUD = "token-action-hud-swse";
@@ -10,6 +11,8 @@ const TEMPLATES = "systems/swse/templates/actor/party";
 /** The HUD has a rest button for one character. Follow its house rule here too, when it is in use. */
 const healsFully = () => !!game.modules.get(HUD)?.active && game.settings.settings.has(`${HUD}.fullHealingRest`)
     && game.settings.get(HUD, "fullHealingRest");
+
+const BOTTOM = SWSE.conditionTrack.indexOf("OUT");
 
 const stepsDown = actor => Math.max(SWSE.conditionTrack.indexOf(`${actor.condition}`), 0);
 
@@ -28,7 +31,7 @@ export async function restParty(party) {
     if (!party.members.length) return ui.notifications.warn(`${party.name} has no members yet.`);
     const members = party.members.map(actor => {
         const state = stateOf(actor);
-        return {id: actor.id, name: actor.name, img: actor.img, ...state, condition: state.steps ? `${actor.condition}` : ""};
+        return {id: actor.id, name: actor.name, img: actor.img, ...state, condition: state.steps ? `${actor.condition}` : "", persistent: isPersistent(actor)};
     });
     const answer = await foundry.applications.api.DialogV2.prompt({
         window: {title: "Eight hours of rest"},
@@ -70,7 +73,8 @@ async function restMember(actor, {full, persistent}) {
     // Let the damage code do the rest, so that it can also be undone the same way.
     const change = await actor.resolveDamage({
         damage: -plan.heal, shields: 0, steps: -plan.steps, healing: true, lines: [], fate: null,
-        revive: plan.heal > 0 && hasStatus(actor, "unconscious", "conditionHelpless")
+        // A persistent condition at the bottom of the track keeps somebody down, whatever their hit points.
+        revive: plan.heal > 0 && hasStatus(actor, "unconscious", "conditionHelpless") && stepsDown(actor) - plan.steps < BOTTOM
     });
     const notes = [];
     if (plan.steps) notes.push("back to a normal condition");
