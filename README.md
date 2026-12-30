@@ -27,7 +27,7 @@ box.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
   ```
-- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.7.0): a six-book adventure path for levels 1 to
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.7.1): a six-book adventure path for levels 1 to
   20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
