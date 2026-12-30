@@ -148,9 +148,13 @@ class SWSEActor extends Actor {
     /** @override */
     async _preCreate(data, options, user) {
         if (await super._preCreate(data, options, user) === false) return false;
-        // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0.
+        if (!["vehicle", "npc-vehicle"].includes(this.type) || options.pack) return;
+        // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0. Macros and
+        // modules often copy them without saying where they came from, so anything but a copy of a vehicle that was
+        // already in play (a duplicate, or a file it was exported to) counts as new.
+        const {duplicateSource, exportSource} = this._stats;
+        if (!options.fromCompendium && (duplicateSource || exportSource)) return;
         const {health, shields} = this.system;
-        if (!options.fromCompendium || !["vehicle", "npc-vehicle"].includes(this.type)) return;
         const stored = this._source.system;
         if (stored.health?.value === 10 && health.max > 0) this.updateSource({"system.health.value": health.max});
         if (!stored.shields?.value && shields?.max > 0) this.updateSource({"system.shields.value": shields.max});
