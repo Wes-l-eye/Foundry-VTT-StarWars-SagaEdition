@@ -153,11 +153,15 @@ function tokenOf(actor) {
 /** How many squares one token has to reach to the other: 1 is adjacent. */
 function squaresBetween(a, b) {
     const grid = canvas.grid.size;
-    const gap = (at, size, other, otherSize) => Math.max(0, other - (at + size * grid), at - (other + otherSize * grid)) / grid;
-    const x = Math.round(gap(a.x, a.width, b.x, b.width));
-    const y = Math.round(gap(a.y, a.height, b.y, b.height));
+    // 0 where the two overlap in this direction, otherwise the squares to go
+    const steps = (at, size, other, otherSize) => {
+        const gap = Math.round(Math.max(other - (at + size * grid), at - (other + otherSize * grid)) / grid);
+        return gap < 0 ? 0 : gap + 1;
+    };
+    const x = steps(a.x, a.width, b.x, b.width);
+    const y = steps(a.y, a.height, b.y, b.height);
     const height = Math.round(Math.abs((a.elevation || 0) - (b.elevation || 0)) / (canvas.grid.distance || 1));
-    return Math.max(getDistance({x: x + 1, y: y + 1}, {x: 0, y: 0}) - 1, x + 1, y + 1, height);
+    return Math.max(1, x <= 1 && y <= 1 ? 1 : getDistance({x, y}, {x: 0, y: 0}), height);
 }
 
 const canFight = actor => !!actor && !hasStatus(actor, "conditionHelpless", "dead", "unconscious") && !(Number(actor.system?.health?.value) <= 0);

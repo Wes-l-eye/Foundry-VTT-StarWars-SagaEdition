@@ -72,6 +72,23 @@ test('the heaviest worn armor counts, whatever the order', () => {
     expect(heaviest("NA")).to.equal("");
 });
 
+test('armor and a heavy load slow only once between them', () => {
+    global.game = {...global.game, settings: {get: () => true}};
+    const speed = (value, armorType, carriedWeight = 0, type = "Walking") => {
+        const actor = Object.create(SWSEActor.prototype, {
+            carriedWeight: {value: carriedWeight}, heavyLoad: {value: 50}, strainCapacity: {value: 100}, maximumCapacity: {value: 200}
+        });
+        return actor.applyWeightSpeedPenalty(actor.applyArmorSpeedPenalty({type, value}, armorType), armorType).value;
+    };
+    expect(speed(6, "Medium")).to.equal(4);
+    expect(speed(6, "", 60)).to.equal(4);
+    expect(speed(6, "Light", 60)).to.equal(4);
+    expect(speed(6, "Medium", 60)).to.equal(4);
+    expect(speed(6, "Heavy", 60)).to.equal(4);
+    expect(speed(6, "Heavy", 60, "Fly Speed")).to.equal(0);
+    expect(speed(6, "Heavy", 120)).to.equal(1);
+});
+
 test('Juggernaut and Gossam Commando Training keep armor from lowering speed', () => {
     const slowing = (heaviestArmorType, name, proficient = true) => {
         const actor = Object.create(SWSEActor.prototype, {

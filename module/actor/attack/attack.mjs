@@ -1313,8 +1313,9 @@ export class Attack {
         for (let targetToken of targetTokens.values()) {
             let actor = targetToken.actor
             if (actor) {
-                let x = targetToken.x / gridSize.sizeX
-                let y = targetToken.y / gridSize.sizeY
+                // From center to center, so that the distance is the same in every direction.
+                let x = targetToken.center.x / gridSize.sizeX
+                let y = targetToken.center.y / gridSize.sizeY
                 targetActors.push({location: {x, y}, actors: [actor]})
             } else {
                 console.warn(`Could not find actor for ${targetToken.name}`)

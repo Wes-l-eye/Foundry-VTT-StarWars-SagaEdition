@@ -10,6 +10,7 @@ import {attackCard, damageCard, postCard} from "../../chat/cards.mjs";
 import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-options.mjs";
 import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, rememberOptions} from "./attack-options.mjs";
 import {coverBonus, hasStatus, isDeniedDexterity} from "../situation.mjs";
+import {capitalShipPenalty, knownSize} from "../size.mjs";
 
 /**
  * Attacks in two steps: the attack roll is a chat card of its own, and damage is rolled from that card. The card keeps
@@ -28,6 +29,7 @@ function targetData(actor) {
         denied: isDeniedDexterity(actor),
         prone: hasStatus(actor, "prone"),
         evasion: evadesAreas(actor),
+        size: knownSize(actor),
         conditional: getInheritableAttribute({
             entity: actor,
             attributeKey: ["reflexDefenseBonus"],
@@ -54,13 +56,31 @@ function adjustDefenses(ranges, {ignoresCover, deniesDexterity}) {
     })}));
 }
 
+/** A point-defense weapon has that as an attached part, as an upgrade, or in its name. */
+function isPointDefense(weapon) {
+    const attached = (weapon.system?.items ?? []).map(entry => weapon.parent?.items.get(entry?._id ?? entry)?.name ?? entry?.name);
+    return [weapon.name, ...attached, ...(weapon.effects ?? []).map(effect => effect.name)].some(name => /point[- ]defense/i.test(name ?? ""));
+}
+
+/** The ship whose weapon this is, as capitalShipPenalty() wants it. */
+function shipOf(attack) {
+    if (attack.item?.type !== "vehicleSystem") return {};
+    const ship = attack.item.parent;
+    return {attacker: knownSize(ship), pointDefense: isPointDefense(attack.item)};
+}
+
 /** What only counts for some of the targets, so that it is not part of the roll. */
-function situate(ranges, {melee, area, proneInRoll}) {
+function situate(ranges, {melee, area, proneInRoll, ship}) {
     return ranges.map(group => ({...group, targets: group.targets.map(target => {
         const next = {...target, conditional: [...target.conditional]};
         if (target.prone && !proneInRoll) {
             next.bonus = proneTarget(melee);
             next.conditional.push(`Prone: ${melee ? "+5" : "-5"} to hit`);
+        }
+        const tooSmall = capitalShipPenalty({...ship, target: target.size});
+        if (tooSmall) {
+            next.bonus = (next.bonus ?? 0) + tooSmall;
+            next.conditional.push(`Small target for a capital ship: ${tooSmall} to hit`);
         }
         if (area && target.evasion) next.conditional.push("Evasion");
         if (area && target.cover) next.conditional.push("In cover: no damage on a miss");
@@ -201,7 +221,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         attack.burst = true;
     }
     ranges = situate(ranges, {
-        melee: attack.effectiveRange === "Melee Weapons", area, proneInRoll: options.some(o => o.id === "targetProne")
+        melee: attack.effectiveRange === "Melee Weapons", area, ship: shipOf(attack), proneInRoll: options.some(o => o.id === "targetProne")
     });
     // Two hands on a one-handed weapon also double the Strength bonus to damage.
     attack.hands = options.some(o => o.canGrip) && chosen.twoHands ? 2 : undefined;

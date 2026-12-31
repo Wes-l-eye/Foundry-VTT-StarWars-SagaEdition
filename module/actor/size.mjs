@@ -1,5 +1,19 @@
 import {sizeArray} from "../common/constants.mjs";
 
+/** What sizes below Medium take off grapple checks. */
+export const SMALL_GRAPPLE_PENALTY = {Small: -5, Tiny: -10, Diminutive: -15, Fine: -20};
+
+/**
+ * Ships of frigate size and larger have trouble hitting anything smaller than Colossal, except with point-defense weapons.
+ * @param attacker {string|undefined} size of the ship that shoots
+ * @param target {string|undefined} no size known: no penalty
+ */
+export function capitalShipPenalty({attacker, target, pointDefense = false}) {
+    const colossal = sizeArray.indexOf("Colossal");
+    if (pointDefense || !target || sizeArray.indexOf(attacker) <= colossal) return 0;
+    return sizeArray.indexOf(target) < colossal ? -20 : 0;
+}
+
 export function isOversized(actorSize, itemSize) {
     return compareSizes(actorSize, itemSize) > 1;
 }
@@ -76,6 +90,13 @@ export function getSize(actor) {
         }
     }
     return actor.system.size
+}
+
+/** An actor's size, or undefined when nothing says so: the calculated size is then Fine, the smallest there is. */
+export function knownSize(actor) {
+    const named = actor && getSize(actor);
+    if (!named) return undefined;
+    return actor.size?.sizeIndex ? actor.size.name : named;
 }
 
 export function getGridSizeFromSize(size) {

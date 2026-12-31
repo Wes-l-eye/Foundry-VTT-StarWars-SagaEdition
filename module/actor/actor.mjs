@@ -37,12 +37,12 @@ import {VALIDATORS} from "./actor-item-validation.js";
 import {generateAction} from "../action/generate-action.mjs";
 import {ActorAmmunitionDelegate} from "../item/ammunition/ammunitionDelegate.mjs";
 import {WeightDelegate} from "./weightDelegate.mjs";
-import {getGridSizeFromSize} from "./size.mjs";
+import {getGridSizeFromSize, knownSize, SMALL_GRAPPLE_PENALTY} from "./size.mjs";
 import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
-import {featCategory, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
+import {featCategory, isStarshipManeuver, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
 import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
@@ -620,8 +620,13 @@ class SWSEActor extends Actor {
                 entity: this,
                 attributeKey: "grappleSizeModifier",
                 reduce: "SUM"
-            }) + condition;
+            }) + this.smallGrapplePenalty + condition;
         })
+    }
+
+    /** Size traits only store the grapple bonus of big sizes. Without a size trait a character counts as Medium. */
+    get smallGrapplePenalty() {
+        return SMALL_GRAPPLE_PENALTY[knownSize(this)] ?? 0;
     }
 
     get fightingSpace() {
@@ -1236,7 +1241,7 @@ class SWSEActor extends Actor {
 
                 return attributes.map(speed => this.applyArmorSpeedPenalty(speed, armorType))
                     .map(speed => this.applyConditionSpeedPenalty(speed, armorType))
-                    .map(speed => this.applyWeightSpeedPenalty(speed))
+                    .map(speed => this.applyWeightSpeedPenalty(speed, armorType))
                     .map(speed => this.applyConversions(speed, conversions))
             }
 
@@ -1316,13 +1321,14 @@ class SWSEActor extends Actor {
     }
 
     /**
-     * applies the speed penalty from your carry weight
+     * applies the speed penalty from your carry weight. Armor and a heavy load slow only once between them.
      * @param speed {object}
      * @param speed.type {string}
      * @param speed.value {number}
+     * @param armorType {string} the armor that already lowered this speed
      * @return
      */
-    applyWeightSpeedPenalty(speed) {
+    applyWeightSpeedPenalty(speed, armorType = "") {
         if (game.settings.get("swse", "enableEncumbranceByWeight")) {
             if (this.carriedWeight >= this.maximumCapacity) {
                 speed.value = 0;
@@ -1331,7 +1337,7 @@ class SWSEActor extends Actor {
             } else if (this.carriedWeight >= this.heavyLoad) {
                 if("Fly Speed" === speed.type){
                     speed.value = 0;
-                }else {
+                } else if (!["Medium", "Heavy"].includes(armorType)) {
                     speed.value = Math.floor(speed.value * 3 / 4)
                 }
             }
@@ -2224,7 +2230,7 @@ class SWSEActor extends Actor {
             }
             this.reduceAvailableItem(availableItems, "Force Secret", this.secrets.length);
             this.reduceAvailableItem(availableItems, "Force Technique", this.techniques.length);
-            for (let forcePower of this.powers) {
+            for (let forcePower of this.powers.filter(power => !isStarshipManeuver(power))) {
                 this.reduceAvailableItem(availableItems, forcePower.system.activeCategory || "Force Powers", forcePower.system.quantity, "Force Powers");
             }
 

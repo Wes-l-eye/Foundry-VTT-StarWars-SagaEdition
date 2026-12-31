@@ -62,6 +62,9 @@ export function featCategory(feat, availableItems, specificProvided = {}, dynami
     return "General Feats";
 }
 
+/** Starship maneuvers are stored as Force powers, but Starship Tactics gives them, so they use up no Force power. */
+export const isStarshipManeuver = item => item?.system?.activeCategory === "Starship Maneuvers";
+
 /**
  * The starting-feat pool a class level opens when a character is uploaded (bulk import).
  * A character's 1st level gets all of the class's starting feats; the first level of a class taken

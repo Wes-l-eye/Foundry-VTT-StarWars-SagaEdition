@@ -102,6 +102,13 @@
       "system": "swse"
     },
     {
+      "name": "starship-maneuvers",
+      "label": "Starship Maneuvers",
+      "path": "packs/starship-maneuvers",
+      "type": "Item",
+      "system": "swse"
+    },
+    {
       "name": "force-regimens",
       "label": "Force Regimens",
       "path": "packs/force-regimens",

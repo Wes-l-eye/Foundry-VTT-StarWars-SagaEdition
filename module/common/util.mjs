@@ -613,11 +613,9 @@ export function getTokenDistanceInSquares(source, target) {
     if(!target.transform){
         target = target.document
     }
-    let xDiff = Math.abs(source.x - target.x);
-    let yDiff = Math.abs(source.y - target.y);
     let squareSize = source.scene.dimensions.size;
 
-    return Math.max(xDiff, yDiff) / squareSize;
+    return getDistance({x: source.x / squareSize, y: source.y / squareSize}, {x: target.x / squareSize, y: target.y / squareSize});
 }
 
 const ATTRIBUTE_RESOLUTION_ORDER = [
@@ -1688,7 +1686,7 @@ export function numericOverrideOptions(actor) {
 }
 
 /**
- * Returns the distance between 2 points using 1212 counting for diagonals
+ * Returns the distance between 2 points in squares. Every diagonal counts as 2 squares.
  *
  * @param a a point
  * @param a.x {number}
@@ -1701,10 +1699,8 @@ export function numericOverrideOptions(actor) {
 export function getDistance(a, b) {
     let xDiff = Math.floor(Math.abs(a.x - b.x));
     let yDiff = Math.floor(Math.abs(a.y - b.y));
-    let diagonal = Math.min(xDiff, yDiff);
-    let adjustedDiagonal = Math.floor(diagonal / 2) * 3 + diagonal % 2
 
-    return xDiff + yDiff - diagonal * 2 + adjustedDiagonal;
+    return xDiff + yDiff;
 }
 
 export function mergeColor(colors) {

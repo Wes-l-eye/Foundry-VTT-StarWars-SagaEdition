@@ -1,6 +1,6 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {innerJoin, resolveExpression} from "../../common/util.mjs";
-import {featCategory, reduceAvailable} from "../available-items.mjs";
+import {featCategory, isStarshipManeuver, reduceAvailable} from "../available-items.mjs";
 
 import SystemDataModel from "./abstract.mjs";
 import CommonActorData from "./commondata.mjs";
@@ -177,7 +177,7 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
         );
 
         //Force Powers available
-        for (let forcePower of actor.itemTypes.forcePower) {
+        for (let forcePower of actor.itemTypes.forcePower.filter(power => !isStarshipManeuver(power))) {
             system.#_reduceAvailable(
                 forcePower.system.activeCategory || "Force Powers",
                 forcePower.system.quantity,
