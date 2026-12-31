@@ -2,6 +2,7 @@ import {postCard, rollView} from "../chat/cards.mjs";
 import {signed} from "../roll/roll-parts.mjs";
 import {askFields} from "./party-log.mjs";
 import {readHazard} from "./party-rules.mjs";
+import {painted} from "../common/painted-icons.mjs";
 
 /**
  * Persistent conditions, poisons and diseases a character suffers from. They are kept in a flag on the character, so that they
@@ -37,7 +38,7 @@ export async function editAffliction(actor, id = null) {
     if (!answer.name) return ui.notifications.warn("Give it a name first.");
     if (answer.damage && !Roll.validate(answer.damage)) return ui.notifications.warn(`"${answer.damage}" is not damage that can be rolled, such as 2d6.`);
     if (id) return change(actor, id, answer);
-    return save(actor, [...afflictionsOf(actor), {id: foundry.utils.randomID(), kind: "Condition", defense: "fortitude", img: "icons/svg/blood.svg", ...answer}]);
+    return save(actor, [...afflictionsOf(actor), {id: foundry.utils.randomID(), kind: "Condition", defense: "fortitude", img: painted("disease"), ...answer}]);
 }
 
 /** Expose a character to a hazard from the compendium. */

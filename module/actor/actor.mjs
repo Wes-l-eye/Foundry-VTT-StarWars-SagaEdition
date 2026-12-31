@@ -3,6 +3,7 @@ import {damageEffect, FATES, specialKind} from "../roll/special-damage.mjs";
 import {returnSecondWind} from "./second-wind.mjs";
 import {hasStatus} from "./situation.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
+import {pictureVehicle} from "./data/vehicle-picture.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
 import {
@@ -177,6 +178,7 @@ class SWSEActor extends Actor {
     static migrateData(source) {
         migrateMounts(source);
         correctVehicle(source);
+        pictureVehicle(source);
         return super.migrateData(source);
     }
 

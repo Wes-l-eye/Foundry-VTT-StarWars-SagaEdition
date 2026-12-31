@@ -7,21 +7,12 @@ import {getDistance} from "../../common/util.mjs";
 import {ENDINGS} from "../../active-effect/effect-ending.mjs";
 import {featOptions, hitEffects} from "../../roll/feat-options.mjs";
 import {splitTerms} from "../../roll/roll-parts.mjs";
+import {ATTACK_OPTION_ICONS, painted} from "../../common/painted-icons.mjs";
 
 const FLAG = "attackOption";
 
 /** Only one way to defend counts at a time. */
 const DEFENDING = ["fightDefensively", "meleeDefense", "totalDefense"];
-
-const IMAGES = {
-    powerAttack: "icons/svg/sword.svg",
-    powerBlast: "icons/svg/explosion.svg",
-    charge: "icons/svg/wingfoot.svg",
-    skirmisher: "icons/svg/walk.svg",
-    fightDefensively: "icons/svg/mage-shield.svg",
-    meleeDefense: "icons/svg/mage-shield.svg",
-    totalDefense: "icons/svg/holy-shield.svg"
-};
 
 const optionEffects = actor => actor?.effects?.filter(e => !!e.flags?.swse?.[FLAG]) ?? [];
 
@@ -87,7 +78,7 @@ async function replaceOption(actor, option, replaced) {
     if (!option) return;
     await actor.createEmbeddedDocuments("ActiveEffect", [{
         name: option.amount ? `${option.label} (-${option.amount})` : option.label,
-        img: IMAGES[option.id],
+        img: painted(ATTACK_OPTION_ICONS[option.id]),
         description: describe(option),
         duration: {...ENDINGS.nextTurnStart},
         changes: lastingChanges(actor, option),

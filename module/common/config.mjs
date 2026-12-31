@@ -1,3 +1,5 @@
+import {paintStatusEffects} from "./painted-icons.mjs";
+
 export const SWSE = {}
 
 SWSE.Combat = {};
@@ -138,37 +140,31 @@ export function initializeStatusEffects(config){
         {
             id: "condition-1",
             name: "EFFECT.StatusCondition-1",
-            img: "systems/swse/icon/status/condition-1.png",
             changes: [{key: "condition", value:"-1"}]
         },
         {
             id: "condition-2",
             name: "EFFECT.StatusCondition-2",
-            img: "systems/swse/icon/status/condition-2.png",
             changes: [{key: "condition", value:"-2"}]
         },
         {
             id: "condition-5",
             name: "EFFECT.StatusCondition-5",
-            img: "systems/swse/icon/status/condition-5.png",
             changes: [{key: "condition", value:"-5"}]
         },
         {
             id: "condition-10",
             name: "EFFECT.StatusCondition-10",
-            img: "systems/swse/icon/status/condition-10.png",
             changes: [{key: "condition", value:"-10"}, {key: "speedMultiplier", value: "0.5"}]
         },
         {
             id: "conditionHelpless",
             name: "EFFECT.StatusConditionHelpless",
-            img: "systems/swse/icon/status/helpless.png",
             changes: [{key: "condition", value:"OUT"}, {key: "dexterityMax", value: "0"}, {key: "dexterityMaxBonus", value: "0"}]
         },
         {
             id: "gravityLow",
             name: "EFFECT.StatusGravityLow",
-            img: "systems/swse/icon/status/low-gravity.png",
             changes: [
                 {key: "gravity", value:"Low"},
                 {key: "speedMultiplier", value: "1.25:min 1"},
@@ -180,7 +176,6 @@ export function initializeStatusEffects(config){
         {
             id: "gravityHigh",
             name: "EFFECT.StatusGravityHigh",
-            img: "systems/swse/icon/status/high-gravity.png",
             changes: [
                 {key: "gravity", value:"High"},
                 {key: "speedMultiplier", value: "0.75:min 1"},
@@ -192,7 +187,6 @@ export function initializeStatusEffects(config){
         {
             id: "gravityZero",
             name: "EFFECT.StatusGravityZero",
-            img: "systems/swse/icon/status/zero-gravity.png",
             changes: [
                 {key: "gravity", value:"Zero"},
                 {key: "speed", value: "Base Speed/Walking Speed/Wheeled Speed/Tracked Speed/Hovering Speed -> Flying Speed"},
@@ -203,30 +197,26 @@ export function initializeStatusEffects(config){
         },
         {
             id: "shield",
-            name: "EFFECT.StatusShield",
-            img: "icons/svg/shield.svg"
+            name: "EFFECT.StatusShield"
         },
         {
             id: "cover",
             name: "EFFECT.StatusCover",
-            img: "systems/swse/icon/status/cover.png",
             changes: [{key: "coverBonus", value:"5"}]
         },
         {
             id: "improvedCover",
             name: "EFFECT.StatusImprovedCover",
-            img: "systems/swse/icon/status/improved-cover.png",
             changes: [{key: "coverBonus", value:"10"}]
         },
         {
             id: "totalCover",
-            name: "EFFECT.StatusTotalCover",
-            img: "systems/swse/icon/status/total-cover.png"
+            name: "EFFECT.StatusTotalCover"
         },
         {
             id: "flatFooted",
-            name: "EFFECT.StatusFlatFooted",
-            img: "icons/svg/falling.svg"
+            name: "EFFECT.StatusFlatFooted"
         }
     ])
+    paintStatusEffects(config.statusEffects);
 }

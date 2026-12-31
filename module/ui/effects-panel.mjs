@@ -1,6 +1,7 @@
 import {endingOf} from "../active-effect/effect-ending.mjs";
 import {backAgain, usedOf} from "../ability-use/ability-use.mjs";
 import {returnSecondWind} from "../actor/second-wind.mjs";
+import {SECOND_WIND_ICON} from "../common/painted-icons.mjs";
 
 /**
  * The effects on the selected character, as icons next to the sidebar. Right-click takes one away. The condition track
@@ -34,7 +35,7 @@ function usedSecondWind(actor) {
     const used = Array.from({length: max}, (_, i) => i).filter(i => spent[i]);
     if (!used.length) return null;
     return {
-        id: "secondWind", name: "Second Wind", img: "icons/svg/regen.svg", description: "",
+        id: "secondWind", name: "Second Wind", img: SECOND_WIND_ICON, description: "",
         flags: {swse: {abilityUsed: {per: "day", max, count: used.length, options: []}}},
         giveBack: () => returnSecondWind(actor, used.at(-1))
     };

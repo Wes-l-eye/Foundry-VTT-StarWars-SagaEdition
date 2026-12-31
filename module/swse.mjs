@@ -31,6 +31,7 @@ import {VehicleDataModel} from "./actor/data/vehicledata.mjs";
 import {createPartyClass} from "./party/party-actor.mjs";
 import {PartyDataModel} from "./party/party-data.mjs";
 import {registerPartySheet, SWSEPartySheet} from "./party/party-sheet.mjs";
+import {painted} from "./common/painted-icons.mjs";
 
 
 
@@ -475,7 +476,7 @@ async function createVariableMacro(data, slot) {
             {
                 name: name,
                 type: "script",
-                img: "systems/swse/icon/skill/default.png",
+                img: painted("training"),
                 command: command,
                 flags: {"swse.skillMacro": true},
             },
@@ -492,7 +493,7 @@ async function createItemMacro(data, slot) {
     const actor = getActorFromId(actorId);
     if (!actor) return;
 
-    let img = "systems/swse/icon/skill/default.png";
+    let img = painted("training");
 
     if (data.img) {
         img = data.img;
@@ -569,7 +570,7 @@ export async function createAttackMacro(data, slot = getAvailableMacroSlot()) {
             {
                 name: name,
                 type: "script",
-                img: data.img || "systems/swse/icon/skill/default.png", //should refer constant
+                img: data.img || painted("training"), //should refer constant
                 command: command,
                 flags: {"swse.itemMacro": true},
             },
@@ -589,7 +590,7 @@ export async function createEffectToggleMacro(data, slot) {
         slot = getAvailableMacroSlot();
     }
 
-    let img = "systems/swse/icon/skill/default.png";
+    let img = painted("training");
 
     const effect = actor.applicableEffects().find(e =>e.id === data.effectId)
 
