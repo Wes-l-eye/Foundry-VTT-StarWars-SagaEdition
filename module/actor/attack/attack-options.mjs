@@ -3,7 +3,8 @@ import {getPossibleProficiencies, getProficiencyBonus, hasWeaponTalent, isLights
 import {compareSizes, getSize} from "../size.mjs";
 import {hasStatus, isDeniedDexterity} from "../situation.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
-import {getDistance} from "../../common/util.mjs";
+import {canFight, squaresBetween, tokenOf} from "../nearby.mjs";
+import {attackBoosts} from "../../ability-use/active-boosts.mjs";
 import {ENDINGS} from "../../active-effect/effect-ending.mjs";
 import {featOptions, hitEffects} from "../../roll/feat-options.mjs";
 import {splitTerms} from "../../roll/roll-parts.mjs";
@@ -135,28 +136,6 @@ function isTwoHanded(actor, item) {
     return size === 0 && getInheritableAttribute({entity: item, attributeKey: "grip", reduce: "VALUES"}).includes("two handed");
 }
 
-function tokenOf(actor) {
-    if (actor?.isToken) return actor.token;
-    const tokens = canvas.tokens?.placeables.filter(t => !!actor && t.actor === actor) ?? [];
-    return (tokens.find(t => t.controlled) ?? tokens[0])?.document;
-}
-
-/** How many squares one token has to reach to the other: 1 is adjacent. */
-function squaresBetween(a, b) {
-    const grid = canvas.grid.size;
-    // 0 where the two overlap in this direction, otherwise the squares to go
-    const steps = (at, size, other, otherSize) => {
-        const gap = Math.round(Math.max(other - (at + size * grid), at - (other + otherSize * grid)) / grid);
-        return gap < 0 ? 0 : gap + 1;
-    };
-    const x = steps(a.x, a.width, b.x, b.width);
-    const y = steps(a.y, a.height, b.y, b.height);
-    const height = Math.round(Math.abs((a.elevation || 0) - (b.elevation || 0)) / (canvas.grid.distance || 1));
-    return Math.max(1, x <= 1 && y <= 1 ? 1 : getDistance({x, y}, {x: 0, y: 0}), height);
-}
-
-const canFight = actor => !!actor && !hasStatus(actor, "conditionHelpless", "dead", "unconscious") && !(Number(actor.system?.health?.value) <= 0);
-
 /** Is one of the attacker's allies next to this target? */
 function allyIsAdjacent(attacker, target) {
     if (!attacker || !target || !attacker.disposition || attacker.disposition === target.disposition) return false;
@@ -187,7 +166,10 @@ export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
     const target = targets.length === 1 ? targets[0] : null;
     const token = tokenOf(attack.actor);
     const sneakAttack = getInheritableAttribute({entity: attacker, attributeKey: "sneakAttack", reduce: "VALUES"}) ?? [];
-    return featOptions({
+    const unarmed = !!attack.isUnarmed;
+    const boosts = attackBoosts(attacker, targets.map(t => t.actor), {melee, unarmed});
+    const victim = target?.actor;
+    return [...featOptions({
         feats: featNames(attacker),
         bab: Number(attacker.baseAttackBonus) || 0,
         str: Number(abilities.str?.value) || 0,
@@ -218,8 +200,15 @@ export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
         allyAdjacent: allyIsAdjacent(token, target),
         prone: hasStatus(attacker, "prone"),
         targetProne: hasStatus(target?.actor, "prone"),
+        facts: {
+            starship: vehicleWeapon, cha: Number(abilities.cha?.mod) || 0,
+            classLevel: name => attacker.items.filter(i => i.type === "class" && i.name === name).reduce((sum, i) => sum + (i.system.levelsTaken?.length || 0), 0),
+            targetFeats: featNames(victim), targetLevel: Number(victim?.characterLevel) || 0,
+            targetDark: Number(victim?.system?.darkSide?.value ?? victim?.system?.darkside?.value) || 0,
+            targetJedi: !!victim?.items?.some?.(i => i.type === "class" && /^Jedi\b/.test(i.name))
+        },
         remembered: chosen
-    });
+    }), ...boosts];
 }
 
 /** Evasion helps against area attacks, and a pilot's helps the vehicle. */
@@ -240,6 +229,7 @@ export function attackHitEffects(attack, {aimed = false} = {}) {
         penetrating: most("greaterPenetratingAttack", "penetratingAttack"),
         melee: !vehicleWeapon && isMelee(attack.item),
         ranged: vehicleWeapon || isRanged(attack.item),
+        vehicleWeapon,
         aimed
     });
 }

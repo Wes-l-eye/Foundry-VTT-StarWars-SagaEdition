@@ -6,6 +6,9 @@ import {fullAttackModifiers, plainFormula, signed} from "../../roll/roll-parts.m
 import {rollAttack} from "./strike.mjs";
 import {createAttackMacro} from "../../swse.mjs";
 import {mountStation} from "../data/legacy.mjs";
+import {multiattackRelief} from "../../ability-use/boosts.mjs";
+import {getPossibleProficiencies} from "../attack-handler.mjs";
+import {featNames} from "./attack-options.mjs";
 
 
 export class AttackDelegate {
@@ -201,6 +204,9 @@ export class AttackDelegate {
             return picked.map(option => {
                 const attack = option.clone();
                 attack.withModifiers(foundry.utils.deepClone(modifiers));
+                const penalty = modifiers.reduce((sum, m) => sum + Number(m.value), 0);
+                const relief = multiattackRelief(featNames(this.actor), attack.item ? getPossibleProficiencies(this.actor, attack.item) : [], penalty);
+                if (relief) attack.withModifiers([{value: relief, source: "Multiattack Proficiency", type: "attack"}]);
                 return attack;
             });
         };

@@ -1,5 +1,6 @@
-import {ENDINGS, fightOf} from "../active-effect/effect-ending.mjs";
 import {postCard} from "../chat/cards.mjs";
+import {hasBoost} from "./boosts.mjs";
+import {affected, effectData, grant, onlyTarget, registerGrants, resolve, spendForcePoint, startOngoing} from "./grants.mjs";
 import {lastingOf, limitOf, optionsOf} from "./limits.mjs";
 
 /**
@@ -50,7 +51,7 @@ export function usesOf(actor, item) {
 
 /** @return {boolean} whether the ability gets a button to use it */
 export const isUsable = (actor, item) => TYPES.includes(item?.type)
-    && (!!limitOf(item.system.description) || !!lastingOf(item.system.description));
+    && (hasBoost(item) || !!limitOf(item.system.description) || !!lastingOf(item.system.description));
 
 export function countLabel(uses) {
     if (uses.max === null) return uses.used ? `Used ${uses.used}×` : "";
@@ -60,20 +61,21 @@ export function countLabel(uses) {
 export const backAgain = per => per === "encounter" ? "Ready again when the encounter ends or after a rest."
     : "Ready again after eight hours of rest.";
 
-/** Everything with a limit, for the list on the Actions tab. */
+/** Everything with a limit or a bonus to switch on, for the list on the Actions tab. */
 export function limitedAbilities(actor) {
     const list = [];
     for (const item of actor.items) {
         const uses = usesOf(actor, item);
         if (uses) list.push({id: item.id, name: item.finalName ?? item.name, img: item.img, per: uses.per,
             count: countLabel(uses), used: uses.left === 0});
+        else if (hasBoost(item) && TYPES.includes(item.type)) list.push({id: item.id, name: item.finalName ?? item.name, img: item.img});
     }
     return list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function chooseOption(actor, item, uses) {
+async function chooseOption(item, options, spent = []) {
     const content = await renderTemplate("systems/swse/templates/chat/ability-options.hbs", {
-        options: uses.options.map((option, index) => ({...option, index, spent: uses.spent.includes(option.name)}))
+        options: options.map((option, index) => ({...option, index, spent: spent.includes(option.name)}))
     });
     const index = await foundry.applications.api.DialogV2.prompt({
         window: {title: item.finalName ?? item.name},
@@ -83,7 +85,7 @@ async function chooseOption(actor, item, uses) {
         ok: {label: "Use", icon: "fa-solid fa-bolt", callback: (event, button) => button.form.elements.option?.value ?? null},
         rejectClose: false
     });
-    return index === null || index === undefined || index === "" ? null : uses.options[Number(index)];
+    return index === null || index === undefined || index === "" ? null : options[Number(index)];
 }
 
 function confirmAgain(actor, name, per) {
@@ -99,18 +101,40 @@ export async function useAbility(actor, item) {
     working.add(item.uuid);
     try {
         const uses = usesOf(actor, item);
+        const {spec} = resolve(actor, item);
+        const target = spec?.against || spec?.to === "target" ? onlyTarget(actor) : null;
+        if ((spec?.against || spec?.to === "target") && !target) return;
         let option = null;
-        if (uses?.options.length) {
-            option = await chooseOption(actor, item, uses);
+        const options = spec?.choices ?? uses?.options ?? [];
+        if (options.length) {
+            option = await chooseOption(item, options, uses?.spent);
             if (!option) return;
         }
-        const over = uses && (option ? uses.spent.includes(option.name) : uses.left === 0);
-        if (over && !await confirmAgain(actor, option?.name ?? uses.item.name, uses.per)) return;
-        if (uses) await markUsed(actor, uses, option);
-        const lasting = lastingOf(option?.text ?? item.system.description);
-        const ongoing = lasting ? ongoingData(actor, item, option, lasting) : null;
-        if (ongoing && lasting.self) await startOngoing(actor, ongoing);
-        await postUse(actor, item, option, ongoing, lasting);
+        const over = uses && (uses.options.length ? uses.spent.includes(option.name) : uses.left === 0);
+        if (over && !await confirmAgain(actor, uses.options.length ? option.name : uses.item.name, uses.per)) return;
+        const notes = spec?.needs ? [`Needs ${spec.needs}.`] : [];
+        if (spec?.force || option?.force) {
+            const cost = await spendForcePoint(actor, item.name);
+            if (!cost) return;
+            notes.push(cost);
+        }
+        if (uses) await markUsed(actor, uses, uses.options.length ? option : null);
+
+        const request = {actor: actor.uuid, item: item.id, option: spec ? option?.name : undefined, against: spec?.against ? target.uuid : undefined};
+        const resolved = resolve(actor, item, request);
+        // The actions of an ability each say for themselves how long they last.
+        if (!spec && option) resolved.lasting = lastingOf(option.text);
+        const {lasting} = resolved;
+        const own = !spec || ["self", "selfAndAllies"].includes(spec.to);
+        const ongoing = lasting ? effectData(actor, item, request, resolved, spec ? null : option) : null;
+        if (ongoing && own && lasting.self) await startOngoing(actor, ongoing);
+        if (spec && spec.to !== "self") {
+            const names = await grant(request, spec.to === "target" ? [target] : affected(actor, spec));
+            notes.push(names.length ? `${spec.to === "enemies" ? "Affects" : "Given to"}: ${names.join(", ")}` : "Nobody else on this map is affected.");
+        }
+        // What only ever affects the user needs no button to put it on others.
+        const canSpread = !!ongoing && !(spec?.to === "self" && lasting.self);
+        await postUse(actor, item, option, {ongoing, canSpread, request: spec ? request : null, shown: !!ongoing && own && lasting.self, notes});
     } finally {
         working.delete(item.uuid);
     }
@@ -132,40 +156,6 @@ async function markUsed(actor, uses, option) {
     }]);
 }
 
-function ongoingData(actor, item, option, lasting) {
-    const duration = lasting.ending ? {...ENDINGS[lasting.ending]}
-        : {value: Math.max(lasting.rounds + modifier(actor, lasting.ability), 1), units: "rounds", expiry: "turnStart"};
-    const flags = {ongoing: item.uuid};
-    const fight = fightOf(actor);
-    let start;
-    if (fight) {
-        // "Your next turn" is that of whoever uses it, and may still come this round when it is used as a reaction.
-        const own = fight.combatants.find(c => c.actor?.uuid === actor.uuid);
-        start = {...getDocumentClass("ActiveEffect").getEffectStart(fight), combatant: own.id};
-        if (lasting.ending?.startsWith("nextTurn") && own.turnNumber > fight.turn) duration.value = 0;
-    } else if (duration.units === "rounds") {
-        // Foundry ends this on the first turn of a fight that starts later, so only count from there.
-        flags.counts = {...duration};
-        Object.assign(duration, ENDINGS.encounter);
-    }
-    return {
-        ...(start ? {start} : {}),
-        name: option?.name ?? item.finalName ?? item.name,
-        img: item.img,
-        description: option ? `<p>${foundry.utils.escapeHTML(option.text)}</p>` : item.system.description,
-        duration,
-        showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
-        flags: {swse: flags}
-    };
-}
-
-/** Show an ongoing ability on somebody. Starting it again only starts its time again. */
-async function startOngoing(actor, data) {
-    const old = actor.effects.filter(e => e.flags?.swse?.ongoing === data.flags.swse.ongoing && e.name === data.name).map(e => e.id);
-    if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
-    await actor.createEmbeddedDocuments("ActiveEffect", [data]);
-}
-
 /** What was started before the fight and lasts a number of turns counts from the moment its bearer joins in. */
 async function startCounting(combat, combatants) {
     if (!game.users.activeGM?.isSelf) return;
@@ -177,27 +167,34 @@ async function startCounting(combat, combatants) {
     }
 }
 
-async function postUse(actor, item, option, ongoing, lasting) {
+async function postUse(actor, item, option, {ongoing, canSpread, request, shown, notes}) {
     const uses = usesOf(actor, item);
     const content = await renderTemplate("systems/swse/templates/chat/ability-card.hbs", {
         name: item.finalName ?? item.name, img: item.img, option: option?.name ?? "",
-        description: option ? foundry.utils.escapeHTML(option.text) : item.system.description,
+        description: option?.text ? foundry.utils.escapeHTML(option.text) : item.system.description, open: !!option?.text,
         count: uses && uses.max !== 1 ? countLabel(uses) : "", back: uses ? backAgain(uses.per) : "",
-        ongoing: !!ongoing, shown: !!lasting?.self
+        ongoing: canSpread, shown, notes
     });
-    await postCard({actor, content, flags: {type: "ability-use", actorUuid: actor.uuid, ongoing}});
+    await postCard({actor, content, flags: {type: "ability-use", actorUuid: actor.uuid, ongoing, request}});
 }
 
-/** The button on the card: show the ongoing ability on the tokens that are selected. */
+/** The button on the card: put the ongoing ability on the tokens that are selected, or else on the ones that are targeted. */
 export async function showOngoing(message) {
-    const data = message.flags.swse.context.ongoing;
-    if (!data) return;
-    const actors = [...new Set(canvas.tokens?.controlled.map(t => t.actor).filter(a => a?.isOwner) ?? [])];
-    if (!actors.length) {
-        ui.notifications.warn("Select the tokens that this affects first.");
+    const {ongoing: data, request} = message.flags.swse.context;
+    const selected = canvas.tokens?.controlled.map(t => t.document).filter(t => t.actor?.isOwner) ?? [];
+    const targeted = [...game.user.targets].map(t => t.document).filter(t => t.actor);
+    // An ability without a request is one that nothing was worked out for, so there is only the picture to show.
+    const tokens = request && targeted.length ? targeted : selected;
+    if (!tokens.length) {
+        ui.notifications.warn(request ? "Select or target the tokens that this affects first." : "Select the tokens that this affects first.");
         return;
     }
-    for (const actor of actors) {
+    if (request) {
+        const names = await grant(request, tokens);
+        if (names.length) ui.notifications.info(`${message.flags.swse.context.title ?? data?.name ?? "The effect"} is on: ${names.join(", ")}`);
+        return;
+    }
+    for (const actor of new Set(tokens.map(t => t.actor))) {
         const copy = foundry.utils.deepClone(data);
         // The fight it was used in may be over.
         if (!game.combats.has(copy.start?.combat)) delete copy.start;
@@ -211,7 +208,7 @@ export async function showOngoing(message) {
  * @return {Promise<object[]>} the effects this took away
  */
 export async function restoreUses(actor, per = "day") {
-    const back = per === "day" ? actor.effects.filter(e => usedOf(e) || isOngoing(e))
+    const back = per === "day" ? actor.effects.filter(e => usedOf(e) || (isOngoing(e) && !e.flags.swse.keeps))
         : usedEffects(actor).filter(e => usedOf(e).per === "encounter");
     const data = back.map(e => e.toObject());
     if (back.length) await actor.deleteEmbeddedDocuments("ActiveEffect", back.map(e => e.id));
@@ -227,13 +224,14 @@ export async function takeBackUses(actor, data) {
 }
 
 export function registerAbilityUse() {
+    registerGrants();
     Hooks.on("deleteCombat", async combat => {
         if (!game.users.activeGM?.isSelf) return;
         const actors = new Set(combat.combatants.map(c => c.actor).filter(a => a));
         for (const actor of actors) {
             await restoreUses(actor, "encounter");
             // Foundry ends what lasts for the encounter. Anything counted in turns has none to wait for any more.
-            const turns = actor.effects.filter(e => isOngoing(e) && e.duration.expiry !== "combatEnd").map(e => e.id);
+            const turns = actor.effects.filter(e => isOngoing(e) && !e.flags.swse.keeps && e.duration.expiry !== "combatEnd").map(e => e.id);
             if (turns.length) await actor.deleteEmbeddedDocuments("ActiveEffect", turns);
         }
     });

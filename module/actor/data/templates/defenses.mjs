@@ -104,7 +104,14 @@ export class DefenseFunctions {
         if (bonuses.length === 0) {
             return undefined;
         }
-        return Math.max(...bonuses);
+        return Math.max(...bonuses) + this._secondSkin(this.parent);
+    }
+
+    /** The talent Second Skin adds 1 to what armor gives, for somebody who is proficient with all of it. */
+    _secondSkin(actor) {
+        const worn = equippedItems(actor, "armor");
+        return worn.length && actor.items.some(i => i.type === "talent" && i.name === "Second Skin")
+            && worn.every(armor => armor._parentIsProficientWithArmor()) ? 1 : 0;
     }
 
     resolvedFort(condition) {
@@ -439,7 +446,7 @@ export class DefenseFunctions {
             }
         }
 
-        return bonus;
+        return bonus ? bonus + this._secondSkin(actor) : 0;
     }
 
     _selectRefBonus(actor, heroicLevel, armorBonus) {

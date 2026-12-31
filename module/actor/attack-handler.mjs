@@ -58,7 +58,9 @@ export function getPossibleProficiencies(actor, weapon) {
 
     descriptors.push(...explodedDescriptors);
 
-    return descriptors.filter(descriptor => !!descriptor);
+    const known = descriptors.filter(descriptor => !!descriptor);
+    known.isExotic = exoticWeaponTypes.length > 0 || /^exotic/i.test(weapon.system?.subtype ?? "");
+    return known;
 }
 
 /**
@@ -200,6 +202,10 @@ export function getProficiencyBonus(actor, weaponDescriptors) {
     if (weaponDescriptors.filter(wd => proficiencies.includes(wd.toLowerCase()) || wd === "Unarmed Attack"|| wd === "beastAttack").length > 0) {
         return []
     }
+
+    // Exotic weapons are described by the name of their own proficiency only.
+    const isExotic = weaponDescriptors.isExotic;
+    if (isExotic && actor.items?.some?.(i => i.type === "talent" && i.name === "Exotic Weapon Mastery")) return [];
 
     return appendNumericTerm(-5, "Proficiency Modifier");
 }

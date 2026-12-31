@@ -2,6 +2,9 @@ import {applyChoices, promptRoll, wantsDialog} from "./roll-dialog.mjs";
 import {checkCard, postCard} from "../chat/cards.mjs";
 import {naturalD20} from "./roll-parts.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
+import {skillBoosts, useUpBoosts} from "../ability-use/active-boosts.mjs";
+import {powerContext, usePower} from "../ability-use/powers.mjs";
+import {defaultChoices, resolveOptions} from "./feat-options.mjs";
 
 /** Build a d20 roll that remembers where each bonus comes from. */
 function checkRoll(formula, modifiers) {
@@ -45,13 +48,17 @@ function raiseToEight(roll) {
 export async function rollCheck({actor, title, subtitle, formula, modifiers = [], notes = [], item, dc, dcHidden = false, request, skipDialog = false}) {
     const base = checkRoll(formula, modifiers);
     const isCheck = base.terms[0]?.faces === 20;
+    const options = isCheck ? skillBoosts(actor, title) : [];
     let picked = null;
     if (isCheck && !skipDialog && wantsDialog("check")) {
-        picked = await promptRoll({title, roll: base, dc: dcHidden ? undefined : dc ?? ""});
+        picked = await promptRoll({title, roll: base, options, dc: dcHidden ? undefined : dc ?? ""});
         if (!picked) return null;
     }
-    const roll = applyChoices(base, picked);
+    const chosen = picked?.options ?? defaultChoices(options);
+    const extras = resolveOptions(options, chosen).attack;
+    const roll = applyChoices(base, extras.length ? {...picked, extras: [...extras, ...(picked?.extras ?? [])]} : picked);
     await roll.evaluate();
+    await useUpBoosts(actor, options, chosen);
 
     notes = [...notes].filter(note => !!note);
     const exceptional = getInheritableAttribute({entity: actor, attributeKey: "exceptionalSkill", reduce: "VALUES_TO_LOWERCASE"});
@@ -73,13 +80,16 @@ export async function rollCheck({actor, title, subtitle, formula, modifiers = []
         messageMode: picked?.messageMode
     };
     const message = await postCard({actor, token: actor.token, ...await buildCheck(roll, context), messageMode: picked?.messageMode});
+    if (item?.type === "forcePower") await usePower(context, {quiet: true});
     return {message, roll};
 }
 
 /** The parts of a check message that depend on the roll. */
 export async function buildCheck(roll, context) {
     const item = context.itemUuid ? fromUuidSync(context.itemUuid) : null;
-    if (item?.type === "forcePower") Object.assign(context, item.checkResults(roll.total));
+    if (item?.type === "forcePower") {
+        Object.assign(context, item.checkResults(roll.total), powerContext(fromUuidSync(context.actorUuid), item, roll.total, context.power?.spent));
+    }
     context.roll = JSON.stringify(roll.toJSON());
     return {content: await checkCard(context, roll), rolls: [roll], flags: context};
 }

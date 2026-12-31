@@ -1,0 +1,50 @@
+import {boostOptions} from "./boosts.mjs";
+
+/** What is going on for a character right now, for the windows before a roll. See boosts.mjs for what it gives. */
+
+const isActive = effect => !effect.disabled && !effect.duration?.expired;
+
+const giving = actor => (actor?.effects ?? []).filter(e => isActive(e) && e.flags?.swse?.gives);
+
+const uuidsOf = actors => new Set(actors.filter(a => !!a).map(a => a.uuid));
+
+/**
+ * @param actor {SWSEActor} whoever rolls
+ * @param targets {SWSEActor[]} what is aimed at, for bonuses against one opponent
+ */
+function boostsOf(actor, targets = []) {
+    const aimed = uuidsOf(targets);
+    return giving(actor).map(effect => {
+        const {gives, against} = effect.flags.swse;
+        return {id: effect.id, name: effect.name, give: gives, against: against?.name,
+            hits: against ? (aimed.size ? aimed.has(against.actor) : null) : undefined};
+    });
+}
+
+export const attackBoosts = (actor, targets, {melee, unarmed}) =>
+    boostOptions(boostsOf(actor, targets), {kind: "attack", melee, unarmed});
+
+/** Bonuses on skill checks. Anything else that is rolled gets none. */
+export function skillBoosts(actor, title) {
+    const name = `${title ?? ""}`.trim().toLowerCase();
+    const isSkill = name === "use the force"
+        || Object.values(actor.system?.skills ?? {}).some(skill => `${skill?.label ?? ""}`.trim().toLowerCase() === name);
+    return isSkill ? boostOptions(boostsOf(actor), {kind: "skill"}) : [];
+}
+
+/** Some bonuses are for one roll only. */
+export async function useUpBoosts(actor, options, chosen) {
+    const ids = options.filter(o => o.usedUp && chosen[o.id] && actor.effects.has(o.boost)).map(o => o.boost);
+    if (ids.length && actor.isOwner) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+}
+
+/** What raises somebody's Reflex Defense against this attacker only. A pilot's Dodge counts for the vehicle. */
+export function guardsAgainst(actor, attackers, denied = false) {
+    const from = uuidsOf(attackers);
+    return [actor, actor?.pilot].flatMap(giving).map(effect => ({effect, ...effect.flags.swse}))
+        .filter(({gives, against}) => gives.reflex && against && from.has(against.actor) && !(gives.dodge && denied))
+        .map(({effect, gives}) => ({label: effect.name, value: Number(gives.reflex) || 0}));
+}
+
+/** Damage reduction against energy from effects. The best one counts. */
+export const energyResistance = actor => Math.max(0, ...giving(actor).map(e => Number(e.flags.swse.gives.resist) || 0));

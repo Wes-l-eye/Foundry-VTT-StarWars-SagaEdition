@@ -1,4 +1,5 @@
 import {countLabel, isUsable, usesOf} from "../ability-use/ability-use.mjs";
+import {changesByName} from "../ability-use/boosts.mjs";
 import {
     increaseDieSize,
     increaseDieType,
@@ -161,10 +162,11 @@ export class SWSEItem extends Item {
     get defaultChanges() {
         // Backward compat: if this item has no mode Active Effects, read from legacy system.modes
         const hasModeEffects = this.effects?.some(effect => effect.isMode);
-        if (hasModeEffects) return [];
-        return Object.values(this.system.modes || {})
+        const byName = changesByName(this);
+        if (hasModeEffects) return byName;
+        return byName.concat(Object.values(this.system.modes || {})
             .filter(mode => mode?.isActive)
-            .flatMap(mode => Object.values(mode.attributes || {}));
+            .flatMap(mode => Object.values(mode.attributes || {})));
     }
 
     updateOrAddChange(change){

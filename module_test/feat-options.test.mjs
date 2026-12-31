@@ -152,3 +152,39 @@ test("talents move the target down the condition track when their condition is m
     expect(stepsTaken(steps, {damage: 4})).to.eql(["Hunter's Mark"]);
     expect(stepsTaken(steps, {damage: 30, beatsThreshold: true})).to.eql(["Stunning Strike", "Hunter's Mark"]);
 });
+
+const withFeats = (a, ...feats) => ({...a, feats});
+
+test("Trigger Work and Controlled Burst take their penalties down", () => {
+    expect(penalty(withFeats(ranged, "Rapid Shot", "Trigger Work"), "rapidShot")).to.equal(0);
+    const burst = {...withFeats(ranged, "Burst Fire", "Controlled Burst"), canAutofire: true};
+    expect(penalty(burst, "burstFire")).to.equal(-2);
+    expect(get({...burst, autofire: true}, "controlledBurst").attack[0].value).to.equal("+3");
+    expect(ids(burst)).to.not.include("controlledBurst");
+});
+
+test("Channel Aggression goes by the levels of the Force classes, at most 10, and costs a Force Point", () => {
+    const facts = levels => ({classLevel: name => levels[name] ?? 0});
+    const a = {...withFeats(melee, "Channel Aggression"), facts: facts({"Force Adept": 4, "Force Disciple": 2, "Sith Lord": 5})};
+    expect(get(a, "channelAggression").damage[0].value).to.equal("+6d6");
+    expect(pick(a, {channelAggression: true}).force).to.equal(true);
+    expect(pick(a, {}).force).to.equal(false);
+    expect(ids({...a, facts: facts({"Sith Lord": 5})})).to.not.include("channelAggression");
+});
+
+test("talents of the target make it harder to hit", () => {
+    const at = (...targetFeats) => ({...ranged, level: 5, facts: {targetFeats, targetLevel: 5}});
+    expect(get(at("Inspire Fear I", "Inspire Fear II"), "inspireFear").attack[0].value).to.equal("-2");
+    expect(ids({...at("Inspire Fear I"), level: 6})).to.not.include("inspireFear");
+    expect(get(at("Elusive Target"), "elusiveTarget").checked).to.equal(false);
+    expect(get({...at("Elusive Target"), allyAdjacent: true}, "elusiveTarget").checked).to.equal(true);
+    expect(ids({...at("Elusive Target"), area: true})).to.not.include("elusiveTarget");
+    expect(ids(at("Mobility"))).to.not.include("mobility");
+});
+
+test("System Hit only counts against vehicles, and the other steps only against people", () => {
+    const {steps} = hitEffects({...withFeats(ranged, "System Hit", "Debilitating Shot"), aimed: true});
+    const hit = {damage: 10, beatsThreshold: true};
+    expect(stepsTaken(steps, hit)).to.eql(["Debilitating Shot"]);
+    expect(stepsTaken(steps, {...hit, vehicle: true})).to.eql(["System Hit"]);
+});

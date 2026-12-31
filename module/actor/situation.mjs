@@ -7,8 +7,11 @@ const isActive = effect => !effect.disabled && !effect.duration?.expired;
 export const hasStatus = (actor, ...ids) =>
     !!actor?.effects?.some?.(effect => isActive(effect) && ids.some(id => effect.statuses?.has(id)));
 
+const hasUncannyDodge = actor => !!actor?.items?.some?.(i => i.type === "talent" && i.name === "Uncanny Dodge I");
+
 /** Flat-footed and helpless characters lose their Dexterity bonus, and dodge bonuses with it. */
-export const isDeniedDexterity = actor => hasStatus(actor, "flatFooted", "conditionHelpless", "unconscious");
+export const isDeniedDexterity = actor => hasStatus(actor, "conditionHelpless", "unconscious")
+    || (hasStatus(actor, "flatFooted") && !hasUncannyDodge(actor) && !hasUncannyDodge(actor.pilot));
 
 /** Cover does not add up: the best one counts. */
 export const coverBonus = actor => Number(getInheritableAttribute({entity: actor, attributeKey: "coverBonus", reduce: "MAX"})) || 0;

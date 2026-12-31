@@ -10,6 +10,7 @@ import {attackCard, damageCard, postCard} from "../../chat/cards.mjs";
 import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-options.mjs";
 import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, rememberOptions} from "./attack-options.mjs";
 import {coverBonus, hasStatus, isDeniedDexterity} from "../situation.mjs";
+import {guardsAgainst, useUpBoosts} from "../../ability-use/active-boosts.mjs";
 import {capitalShipPenalty, knownSize} from "../size.mjs";
 import {specialKind} from "../../roll/special-damage.mjs";
 
@@ -24,16 +25,18 @@ function isArchaic(actor) {
         .some(value => `${value}`.toLowerCase() === "false");
 }
 
-function targetData(actor) {
+function targetData(actor, attack) {
     const token = actor.token ?? [...game.user.targets].find(t => t.actor === actor)?.document;
+    const denied = isDeniedDexterity(actor);
+    const guards = guardsAgainst(actor, [attack.actor, attack.parent, attack.operator], denied);
     return {
         uuid: actor.uuid,
         name: token?.name ?? actor.name,
         vehicle: ["vehicle", "npc-vehicle"].includes(actor.type),
-        defense: actor.system.defense?.reflex?.total ?? 10,
+        defense: (actor.system.defense?.reflex?.total ?? 10) + guards.reduce((sum, guard) => sum + guard.value, 0),
         flatFooted: actor.system.defense?.reflex?.defenseModifiers?.[0]?.total,
         cover: coverBonus(actor),
-        denied: isDeniedDexterity(actor),
+        denied,
         prone: hasStatus(actor, "prone"),
         evasion: evadesAreas(actor),
         ionHarmless: !actor.isAffectedByIon,
@@ -44,7 +47,7 @@ function targetData(actor) {
             attributeKey: ["reflexDefenseBonus"],
             attributeFilter: attr => !!attr.modifier,
             reduce: "VALUES"
-        }).map(value => `${value}`)
+        }).map(value => `${value}`).concat(guards.map(guard => `${guard.label}: +${guard.value} Reflex Defense`))
     };
 }
 
@@ -107,7 +110,7 @@ async function targetsByRange(attack) {
         const {penalty, range} = await attack.getDistanceModifier(attack.actor, location);
         let group = groups.find(g => g.range === range);
         if (!group) groups.push(group = {range, penalty, targets: []});
-        group.targets.push(...actors.map(targetData));
+        group.targets.push(...actors.map(actor => targetData(actor, attack)));
     }
     return groups.length ? groups : [{range: "", penalty: 0, targets: []}];
 }
@@ -240,6 +243,8 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     attack.hands = options.some(o => o.canGrip) && chosen.twoHands ? 2 : undefined;
     const roll = chooseModifiers(base, withExtras(picked, effects.attack));
     await roll.evaluate();
+    await useUpBoosts(attack.operator, options, chosen);
+    if (effects.force) await payForcePoint(attack.operator);
 
     const combined = game.settings.get("swse", "attackAndDamageTogether");
     const item = attack.item;
@@ -275,6 +280,13 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     return message;
 }
 
+/** The attack is already on its way, so this only warns when there is no Force Point to pay with. */
+async function payForcePoint(actor) {
+    const {quantity} = actor.forcePoints;
+    if (quantity > 0) await actor.safeUpdate({"system.forcePoints": quantity - 1});
+    else ui.notifications.warn(`${actor.name} has no Force Point left to pay for this attack.`);
+}
+
 const withExtras = (picked, extras) => extras.length ? {...picked, extras: [...extras, ...(picked?.extras ?? [])]} : picked;
 
 /** Damage from feats like Power Attack. What never counts against vehicles starts switched off when they are the target. */
@@ -285,12 +297,13 @@ function featDamage({bonusDamage = [], ranges}) {
 }
 
 /** What the attacker's talents will do when this damage is applied. */
-function effectNotes({threshold = 0, reduction = 0, steps = []} = {}) {
+function effectNotes({threshold = 0, reduction = 0, steps = [], notes = []} = {}) {
     const when = {denied: "if it had no Dexterity bonus", damage: "if it takes damage", threshold: "if its Damage Threshold is reached"};
     return [
         ...(threshold ? [`Damage Threshold counts as ${threshold} lower`] : []),
         ...(reduction ? [`Damage Reduction counts as ${reduction} lower`] : []),
-        ...steps.map(step => `${step.label}: one step down ${when[step.when]}`)
+        ...steps.map(step => `${step.label}: one step down ${when[step.when]}${step.vehicles ? ", vehicles only" : ""}`),
+        ...notes
     ];
 }
 

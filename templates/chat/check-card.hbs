@@ -17,5 +17,14 @@
     </ul>
     {{/if}}
     {{#if description}}<details class="card-details"><summary>Description</summary><div class="card-description">{{{description}}}</div></details>{{/if}}
+    {{#if power}}
+    {{#if power.shown}}<div class="ability-back">Shown on the token until it ends.</div>{{/if}}
+    {{#if power.spent}}<div class="ability-back">With a Force Point.</div>{{/if}}
+    <div class="card-buttons" data-visibility="owner">
+        {{#if power.against}}<button type="button" data-swse-action="usePower">Use on the target</button>{{/if}}
+        {{#if power.others}}<button type="button" data-swse-action="showOngoing" data-tooltip="Puts it on the targeted tokens until it ends, or on the selected ones">Put on targets</button>{{/if}}
+        {{#if power.point}}<button type="button" data-swse-action="powerPoint" data-tooltip="Costs a Force Point">Force Point: {{power.point}}</button>{{/if}}
+    </div>
+    {{/if}}
     {{#if notes}}<div class="card-notes">{{#each notes}}<span>{{{this}}}</span>{{/each}}</div>{{/if}}
 </div>

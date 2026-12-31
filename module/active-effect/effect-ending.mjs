@@ -64,17 +64,22 @@ async function announceEnded() {
     }
 }
 
+/** Tell in chat that an effect is over. */
+export function sayEnded(effect) {
+    const actor = effect.actor;
+    const entry = ended.get(actor.uuid) ?? {actor, names: []};
+    entry.names.push(game.i18n.localize(effect.name));
+    ended.set(actor.uuid, entry);
+    announce();
+}
+
 /** An effect has run out: take a condition away, and switch anything that can be used again off. */
 async function endEffect(effect) {
     const actor = effect.actor;
     if (!actor) return;
     // A choice made for one round, such as Power Attack, needs no message every time.
     if (effect.flags?.swse?.attackOption) return effect.delete();
-    const name = game.i18n.localize(effect.name);
-    const entry = ended.get(actor.uuid) ?? {actor, names: []};
-    entry.names.push(name);
-    ended.set(actor.uuid, entry);
-    announce();
+    sayEnded(effect);
     const given = effect.origin || effect.flags?.core?.originText;
     if (effect.parent === actor && ((effect.statuses.size && !given) || effect.flags?.swse?.ongoing)) await effect.delete();
     else await effect.disable(true);

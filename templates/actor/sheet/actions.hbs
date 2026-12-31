@@ -10,10 +10,10 @@
     {{/each}}
 </ol>
 {{#if limitedAbilities}}
-<div class="actions-heading"><h2>Limited Uses</h2><span class="actions-hint">Come back when the encounter ends or after a rest</span></div>
+<div class="actions-heading"><h2>Abilities</h2><span class="actions-hint">Limited ones come back when the encounter ends or after a rest</span></div>
 <ul class="limited-abilities">
     {{#each limitedAbilities as |ability|}}
-    <li class="{{#if ability.used}}used{{/if}}"><img src="{{ability.img}}" alt=""/><span class="ability-name">{{ability.name}}<small>Per {{ability.per}}{{#if ability.count}}: {{ability.count}}{{/if}}</small></span>
+    <li class="{{#if ability.used}}used{{/if}}"><img src="{{ability.img}}" alt=""/><span class="ability-name">{{ability.name}}{{#if ability.per}}<small>Per {{ability.per}}{{#if ability.count}}: {{ability.count}}{{/if}}</small>{{/if}}</span>
         <button type="button" data-action="use-ability" data-item-id="{{ability.id}}">Use</button></li>
     {{/each}}
 </ul>

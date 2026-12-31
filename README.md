@@ -41,14 +41,28 @@ takes everything back. The heart next to Second Wind on the character sheet heal
 ### Limited uses and ongoing abilities
 
 Feats, talents and traits that can be used so many times per encounter or per day have a **Use** button, on the Feats tab
-and under **Limited Uses** on the Actions tab. Using one posts it in chat and adds a dimmed icon to the effects on screen,
+and under **Abilities** on the Actions tab. Using one posts it in chat and adds a dimmed icon to the effects on screen,
 with a count such as 1/3 when there are more uses. Second Wind shows there too. The icon goes away, and the ability is
 ready again, when the encounter ends or after a rest. Right-click it to make the ability ready sooner. Using it again
 before that asks first, but doesn't stop you.
 
 An ability that lasts for a while also shows on the **token**, until its time is up. When it affects somebody else, select
-their tokens and use the button on the chat card. Enemies' tokens are the GM's to mark. The icon is a reminder: apply the
-bonuses and penalties yourself.
+or target their tokens and use the button on the chat card. For most of these the icon is a reminder, and you apply the
+numbers yourself. The ones below do it for you.
+
+### Abilities and Force powers that apply themselves
+
+- **Force powers**: when the check succeeds, a power that lasts shows on the token until it ends. Battle Strike, Dark Rage,
+  Surge, Prescience, Energy Resistance, Conduction, Convection, Concentration and Circle of Shelter also apply their numbers. The
+  chat card has a button for the Force Point some of them take.
+- **Allies**: Battle Meditation, Born Leader, Inspire Confidence, Assault Tactics and Cover Fire reach the allies in range or
+  in sight by themselves. Those that need the allies to stay close end when somebody walks out of range or behind a wall, and
+  most end when the one who gives them goes down. A Gamemaster has to be connected, because players can't change each
+  other's characters.
+- **One opponent**: target them before using Dodge or Hunter's Target.
+- Bonuses of the same type don't add up. In the attack and skill windows each one has its own checkbox.
+- Many talents and feats of the core rulebook need no button: Second Skin, Long Stride, Expert Grappler, Uncanny Dodge,
+  Trigger Work, Multiattack Proficiency, Inspire Fear and more simply count, or appear in the attack window when they fit.
 
 The limits and durations are read from each ability's description, so an ability you write yourself works too: say "once
 per encounter" or "until the end of your next turn".

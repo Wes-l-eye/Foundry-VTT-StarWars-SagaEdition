@@ -8,11 +8,16 @@ const plus = number => number < 0 ? `-${Math.abs(number)}` : `+${number}`;
 /** Somebody on the ground is easier to hit up close and harder from afar. */
 export const proneTarget = melee => melee ? 5 : -5;
 
+const knows = (a, name) => a.feats.some(feat => `${feat}`.trim().toLowerCase() === name.toLowerCase());
+
 /** Extra weapon dice. A second shot or strike belongs to an attack on one target, and none of these stack. */
 const EXTRA_DICE = [
-    {id: "rapidShot", label: "Rapid Shot", ranged: true, penalty: a => a.vehicleWeapon || a.str >= 13 ? -2 : -5, proficient: true, shots: 2},
+    {id: "rapidShot", label: "Rapid Shot", ranged: true, proficient: true, shots: 2,
+        penalty: a => knows(a, "Trigger Work") ? 0 : (a.vehicleWeapon || a.str >= 13 ? -2 : -5)},
     {id: "burstFire", label: "Burst Fire", ranged: true, dice: 2, shots: 5, proficient: true, hint: "five shots",
-        when: a => a.canAutofire, penalty: a => (a.vehicleWeapon || a.str >= 13 ? -5 : -10) + (a.autofire ? 5 : 0)},
+        when: a => a.canAutofire, 
+        // Controlled Burst brings the autofire setting's own -5 down by itself, see featOptions.
+        penalty: a => knows(a, "Controlled Burst") ? (a.autofire ? 0 : -2) : (a.vehicleWeapon || a.str >= 13 ? -5 : -10) + (a.autofire ? 5 : 0)},
     {id: "deadeye", label: "Deadeye", ranged: true, needs: "aim", hint: "when aiming"},
     {id: "rapidStrike", label: "Rapid Strike", melee: true, penalty: a => a.light || a.dex >= 13 ? -2 : -5, proficient: true},
     {id: "improvedRapidStrike", label: "Improved Rapid Strike", melee: true, dice: 2, proficient: true,
@@ -50,6 +55,8 @@ const EXTRA_DICE = [
  * @param a.allyAdjacent {boolean} one of the attacker's allies stands next to the target
  * @param a.prone {boolean} the attacker lies on the ground
  * @param a.targetProne {boolean} the one target lies on the ground
+ * @param a.facts {object} what talents ask about: cha, classLevel(name), and targetFeats, targetLevel, targetDark
+ *     (Dark Side Score) and targetJedi for the one target
  * @param a.remembered {object} what was chosen earlier this round, by option id
  * @return {object[]} the options to offer; the ones with the same group do not go together
  */
@@ -113,6 +120,8 @@ export function featOptions(a) {
         }
     }
 
+    talentOptions(a, has).forEach(add);
+
     if (a.die) {
         // In autofire mode a burst is the one way to attack a single target.
         const burst = a.area && a.autofire && a.oneTarget;
@@ -170,6 +179,37 @@ export function featOptions(a) {
     return options;
 }
 
+/** Talents that give a plain bonus in some situation, and those of the target that make it harder to hit. */
+function talentOptions(a, has) {
+    const {cha = 0, classLevel = () => 0, targetFeats = [], targetLevel = 0, targetDark = 0, targetJedi = false} = a.facts ?? {};
+    const targetHas = name => targetFeats.some(feat => `${feat}`.trim().toLowerCase() === name.toLowerCase());
+    const options = [];
+    const bonus = (id, label, value, extra = {}) => options.push({id, label, attack: [{label, value: plus(value)}], ...extra});
+    if (a.vehicleWeapon && has("Expert Gunner")) bonus("expertGunner", "Expert Gunner", 1, {checked: true});
+    if (has("Starship Raider")) bonus("starshipRaider", "Starship Raider", 1, {checked: !!a.vehicleWeapon, note: "aboard a starship"});
+    if (a.autofire && has("Controlled Burst")) bonus("controlledBurst", "Controlled Burst", 3, {checked: true, note: "autofire at -2"});
+    if (has("Acrobatic Strike")) bonus("acrobaticStrike", "Acrobatic Strike", 2, {note: "after tumbling past this opponent, this turn"});
+    if (has("Dark Scourge")) bonus("darkScourge", "Dark Scourge", 1, {checked: targetJedi, note: "against Jedi"});
+    if (a.melee && has("Dark Side Scourge")) {
+        const value = plus(Math.max(cha, 1));
+        options.push({id: "darkSideScourge", label: "Dark Side Scourge", checked: targetDark >= 1, note: `${value} damage, target with a Dark Side Score`,
+            damage: [{label: "Dark Side Scourge", value}]});
+    }
+    const aggression = Math.min(classLevel("Force Adept") + classLevel("Force Disciple"), 10);
+    if (aggression && has("Channel Aggression")) {
+        options.push({id: "channelAggression", label: "Channel Aggression", force: true,
+            note: `+${aggression}d6 damage, costs a Force Point, target flanked or without its Dexterity bonus`,
+            damage: [{label: "Channel Aggression", value: `+${aggression}d6`}]});
+    }
+    const fear = [["III", 5], ["II", 2], ["I", 1]].find(([number]) => targetHas(`Inspire Fear ${number}`));
+    if (fear && (a.level || 0) <= targetLevel) bonus("inspireFear", `Inspire Fear ${fear[0]}`, -fear[1], {checked: true, note: "the target frightens you"});
+    if (a.melee && targetHas("Mobility")) bonus("mobility", "Mobility", -5, {note: "an attack of opportunity because the target moves"});
+    if (a.ranged && !a.area && targetHas("Elusive Target")) {
+        bonus("elusiveTarget", "Elusive Target", -5, {checked: !!a.allyAdjacent, note: "the target is fighting somebody in melee"});
+    }
+    return options;
+}
+
 const isTwoHanded = (option, chosen) => !!option.twoHanded || (!!option.canGrip && !!chosen?.twoHands);
 
 /** In two hands, Power Attack adds twice what it takes from the attack. */
@@ -212,10 +252,10 @@ export function settleChoices(options, chosen, changed) {
  * What the chosen options do.
  * @param chosen {object} by option id: an amount for Power Attack and the like, true for the others; twoHands for the grip
  * @return {{attack: {label, value}[], damage: {label, value, notVehicles}[], shots: number, ignoresCover: boolean,
- *     deniesDexterity: boolean, singleTarget: boolean, lasting: object[]}}
+ *     deniesDexterity: boolean, singleTarget: boolean, force: boolean, lasting: object[]}}
  */
 export function resolveOptions(options, chosen = {}) {
-    const result = {attack: [], damage: [], shots: 1, ignoresCover: false, deniesDexterity: false, singleTarget: false, lasting: []};
+    const result = {attack: [], damage: [], shots: 1, ignoresCover: false, deniesDexterity: false, singleTarget: false, force: false, lasting: []};
     const groups = new Set();
     for (const option of options) {
         const amount = option.amount ? Math.max(0, Math.min(Number(chosen[option.id]) || 0, option.choices.length)) : 0;
@@ -239,7 +279,7 @@ export function resolveOptions(options, chosen = {}) {
             });
         }
         result.shots = Math.max(result.shots, option.shots);
-        for (const key of ["ignoresCover", "deniesDexterity", "singleTarget"]) result[key] ||= !!option[key];
+        for (const key of ["ignoresCover", "deniesDexterity", "singleTarget", "force"]) result[key] ||= !!option[key];
     }
     return result;
 }
@@ -252,7 +292,8 @@ export function resolveOptions(options, chosen = {}) {
  * @param a.melee {boolean}
  * @param a.ranged {boolean}
  * @param a.aimed {boolean}
- * @return {{threshold: number, reduction: number, steps: {label: string, when: "denied"|"damage"|"threshold"}[]}}
+ * @return {{threshold: number, reduction: number, notes: string[],
+ *     steps: {label: string, when: "denied"|"damage"|"threshold", vehicles: boolean}[]}} `vehicles`: only against those
  */
 export function hitEffects(a) {
     const has = name => a.feats.some(feat => `${feat}`.trim().toLowerCase() === name.toLowerCase());
@@ -260,11 +301,14 @@ export function hitEffects(a) {
     if (has("Dastardly Strike")) steps.push({label: "Dastardly Strike", when: "denied"});
     if (a.melee && has("Stunning Strike")) steps.push({label: "Stunning Strike", when: "threshold"});
     if (a.ranged && a.aimed && has("Hunter's Mark")) steps.push({label: "Hunter's Mark", when: "damage"});
-    return {threshold: a.devastating || 0, reduction: a.penetrating || 0, steps};
+    if (a.ranged && a.aimed && has("Debilitating Shot")) steps.push({label: "Debilitating Shot", when: "damage"});
+    if (has("System Hit")) steps.push({label: "System Hit", when: "threshold", vehicles: true});
+    const notes = a.ranged && a.aimed && has("Knockdown Shot") ? ["Knockdown Shot: the target falls prone, unless it is two sizes larger or more"] : [];
+    return {threshold: a.devastating || 0, reduction: a.penetrating || 0, steps, notes};
 }
 
 /** The talents that move this target down the condition track, one step each. */
-export function stepsTaken(steps = [], {denied = false, damage = 0, beatsThreshold = false} = {}) {
-    return steps.filter(({when}) => when === "denied" ? denied : (when === "threshold" ? beatsThreshold && damage > 0 : damage > 0))
+export function stepsTaken(steps = [], {denied = false, damage = 0, beatsThreshold = false, vehicle = false} = {}) {
+    return steps.filter(step => !!step.vehicles === vehicle).filter(({when}) => when === "denied" ? denied : (when === "threshold" ? beatsThreshold && damage > 0 : damage > 0))
         .map(step => step.label);
 }

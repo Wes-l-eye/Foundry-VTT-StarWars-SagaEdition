@@ -2,6 +2,8 @@ import {stepsTaken} from "../roll/feat-options.mjs";
 import {damageEffect, FATES, specialKind} from "../roll/special-damage.mjs";
 import {returnSecondWind} from "./second-wind.mjs";
 import {hasStatus} from "./situation.mjs";
+import {hasFeat} from "./attack/attack-options.mjs";
+import {energyResistance} from "../ability-use/active-boosts.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {pictureVehicle} from "./data/vehicle-picture.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
@@ -1246,7 +1248,8 @@ class SWSEActor extends Actor {
 
                 attributes = attributes.filter(attribute=> !attribute.type.includes("->"))
 
-                const baseBonus = toNumber(getInheritableAttribute({entity: this, attributeKey: "speedBonus", reduce: "SUM"}));
+                const longStride = !["Medium", "Heavy"].includes(this.heaviestArmorType) && hasFeat(this, "Long Stride") ? 2 : 0;
+                const baseBonus = longStride + toNumber(getInheritableAttribute({entity: this, attributeKey: "speedBonus", reduce: "SUM"}));
 
                 return attributes.map(speed => this.applySpeedBonus(speed, baseBonus))
                     .map(speed => this.applyArmorSpeedPenalty(speed, armorType))
@@ -1563,6 +1566,12 @@ class SWSEActor extends Actor {
             }
         }
 
+        const resistance = damageTypes.includes("Energy") ? energyResistance(this) : 0;
+        if (resistance && !options.skipDamageReduction && totalDamage > 0) {
+            totalDamage = Math.max(totalDamage - resistance, 0);
+            lines.push(`Energy Resistance takes off up to ${resistance}`);
+        }
+
         const damageThreshhold = Math.max(this.system.defense.damageThreshold.total - (options.effects?.threshold ?? 0), 0);
         const effect = damageEffect({
             damage: totalDamage, kind,
@@ -1572,9 +1581,10 @@ class SWSEActor extends Actor {
         });
         totalDamage = effect.damage;
         lines.push(...effect.lines);
-        // These talents only work on characters, not on vehicles or objects.
-        const talents = ["character", "npc"].includes(this.type)
-            ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold: effect.reached}) : [];
+        // Most of these talents only work on characters, and System Hit only on vehicles.
+        const vehicle = ["vehicle", "npc-vehicle"].includes(this.type);
+        const talents = vehicle || ["character", "npc"].includes(this.type)
+            ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold: effect.reached, vehicle}) : [];
         lines.push(...talents.map(name => `${name}: one step down the condition track`));
 
         await this._postDamage({

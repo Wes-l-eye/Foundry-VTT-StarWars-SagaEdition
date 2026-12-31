@@ -7,6 +7,7 @@ import {answerRequest, onRenderRequest, recordAnswer} from "../party/party-check
 import {applyHazard} from "../party/afflictions.mjs";
 import {undoRest} from "../party/party-rest.mjs";
 import {showOngoing} from "../ability-use/ability-use.mjs";
+import {spendOnPower, usePower} from "../ability-use/powers.mjs";
 
 const contextOf = message => message?.flags?.swse?.context;
 
@@ -94,6 +95,8 @@ async function onAction(event, message) {
         else if (swseAction === "answerRequest") await answerRequest(message, skill);
         else if (swseAction === "undoRest") await undoRest(message);
         else if (swseAction === "showOngoing") await showOngoing(message);
+        else if (swseAction === "usePower") await usePower(contextOf(message));
+        else if (swseAction === "powerPoint") await addToPower(message);
         else if (swseAction === "applyHazard") await applyHazard(message, type);
     } finally {
         running.delete(key);
@@ -223,6 +226,17 @@ async function replaceRoll(message, roll, changes) {
     }
     await postCard({actor, token: actor.token, messageMode: context.messageMode, ...built});
     await message.delete();
+    if (built.flags?.power || contextOf(message).power) await usePower(built.flags, {again: true, quiet: true});
+}
+
+/** A Force Point that makes a Force power stronger, from the button on its card. */
+async function addToPower(message) {
+    const context = foundry.utils.deepClone(contextOf(message));
+    if (!message.canUserModify(game.user, "update") || !await spendOnPower(context)) return;
+    context.power.spent = true;
+    const {content, flags} = await buildCheck(Roll.fromJSON(context.roll), context);
+    await message.update({content, "flags.swse.context": flags});
+    await usePower(flags, {again: true, quiet: true});
 }
 
 async function rerollMessage(message, keep) {
