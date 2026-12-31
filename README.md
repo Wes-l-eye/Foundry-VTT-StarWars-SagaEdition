@@ -79,10 +79,13 @@ These used to be a separate module, the SWSE Icon Pack. You no longer need it an
 The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. The sheet shows how many a character may still pick. Drag them onto a character; they are
 kept with the Force powers but don't use up any of them.
 
-### Vehicle templates
+### Vehicle and droid templates
 
 Drop a template, such as Archaic or Advanced Vehicle, on a vehicle and its numbers follow. For a vehicle that you built
 from a base type before 14.9.4, add the base type again first. Change the Challenge Level yourself.
+
+Droid templates work the same way on droids. To take a template off, delete it from the Templates list: on a vehicle under
+Systems and Weapons, on a character under Feats, Talents and Traits.
 
 ### Made for this system
 
