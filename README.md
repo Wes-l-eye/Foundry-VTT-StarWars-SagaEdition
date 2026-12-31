@@ -38,6 +38,14 @@ Somebody who drops to 0 hit points falls unconscious, or dies if that damage als
 vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
 takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
 
+### Rerolls
+
+When a character has a feat, talent or species trait that allows a reroll, a button for it appears on the chat card after the
+roll. It says which result counts, and what the character must be doing if the ability is only for something special. Uses per
+encounter or day, once per round or turn, and Force Points are counted. Initiative in the combat tracker changes along. The
+buttons are for whoever rolled, on their newest roll, until damage is rolled. For anything else, such as a reroll from an
+ally, right-click the card.
+
 ### Cover
 
 Attacks look at the map. A target behind the corner of a wall, a window, a low wall or another character gets +5 Reflex

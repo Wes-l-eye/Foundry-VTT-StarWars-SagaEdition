@@ -104,6 +104,7 @@ $outcomes: (
 
   .card-roll { position: relative; }
   .roll-range { color: var(--chat-muted); font-size: 0.75rem; margin-bottom: 3px; }
+  .card-rerolled { color: var(--chat-muted); font-size: 0.8125rem; text-align: center; }
   .roll-discarded { color: var(--chat-muted); text-align: center; text-decoration: line-through; font-size: 0.9375rem; }
 
   .target-row {
@@ -211,4 +212,33 @@ $outcomes: (
   .taken-state { font-size: 0.75rem; color: var(--chat-muted); }
   &.healing .amount { color: map.get($outcomes, "critical-success"); }
   &.undone .taken-line span { text-decoration: line-through; opacity: 0.6; }
+}
+
+.swse-rerolls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid #e8a030;
+    border-radius: 4px;
+    background: #3a2f1c;
+    color: #f4d9a4;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.3;
+
+    &:hover { background: #54431f; }
+    b, small { display: block; }
+    small { opacity: 0.85; font-size: 0.75rem; }
+  }
 }

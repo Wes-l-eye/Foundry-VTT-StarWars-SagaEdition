@@ -30,6 +30,9 @@ const targetView = target => ({
     marginText: target.margin === undefined ? "" : signed(target.margin)
 });
 
+/** The results that no longer count. Older cards have only one. */
+const discardedOf = context => [context.discarded ?? []].flat();
+
 /** The attack roll: context is the message's own swse flag, see strike.mjs. */
 export function attackCard(context, groups) {
     const natural = naturalD20(groups[0].roll);
@@ -42,7 +45,7 @@ export function attackCard(context, groups) {
             roll: rollView(group.roll, css),
             targets: context.showTargets ? group.targets.map(targetView) : []
         })),
-        discarded: context.discarded,
+        discarded: discardedOf(context),
         canCrit: !context.area,
         // The button that fits the result is marked. Without a target only the die can say.
         cueDamage: outcomes.length ? outcomes.some(o => ["hit", "evaded", "half"].includes(o)) : !context.critical,
@@ -67,6 +70,7 @@ export function checkCard(context, roll) {
     const success = known && roll.total >= context.dc;
     return renderTemplate(`${PATH}/check-card.hbs`, {
         ...context,
+        discarded: discardedOf(context),
         roll: rollView(roll, natural === 20 ? "critical-success" : (natural === 1 ? "critical-failure" : "")),
         result: known ? {
             label: success ? "Success" : "Failure",

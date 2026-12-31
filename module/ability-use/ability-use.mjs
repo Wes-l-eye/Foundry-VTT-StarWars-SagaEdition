@@ -140,7 +140,8 @@ export async function useAbility(actor, item) {
     }
 }
 
-async function markUsed(actor, uses, option) {
+/** Count a use. `option` is one of the actions of an ability that has several. */
+export async function markUsed(actor, uses, option) {
     const {item} = uses;
     const spent = option ? [...new Set([...uses.spent, option.name])] : uses.spent;
     const flag = {item: item.id, per: uses.per, max: uses.max, count: option ? spent.length : uses.used + 1, options: spent};

@@ -288,6 +288,8 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
             .map(t => `${t ?? ""}`.trim()).filter(t => !!t).distinct(),
         notes: attack.notes.map(({href, value}) => ({href, value})),
         area,
+        volley: carry.volley ??= foundry.utils.randomID(),
+        fullAttack: !!carry.fullAttack,
         ranges: ranges.map(r => ({...r, range: r.range ?? ""})),
         outOfRange: ranges.some(r => isOutOfRange(r.range)),
         messageMode: picked?.messageMode,

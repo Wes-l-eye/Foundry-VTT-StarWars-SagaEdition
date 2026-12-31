@@ -1,13 +1,14 @@
 import {isDeniedDexterity} from "../actor/situation.mjs";
 import {rebuildAttack, rollDamage} from "../actor/attack/strike.mjs";
 import {buildCheck} from "../roll/check.mjs";
-import {copyRoll, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
+import {copyRoll, naturalD20, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
 import {postCard} from "./cards.mjs";
 import {answerRequest, onRenderRequest, recordAnswer} from "../party/party-check.mjs";
 import {applyHazard} from "../party/afflictions.mjs";
 import {undoRest} from "../party/party-rest.mjs";
 import {showOngoing} from "../ability-use/ability-use.mjs";
 import {spendOnPower, usePower} from "../ability-use/powers.mjs";
+import {afterReroll, bonusOf, payForReroll, rerollsOn, rollContext, showRerolls, tidyRerolls} from "../ability-use/rerolls.mjs";
 
 const contextOf = message => message?.flags?.swse?.context;
 
@@ -28,6 +29,7 @@ export function registerChatMessages() {
     Hooks.on("createChatMessage", message => {
         resolvePending(message);
         recordAnswer(message);
+        tidyRerolls();
     });
     CONFIG.queries["swse.changeResult"] = async ({messageId, change}, {user}) => {
         const message = game.messages.get(messageId);
@@ -49,8 +51,12 @@ export function registerChatMessages() {
 /* -------------------------------------------- */
 
 function onRender(message, html) {
+    showRerolls(message, html);
     const context = contextOf(message);
-    if (!context) return;
+    if (!context) {
+        listen(message, html);
+        return;
+    }
     if (context.type === "check-request") onRenderRequest(message, html);
     const hide = {
         gm: !game.user.isGM,
@@ -63,10 +69,14 @@ function onRender(message, html) {
         if (hide[el.dataset.visibility]) el.remove();
     });
     if (html.querySelector(".swse-card")) html.classList.add("swse-message");
-    html.querySelectorAll("[data-swse-action]").forEach(el =>
-        el.addEventListener("click", event => onAction(event, message)));
+    listen(message, html);
     html.querySelectorAll('[data-action="apply-attack"]').forEach(el =>
         el.addEventListener("click", applyLegacyAttack));
+}
+
+function listen(message, html) {
+    html.querySelectorAll("[data-swse-action]").forEach(el =>
+        el.addEventListener("click", event => onAction(event, message)));
 }
 
 /** Draw the attack cards in chat again, after a setting changed what they show. */
@@ -81,15 +91,16 @@ const running = new Set();
 async function onAction(event, message) {
     event.preventDefault();
     event.stopPropagation();
-    const {swseAction, type, skill} = event.currentTarget.dataset;
+    const {swseAction, type, skill, offer, keep} = event.currentTarget.dataset;
     // A second click while the first is still being handled would roll or apply twice.
     const key = `${message.id}.${swseAction}`;
     if (running.has(key)) return;
     running.add(key);
     try {
-        if (swseAction === "rollDamage") await rollDamage(message);
-        else if (swseAction === "rollCritical") await rollDamage(message, {critical: true});
-        else if (swseAction === "apply") await applyFromCard(message, type);
+        if (swseAction === "rollDamage") await settle(message, await rollDamage(message));
+        else if (swseAction === "rollCritical") await settle(message, await rollDamage(message, {critical: true}));
+        else if (swseAction === "apply") await settle(message, await applyFromCard(message, type));
+        else if (swseAction === "reroll") await useReroll(message, offer, keep);
         else if (swseAction === "undoDamage") await changeResult(message, "undoDamage");
         else if (swseAction === "surviveDamage") await changeResult(message, "surviveDamage");
         else if (swseAction === "answerRequest") await answerRequest(message, skill);
@@ -103,6 +114,13 @@ async function onAction(event, message) {
     }
 }
 
+/** Something came of this attack, so it can no longer be rolled again. */
+async function settle(message, result) {
+    const context = contextOf(message);
+    if (result === null || context?.type !== "attack-roll" || context.resolved || !message.canUserModify(game.user, "update")) return;
+    await message.update({"flags.swse.context.resolved": true});
+}
+
 /* -------------------------------------------- */
 /*  Damage                                      */
 /* -------------------------------------------- */
@@ -110,7 +128,7 @@ async function onAction(event, message) {
 async function applyFromCard(message, type) {
     const stored = contextOf(message);
     const context = stored?.type === "damage-roll" ? stored : stored?.damage;
-    if (!context) return;
+    if (!context) return null;
     let targets = context.groups.flatMap(group => group.targets.map(({uuid, outcome, denied}) =>
         ({actor: actorFrom(uuid), outcome, denied, total: group.total})));
     if (!targets.length) {
@@ -119,7 +137,7 @@ async function applyFromCard(message, type) {
         }));
         if (!targets.length) {
             ui.notifications.warn("Select the tokens that take this damage first.");
-            return;
+            return null;
         }
     }
     for (const {actor, outcome, denied, total} of targets) {
@@ -184,7 +202,7 @@ async function changeResult(message, change) {
 
 function rerollable(li) {
     const message = game.messages.get(li.dataset.messageId);
-    const context = contextOf(message);
+    const context = rollContext(message);
     if (!["check", "attack-roll"].includes(context?.type) || !context.roll) return null;
     return message.canUserModify(game.user, "delete") && actorFrom(context.actorUuid)?.isOwner ? message : null;
 }
@@ -194,7 +212,7 @@ function addContextOptions(app, options) {
         label, icon,
         visible: li => {
             const message = rerollable(li);
-            return !!message && !contextOf(message).discarded;
+            return !!message && !rollContext(message).discarded;
         },
         onClick: (event, li) => rerollMessage(game.messages.get(li.dataset.messageId), keep)
     });
@@ -204,8 +222,8 @@ function addContextOptions(app, options) {
             icon: "fa-solid fa-jedi",
             visible: li => {
                 const message = rerollable(li);
-                if (!message || contextOf(message).forcePoint) return false;
-                return (actorFrom(contextOf(message).actorUuid).forcePoints?.quantity ?? 0) > 0;
+                if (!message || rollContext(message).forcePoint) return false;
+                return (actorFrom(rollContext(message).actorUuid).forcePoints?.quantity ?? 0) > 0;
             },
             onClick: (event, li) => addForcePoint(game.messages.get(li.dataset.messageId))
         },
@@ -217,7 +235,7 @@ function addContextOptions(app, options) {
 
 /** Replace a check or attack with the same one around another roll. */
 async function replaceRoll(message, roll, changes) {
-    const context = {...foundry.utils.deepClone(contextOf(message)), ...changes};
+    const context = {...foundry.utils.deepClone(rollContext(message)), ...changes};
     const actor = actorFrom(context.actorUuid);
     const built = context.type === "check" ? await buildCheck(roll, context) : await rebuildAttack(context, roll);
     if (!built) {
@@ -226,7 +244,9 @@ async function replaceRoll(message, roll, changes) {
     }
     await postCard({actor, token: actor.token, messageMode: context.messageMode, ...built});
     await message.delete();
-    if (built.flags?.power || contextOf(message).power) await usePower(built.flags, {again: true, quiet: true});
+    const combatant = context.initiative ? fromUuidSync(context.initiative) : null;
+    if (combatant) await combatant.combat.setInitiative(combatant.id, roll.total);
+    if (built.flags?.power || contextOf(message)?.power) await usePower(built.flags, {again: true, quiet: true});
 }
 
 /** A Force Point that makes a Force power stronger, from the button on its card. */
@@ -239,22 +259,40 @@ async function addToPower(message) {
     await usePower(flags, {again: true, quiet: true});
 }
 
-async function rerollMessage(message, keep) {
+/** The button for something that lets this character roll again. */
+async function useReroll(message, key, keep) {
+    const found = rerollsOn(message);
+    const offer = found?.offers.find(o => o.key === key && o.keep === keep);
+    if (!offer) {
+        ui.notifications.warn("That can't be used for this roll any more.");
+        return;
+    }
+    await rerollMessage(message, offer.keep, {actor: found.actor, offer});
+}
+
+/** Roll the d20 again. `ability` is what allows it and who has that, or nothing when the table decided so. */
+async function rerollMessage(message, keep, ability) {
     if (running.has(message.id)) return;
     running.add(message.id);
     try {
-        const context = contextOf(message);
+        const context = rollContext(message);
         const old = Roll.fromJSON(context.roll);
         const die = old.terms.find(t => t.faces === 20);
         const d20 = new foundry.dice.terms.Die({number: die.number, faces: 20, modifiers: [...die.modifiers]});
         await d20.evaluate();
         if (context.raises && d20.total > 1 && d20.total < 8) d20.results = [{result: 8, active: true}];
-        const fresh = copyRoll(old, {d20});
-        const keepsNew = keep === "new" || (keep === "higher" ? fresh.total > old.total : fresh.total < old.total);
+        const bonus = ability ? bonusOf(ability.actor, ability.offer) : 0;
+        const {OperatorTerm, NumericTerm} = foundry.dice.terms;
+        const fresh = copyRoll(old, {d20, extra: bonus
+            ? [new OperatorTerm({operator: "+"}), new NumericTerm({number: bonus, options: {flavor: ability.offer.name}})] : []});
+        const keepsNew = keep === "new" || (["higher", "better"].includes(keep) ? fresh.total > old.total : fresh.total < old.total);
         const [kept, dropped] = keepsNew ? [fresh, old] : [old, fresh];
+        const used = ability ? [await payForReroll(ability.actor, ability.offer)] : [];
         await replaceRoll(message, kept, {
-            discarded: {total: dropped.total, reason: keepsNew ? "The first roll" : "The reroll"}
+            discarded: [context.discarded ?? [], {total: dropped.total, reason: keepsNew ? "The earlier roll" : "The reroll"}].flat(),
+            rerolls: [...(context.rerolls ?? []), ...used]
         });
+        if (ability) await afterReroll(ability.actor, ability.offer, {before: naturalD20(old), after: naturalD20(fresh)});
     } finally {
         running.delete(message.id);
     }
@@ -264,7 +302,7 @@ async function addForcePoint(message) {
     if (running.has(message.id)) return;
     running.add(message.id);
     try {
-        const context = contextOf(message);
+        const context = rollContext(message);
         const actor = actorFrom(context.actorUuid);
         const {quantity, roll: formula} = actor.forcePoints;
         if (quantity <= 0) return;

@@ -7,9 +7,10 @@
             <span class="target-result">{{result.label}}<span class="margin"> {{result.margin}}</span></span>
         </div>
         {{/if}}
-        {{#if discarded}}<div class="roll-discarded" data-tooltip="{{discarded.reason}}">{{discarded.total}}</div>{{/if}}
+        {{#each discarded}}<div class="roll-discarded" data-tooltip="{{reason}}">{{total}}</div>{{/each}}
         {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
     </section>
+    {{#each rerolls}}<div class="card-rerolled">{{text}}</div>{{/each}}
     {{#if summary}}<div class="card-description">{{{summary}}}</div>{{/if}}
     {{#if tiers}}
     <ul class="card-tiers">

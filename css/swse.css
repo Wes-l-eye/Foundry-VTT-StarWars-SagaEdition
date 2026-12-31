@@ -3115,6 +3115,11 @@
     font-size: 0.75rem;
     margin-bottom: 3px;
   }
+  .swse-card .card-rerolled {
+    color: var(--chat-muted);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
   .swse-card .roll-discarded {
     color: var(--chat-muted);
     text-align: center;
@@ -3388,6 +3393,48 @@
   .swse-card.damage-taken.undone .taken-line span {
     text-decoration: line-through;
     opacity: 0.6;
+  }
+  .swse-rerolls {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .swse-rerolls button {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid #e8a030;
+    border-radius: 4px;
+    background: #3a2f1c;
+    color: #f4d9a4;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .swse-rerolls button:hover {
+    background: #54431f;
+  }
+  .swse-rerolls button b, .swse-rerolls button small {
+    display: block;
+  }
+  .swse-rerolls button small {
+    opacity: 0.85;
+    font-size: 0.75rem;
   }
   .swse-roll-dialog .window-content {
     background: #14171f;
