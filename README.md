@@ -61,6 +61,12 @@ The GM can hide any condition, faction, progress or achievement from the players
 
 Players own a new party, so that they can use the stash. To let them only look, change it with Configure Ownership.
 
+### Loads
+
+With **Enable encumbrance by weight** on, a heavy load lowers speed to three quarters and gives -10 on the affected skills.
+Beyond the strain limit a character moves 1 square and loses a Dexterity bonus to Reflex Defense, and beyond the maximum
+not at all. A droid's built-in parts don't count as its load.
+
 ### Pictures for items
 
 Classes and destinies have their own picture. Weapons, armor, equipment, backgrounds, talents, feats and Force powers show
