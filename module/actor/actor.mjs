@@ -1228,7 +1228,7 @@ class SWSEActor extends Actor {
                 if (attributes.length === 0) {
                     attributes.push({type: "Stationary", value: 0});
                 }
-                let armorType = this.heaviestArmorType;
+                const armorType = this.slowingArmorType;
 
                 const conversions = attributes.filter(attribute=> attribute.type.includes("->")).map(attribute => attribute.type)
 
@@ -1244,13 +1244,21 @@ class SWSEActor extends Actor {
     }
 
     get heaviestArmorType() {
-        let armorType = "";
-        for (let armor of this.equipped.filter(item => item.type === "armor")) {
-            if (armor.armorType === "Heavy" || (armor.armorType === "Medium" && armorType === "Light") || (armor.armorType === "Light" && !armorType)) {
-                armorType = armor.armorType;
-            }
-        }
-        return armorType;
+        const worn = this.equipped.filter(item => item.type === "armor").map(armor => armor.armorType);
+        return ["Heavy", "Medium", "Light"].find(type => worn.includes(type)) ?? "";
+    }
+
+    /** The Juggernaut talent: armor the character is proficient with slows neither walking nor running. */
+    get isJuggernaut() {
+        return this.items.some(item => item.type === "talent" && item.name === "Juggernaut")
+            && this.equipped.every(item => item.type !== "armor" || item._parentIsProficientWithArmor());
+    }
+
+    /** The armor that lowers this character's speed. Heavy armor doesn't slow a trained Gossam commando. */
+    get slowingArmorType() {
+        const type = this.heaviestArmorType;
+        const isCommando = this.items.some(item => item.type === "feat" && item.name === "Gossam Commando Training");
+        return this.isJuggernaut || (type === "Heavy" && isCommando) ? "" : type;
     }
 
     get speed() {
@@ -1259,7 +1267,7 @@ class SWSEActor extends Actor {
 
     /** Heavy armor or a heavy load: running is three times speed instead of four. */
     get runsSlowly() {
-        return this.heaviestArmorType === "Heavy"
+        return (this.heaviestArmorType === "Heavy" && !this.isJuggernaut)
             || (game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.heavyLoad);
     }
 

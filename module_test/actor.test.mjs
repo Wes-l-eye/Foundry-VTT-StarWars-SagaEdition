@@ -59,3 +59,32 @@ test('SWSEActor forcePoints calculation at higher level', async () => {
     expect(fp.quantity).to.equal(5);
     expect(fp.roll).to.equal("3d6kh"); // Level 15 -> 3d6
 });
+
+test('the heaviest worn armor counts, whatever the order', () => {
+    const heaviest = (...types) => Object.getOwnPropertyDescriptor(SWSEActor.prototype, "heaviestArmorType").get
+        .call({equipped: [{type: "weapon", armorType: "Heavy"}, ...types.map(armorType => ({type: "armor", armorType}))]});
+    expect(heaviest()).to.equal("");
+    expect(heaviest("Light")).to.equal("Light");
+    expect(heaviest("Medium")).to.equal("Medium");
+    expect(heaviest("Medium", "Light")).to.equal("Medium");
+    expect(heaviest("Heavy", "Medium")).to.equal("Heavy");
+    expect(heaviest("Light", "Medium", "Heavy")).to.equal("Heavy");
+    expect(heaviest("NA")).to.equal("");
+});
+
+test('Juggernaut and Gossam Commando Training keep armor from lowering speed', () => {
+    const slowing = (heaviestArmorType, name, proficient = true) => {
+        const actor = Object.create(SWSEActor.prototype, {
+            heaviestArmorType: {value: heaviestArmorType},
+            equipped: {value: [{type: "armor", _parentIsProficientWithArmor: () => proficient}, {type: "weapon"}]},
+            items: {value: name ? [{type: name === "Juggernaut" ? "talent" : "feat", name}] : []}
+        });
+        return actor.slowingArmorType;
+    };
+    expect(slowing("Medium")).to.equal("Medium");
+    expect(slowing("Medium", "Juggernaut")).to.equal("");
+    expect(slowing("Heavy", "Juggernaut")).to.equal("");
+    expect(slowing("Heavy", "Juggernaut", false)).to.equal("Heavy");
+    expect(slowing("Heavy", "Gossam Commando Training")).to.equal("");
+    expect(slowing("Medium", "Gossam Commando Training")).to.equal("Medium");
+});
