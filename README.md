@@ -129,7 +129,7 @@ connected. Newer versions will usually work too, but these are the ones that wer
 
 | Module | Version | Notes |
 | --- | --- | --- |
-| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.6.1 | Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
+| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.6.2 | Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
 | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | 7.1.0 | 3D dice for attacks, damage, skills and initiative. Private rolls stay private. |
 | [Dice Tray](https://github.com/mclemente/fvtt-dice-tray) | 4.0.9 | |
 | [Carousel Combat Tracker](https://github.com/theripper93/combat-tracker-dock) | 5.1.1 | Shows hit points and Force Points. Players see only their own. |
