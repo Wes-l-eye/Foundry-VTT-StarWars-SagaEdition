@@ -79,6 +79,11 @@ These used to be a separate module, the SWSE Icon Pack. You no longer need it an
 The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. The sheet shows how many a character may still pick. Drag them onto a character; they are
 kept with the Force powers but don't use up any of them.
 
+### Vehicle templates
+
+Drop a template, such as Archaic or Advanced Vehicle, on a vehicle and its numbers follow. For a vehicle that you built
+from a base type before 14.9.4, add the base type again first. Change the Challenge Level yourself.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
