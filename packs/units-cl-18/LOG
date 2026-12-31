@@ -1,5 +1,27 @@
-2026/12/31-13:13:30.229 8924 Recovering log #14
-2026/12/31-13:13:30.229 8924 Level-0 table #16: started
-2026/12/31-13:13:30.231 8924 Level-0 table #16: 4996 bytes OK
-2026/12/31-13:13:30.236 8924 Delete type=0 #14
-2026/12/31-13:13:30.236 8924 Delete type=3 #12
+2026/12/31-17:22:35.648 e98 Recovering log #17
+2026/12/31-17:22:35.648 e98 Level-0 table #19: started
+2026/12/31-17:22:35.650 e98 Level-0 table #19: 3949 bytes OK
+2026/12/31-17:22:35.654 e98 Delete type=0 #17
+2026/12/31-17:22:35.654 e98 Delete type=3 #15
+2026/12/31-17:22:35.655 863c Level-0 table #22: started
+2026/12/31-17:22:35.657 863c Level-0 table #22: 3873 bytes OK
+2026/12/31-17:22:35.658 863c Delete type=0 #20
+2026/12/31-17:22:35.658 863c Compacting 4@0 + 0@1 files
+2026/12/31-17:22:35.661 863c Generated table #23@0: 15 keys, 21541 bytes
+2026/12/31-17:22:35.661 863c Compacted 4@0 + 0@1 files => 21541 bytes
+2026/12/31-17:22:35.662 863c compacted to: files[ 0 1 2 0 0 0 0 ]
+2026/12/31-17:22:35.662 863c Delete type=2 #13
+2026/12/31-17:22:35.662 863c Delete type=2 #16
+2026/12/31-17:22:35.662 863c Delete type=2 #19
+2026/12/31-17:22:35.662 863c Delete type=2 #22
+2026/12/31-17:22:35.663 863c Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2026/12/31-17:22:35.663 863c Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!zG8h3Zg0S0utSnbu.O2cK62bDmFrWSpK3' @ 2650 : 1
+2026/12/31-17:22:35.663 863c Compacting 1@1 + 2@2 files
+2026/12/31-17:22:35.692 863c Generated table #24@1: 1276 keys, 2130934 bytes
+2026/12/31-17:22:35.700 863c Generated table #25@1: 1365 keys, 362407 bytes
+2026/12/31-17:22:35.700 863c Compacted 1@1 + 2@2 files => 2493341 bytes
+2026/12/31-17:22:35.701 863c compacted to: files[ 0 0 2 0 0 0 0 ]
+2026/12/31-17:22:35.701 863c Delete type=2 #5
+2026/12/31-17:22:35.701 863c Delete type=2 #7
+2026/12/31-17:22:35.701 863c Delete type=2 #23
+2026/12/31-17:22:35.701 863c Manual compaction at level-1 from '!actors.items!zG8h3Zg0S0utSnbu.O2cK62bDmFrWSpK3' @ 2650 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)

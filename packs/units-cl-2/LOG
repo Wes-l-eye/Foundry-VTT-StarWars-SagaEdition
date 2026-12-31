@@ -1,5 +1,34 @@
-2026/12/31-12:42:40.138 8f88 Recovering log #21
-2026/12/31-12:42:40.138 8f88 Level-0 table #23: started
-2026/12/31-12:42:40.140 8f88 Level-0 table #23: 8778 bytes OK
-2026/12/31-12:42:40.143 8f88 Delete type=0 #21
-2026/12/31-12:42:40.143 8f88 Delete type=3 #20
+2026/12/31-17:22:35.890 3ff0 Recovering log #24
+2026/12/31-17:22:35.890 3ff0 Level-0 table #26: started
+2026/12/31-17:22:35.892 3ff0 Level-0 table #26: 30286 bytes OK
+2026/12/31-17:22:35.896 3ff0 Delete type=0 #24
+2026/12/31-17:22:35.896 3ff0 Delete type=3 #22
+2026/12/31-17:22:35.897 863c Level-0 table #29: started
+2026/12/31-17:22:35.899 863c Level-0 table #29: 3209 bytes OK
+2026/12/31-17:22:35.900 863c Delete type=0 #27
+2026/12/31-17:22:35.900 863c Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!kbU9VdSkIbbtfhSZ.wassOPhjLYYiLOvA' @ 11426 : 1
+2026/12/31-17:22:35.900 863c Compacting 3@0 + 0@1 files
+2026/12/31-17:22:35.903 863c Generated table #30@0: 30 keys, 44962 bytes
+2026/12/31-17:22:35.903 863c Compacted 3@0 + 0@1 files => 44962 bytes
+2026/12/31-17:22:35.904 863c compacted to: files[ 0 1 7 0 0 0 0 ]
+2026/12/31-17:22:35.904 863c Delete type=2 #23
+2026/12/31-17:22:35.904 863c Delete type=2 #26
+2026/12/31-17:22:35.904 863c Delete type=2 #29
+2026/12/31-17:22:35.904 863c Manual compaction at level-0 from '!actors.items!kbU9VdSkIbbtfhSZ.wassOPhjLYYiLOvA' @ 11426 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2026/12/31-17:22:35.904 863c Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!zxPQgz7YRfYvzkoY.5ze3RkC6hJOYm5mv' @ 11403 : 1
+2026/12/31-17:22:35.904 863c Compacting 1@1 + 6@2 files
+2026/12/31-17:22:35.933 863c Generated table #31@1: 1259 keys, 2123206 bytes
+2026/12/31-17:22:35.961 863c Generated table #32@1: 1351 keys, 2122593 bytes
+2026/12/31-17:22:35.989 863c Generated table #33@1: 1334 keys, 2122534 bytes
+2026/12/31-17:22:36.018 863c Generated table #34@1: 1322 keys, 2122973 bytes
+2026/12/31-17:22:36.031 863c Generated table #35@1: 1244 keys, 887034 bytes
+2026/12/31-17:22:36.031 863c Compacted 1@1 + 6@2 files => 9378340 bytes
+2026/12/31-17:22:36.032 863c compacted to: files[ 0 0 6 0 0 0 0 ]
+2026/12/31-17:22:36.032 863c Delete type=2 #5
+2026/12/31-17:22:36.032 863c Delete type=2 #7
+2026/12/31-17:22:36.032 863c Delete type=2 #9
+2026/12/31-17:22:36.033 863c Delete type=2 #11
+2026/12/31-17:22:36.033 863c Delete type=2 #13
+2026/12/31-17:22:36.033 863c Delete type=2 #15
+2026/12/31-17:22:36.033 863c Delete type=2 #30
+2026/12/31-17:22:36.033 863c Manual compaction at level-1 from '!actors.items!zxPQgz7YRfYvzkoY.5ze3RkC6hJOYm5mv' @ 11403 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)

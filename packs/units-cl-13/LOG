@@ -1,5 +1,39 @@
-2026/12/31-13:13:29.642 7870 Recovering log #23
-2026/12/31-13:13:29.642 7870 Level-0 table #25: started
-2026/12/31-13:13:29.644 7870 Level-0 table #25: 1013 bytes OK
-2026/12/31-13:13:29.647 7870 Delete type=0 #23
-2026/12/31-13:13:29.647 7870 Delete type=3 #21
+2026/12/31-17:22:34.282 e98 Recovering log #26
+2026/12/31-17:22:34.282 e98 Level-0 table #28: started
+2026/12/31-17:22:34.285 e98 Level-0 table #28: 9669 bytes OK
+2026/12/31-17:22:34.288 e98 Delete type=0 #26
+2026/12/31-17:22:34.289 e98 Delete type=3 #24
+2026/12/31-17:22:34.289 863c Compacting 3@0 + 0@1 files
+2026/12/31-17:22:34.292 863c Generated table #30@0: 18 keys, 28137 bytes
+2026/12/31-17:22:34.292 863c Compacted 3@0 + 0@1 files => 28137 bytes
+2026/12/31-17:22:34.293 863c compacted to: files[ 1 1 5 0 0 0 0 ]
+2026/12/31-17:22:34.293 863c Delete type=2 #19
+2026/12/31-17:22:34.293 863c Delete type=2 #22
+2026/12/31-17:22:34.293 863c Delete type=2 #28
+2026/12/31-17:22:34.293 863c Level-0 table #32: started
+2026/12/31-17:22:34.295 863c Level-0 table #32: 6014 bytes OK
+2026/12/31-17:22:34.296 863c Delete type=0 #29
+2026/12/31-17:22:34.296 863c Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items.effects!EwTf2K3VTGVzvbUu.OdwcpVGW2G2187ka.RxHjrXj30jriiWi2' @ 8396 : 1
+2026/12/31-17:22:34.296 863c Compacting 2@0 + 1@1 files
+2026/12/31-17:22:34.299 863c Generated table #33@0: 25 keys, 30542 bytes
+2026/12/31-17:22:34.299 863c Compacted 2@0 + 1@1 files => 30542 bytes
+2026/12/31-17:22:34.300 863c compacted to: files[ 0 1 5 0 0 0 0 ]
+2026/12/31-17:22:34.300 863c Delete type=2 #25
+2026/12/31-17:22:34.300 863c Delete type=2 #30
+2026/12/31-17:22:34.300 863c Delete type=2 #32
+2026/12/31-17:22:34.300 863c Manual compaction at level-0 from '!actors.items.effects!EwTf2K3VTGVzvbUu.OdwcpVGW2G2187ka.RxHjrXj30jriiWi2' @ 8396 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2026/12/31-17:22:34.300 863c Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items.effects!EwTf2K3VTGVzvbUu.OdwcpVGW2G2187ka.RxHjrXj30jriiWi2' @ 8396 : 1
+2026/12/31-17:22:34.300 863c Compacting 1@1 + 5@2 files
+2026/12/31-17:22:34.330 863c Generated table #34@1: 1203 keys, 2125374 bytes
+2026/12/31-17:22:34.360 863c Generated table #35@1: 1320 keys, 2125533 bytes
+2026/12/31-17:22:34.388 863c Generated table #36@1: 1183 keys, 2126062 bytes
+2026/12/31-17:22:34.408 863c Generated table #37@1: 4678 keys, 1424217 bytes
+2026/12/31-17:22:34.408 863c Compacted 1@1 + 5@2 files => 7801186 bytes
+2026/12/31-17:22:34.409 863c compacted to: files[ 0 0 4 0 0 0 0 ]
+2026/12/31-17:22:34.409 863c Delete type=2 #5
+2026/12/31-17:22:34.409 863c Delete type=2 #7
+2026/12/31-17:22:34.409 863c Delete type=2 #9
+2026/12/31-17:22:34.410 863c Delete type=2 #11
+2026/12/31-17:22:34.410 863c Delete type=2 #13
+2026/12/31-17:22:34.410 863c Delete type=2 #33
+2026/12/31-17:22:34.410 863c Manual compaction at level-1 from '!actors.items.effects!EwTf2K3VTGVzvbUu.OdwcpVGW2G2187ka.RxHjrXj30jriiWi2' @ 8396 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)

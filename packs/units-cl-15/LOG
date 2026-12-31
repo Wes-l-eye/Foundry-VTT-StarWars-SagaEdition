@@ -1,5 +1,32 @@
-2026/12/31-13:13:29.897 8924 Recovering log #22
-2026/12/31-13:13:29.897 8924 Level-0 table #24: started
-2026/12/31-13:13:29.899 8924 Level-0 table #24: 19477 bytes OK
-2026/12/31-13:13:29.902 8924 Delete type=0 #22
-2026/12/31-13:13:29.902 8924 Delete type=3 #20
+2026/12/31-17:22:34.903 3ff0 Recovering log #25
+2026/12/31-17:22:34.903 3ff0 Level-0 table #27: started
+2026/12/31-17:22:34.906 3ff0 Level-0 table #27: 20491 bytes OK
+2026/12/31-17:22:34.910 3ff0 Delete type=0 #25
+2026/12/31-17:22:34.910 3ff0 Delete type=3 #23
+2026/12/31-17:22:34.911 863c Level-0 table #30: started
+2026/12/31-17:22:34.913 863c Level-0 table #30: 12345 bytes OK
+2026/12/31-17:22:34.914 863c Delete type=0 #28
+2026/12/31-17:22:34.914 863c Compacting 4@0 + 0@1 files
+2026/12/31-17:22:34.918 863c Generated table #31@0: 50 keys, 70880 bytes
+2026/12/31-17:22:34.918 863c Compacted 4@0 + 0@1 files => 70880 bytes
+2026/12/31-17:22:34.919 863c compacted to: files[ 0 1 6 0 0 0 0 ]
+2026/12/31-17:22:34.919 863c Delete type=2 #21
+2026/12/31-17:22:34.919 863c Delete type=2 #24
+2026/12/31-17:22:34.919 863c Delete type=2 #27
+2026/12/31-17:22:34.919 863c Delete type=2 #30
+2026/12/31-17:22:34.919 863c Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2026/12/31-17:22:34.919 863c Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!zHcJUr6I4NM2E5vj.zvRBqkCzN7KUWTuX' @ 9305 : 1
+2026/12/31-17:22:34.919 863c Compacting 1@1 + 5@2 files
+2026/12/31-17:22:34.947 863c Generated table #32@1: 1141 keys, 2124952 bytes
+2026/12/31-17:22:34.977 863c Generated table #33@1: 1225 keys, 2126413 bytes
+2026/12/31-17:22:35.006 863c Generated table #34@1: 1262 keys, 2127317 bytes
+2026/12/31-17:22:35.036 863c Generated table #35@1: 1877 keys, 2049070 bytes
+2026/12/31-17:22:35.036 863c Compacted 1@1 + 5@2 files => 8427752 bytes
+2026/12/31-17:22:35.037 863c compacted to: files[ 0 0 5 0 0 0 0 ]
+2026/12/31-17:22:35.037 863c Delete type=2 #5
+2026/12/31-17:22:35.037 863c Delete type=2 #7
+2026/12/31-17:22:35.038 863c Delete type=2 #9
+2026/12/31-17:22:35.038 863c Delete type=2 #11
+2026/12/31-17:22:35.038 863c Delete type=2 #13
+2026/12/31-17:22:35.038 863c Delete type=2 #31
+2026/12/31-17:22:35.038 863c Manual compaction at level-1 from '!actors.items!zHcJUr6I4NM2E5vj.zvRBqkCzN7KUWTuX' @ 9305 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
