@@ -68,6 +68,11 @@ one for their kind. Any picture you choose yourself is kept.
 
 These used to be a separate module, the SWSE Icon Pack. You no longer need it and can uninstall it.
 
+### Starship maneuvers
+
+The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. Drag them onto a character; they are
+kept with the Force powers but don't use up any of them.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
@@ -79,7 +84,7 @@ box.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
   ```
-- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.9.0): a six-book adventure path for levels 1 to
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.9.1): a six-book adventure path for levels 1 to
   20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
