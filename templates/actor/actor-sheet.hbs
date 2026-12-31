@@ -112,6 +112,9 @@
                 <div class="tab items" data-group="primary" data-tab="feats">
                     {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.feats draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
                     {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.talents draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true}}
+                    {{#if actor.templates.length}}
+                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Templates" container="items-list" items=actor.templates draggable=false delete="always" description="expandable"}}
+                    {{/if}}
                     {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
                 </div>
 

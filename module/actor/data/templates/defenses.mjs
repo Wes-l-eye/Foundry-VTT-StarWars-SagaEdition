@@ -1,4 +1,5 @@
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
+import {splitPercentages} from "../../../common/percentages.mjs";
 import {coverBonus, isDeniedDexterity, withoutDexterity} from "../../situation.mjs";
 import {equippedItems, resolveValueArray, toNumber} from "../../../common/util.mjs";
 
@@ -513,13 +514,12 @@ export class DefenseFunctions {
         // number, incl. any override); `applyBonuses` only sets `.total`, never `.value`.
         bonuses.push(system.defense.fortitude.total);
         bonuses.push(this._getDamageThresholdSizeMod(actor));
-        bonuses.push(
-            getInheritableAttribute({
-                entity: actor,
-                attributeKey: "damageThresholdBonus",
-                reduce: "SUM",
-            })
-        );
+        const {flat, applyPercentages} = splitPercentages(getInheritableAttribute({
+            entity: actor,
+            attributeKey: "damageThresholdBonus",
+            reduce: "VALUES",
+        }));
+        bonuses.push(...flat);
         bonuses.push(
             ...getInheritableAttribute({
                 entity: actor,
@@ -529,7 +529,7 @@ export class DefenseFunctions {
         );
         bonuses.push(damageThreshold.misc)
 
-        let total = resolveValueArray(bonuses, actor);
+        let total = applyPercentages(resolveValueArray(bonuses, actor));
         damageThreshold.total = total
         damageThreshold.value = total
 

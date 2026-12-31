@@ -21,3 +21,8 @@ test("other values are added first, and nothing changes without values", () => {
 test("an Advanced Vehicle's hit points round up", () => {
     assert.equal(splitPercentages(["90", "+25%"], Math.ceil).applyPercentages(90), 113);
 });
+
+test("a factor with decimals is a percentage too, and a whole one is left to the caller", () => {
+    assert.equal(total(46, ["*0.75"]), 34);
+    assert.deepEqual(splitPercentages(["*2"]).flat, ["*2"]);
+});

@@ -356,6 +356,9 @@ export class SWSEItem extends Item {
             finalName = `${finalName} (${modifiers})`
         }
 
+        // A template's prefix and suffix are for the item it changes.
+        if (item.type === "template") return finalName;
+
         let prefix = getInheritableAttribute({
             entity: item,
             attributeKey: "prefix",

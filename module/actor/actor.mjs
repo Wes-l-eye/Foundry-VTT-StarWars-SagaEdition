@@ -1016,6 +1016,10 @@ class SWSEActor extends Actor {
         return this.itemTypes["equipment"]
     }
 
+    get templates() {
+        return this.itemTypes["template"].filter(item => !item.system.hasItemOwner);
+    }
+
     get traits() {
         return filterItemsByTypes(inheritableItems(this), ["trait"]).sort(ALPHA_FINAL_NAME);
     }

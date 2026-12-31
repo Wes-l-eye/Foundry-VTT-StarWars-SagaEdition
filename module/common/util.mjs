@@ -1126,9 +1126,9 @@ const ALWAYS_INHERITABLE_TYPES = ["background", "destiny", "class", "forcePower"
     "beastType",
     "beastQuality"];
 
-/** Other templates change the item they are on; a vehicle template changes the whole vehicle. */
-function isVehicleTemplate(item) {
-    return item.system.subtype === "Vehicle Templates" || /\bVehicle Template$/.test(item.name);
+/** Other templates change the item they are on; a vehicle or droid template changes the whole actor. */
+function changesWholeActor(item) {
+    return ["Vehicle Templates", "Droid Templates"].includes(item.system.subtype) || /\bVehicle Template$/.test(item.name);
 }
 
 export function inheritableItems(actor, options={}) {
@@ -1144,7 +1144,7 @@ export function inheritableItems(actor, options={}) {
         let actualInheritable = equippedItems(actor);
         actualInheritable.push(...actor.itemsWithTypes(ALWAYS_INHERITABLE_TYPES));
         actualInheritable.push(...actor.itemsWithTypes(["template"])
-            .filter(item => isVehicleTemplate(item) && !actualInheritable.includes(item)));
+            .filter(item => changesWholeActor(item) && !actualInheritable.includes(item)));
 
         possibleInheritableItems = possibleInheritableItems.filter(item => {
             if(!item.system.prerequisite){
