@@ -89,7 +89,24 @@ export function getSize(actor) {
             return "Tiny";
         }
     }
+    // No size trait: something else may still set the size, such as a species.
+    if (fallbackSize(actor)) return actor.size?.name ?? fallbackSize(actor);
     return actor.system.size
+}
+
+/**
+ * The size of a character without a size trait: the size written down for it, else Medium. Undefined for anything else.
+ * "Fine" does not count as written down: earlier versions filled it in when the size was not known.
+ * @param actor {SWSEActor}
+ * @returns {string|undefined}
+ */
+export function fallbackSize(actor) {
+    if (!["character", "npc"].includes(actor?.type)) return undefined;
+    const written = actor.system?.size;
+    if (!sizeArray.includes(written) || written === "Fine") return "Medium";
+    // The size written down for a squad is that of the whole squad, and its trait adds to that of a member.
+    const squad = [...(actor.items ?? [])].some(item => item.type === "trait" && item.name === "Squad");
+    return squad ? changeSize(written, -1) : written;
 }
 
 /** An actor's size, or undefined when nothing says so: the calculated size is then Fine, the smallest there is. */

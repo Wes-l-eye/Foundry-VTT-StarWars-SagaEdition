@@ -2,6 +2,13 @@ import {DROID_COST_FACTOR, SIZE_CARRY_CAPACITY_MODIFIER, sizeArray} from "../com
 import {getInheritableAttribute, getResolvedSize} from "../attribute-helper.mjs";
 import {resolveWeight} from "../common/util.mjs";
 
+/**
+ * What a droid is built from is the droid, not its load: the rulebook's own droids move at full speed.
+ * A weight that depends on the droid's cost factor is that of a part: a shell, a shield generator, hardened systems.
+ */
+export const isBuiltIntoDroid = item => item.type === "droid system"
+    || Object.values(item.system?.changes ?? {}).some(change => change?.key === "weight" && /cost factor/i.test(`${change.value}`));
+
 export class WeightDelegate {
     constructor(actor) {
         this.actor = actor;
@@ -13,6 +20,7 @@ export class WeightDelegate {
             let costFactor = DROID_COST_FACTOR[resolvedSize]
             let sum = 0;
             for (let item of this.actor.items.values()) {
+                if (isBuiltIntoDroid(item)) continue;
                 let weight = getInheritableAttribute({entity: item, attributeKey: "weight", reduce: "SUM"})
                 if (isNaN(weight)) {
                     weight = 0;

@@ -130,7 +130,7 @@ export function generateSkills(actor, options = {}) {
     let automaticTrainedSkills = [];
 
 
-    if (game.settings.get("swse", "enableEncumbranceByWeight") && actor.weight >= actor.heavyLoad) {
+    if (actor.hasHeavyLoad) {
         heavyLoadAffected = HEAVY_LOAD_SKILLS;
     }
 

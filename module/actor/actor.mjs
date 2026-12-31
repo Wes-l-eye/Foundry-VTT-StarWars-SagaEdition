@@ -211,8 +211,6 @@ class SWSEActor extends Actor {
 
                 //adjust tokens to size
                 const newSize = sizeArray[getResolvedSize(this)]
-                this.system.size = newSize;
-                this._pendingUpdates["system.size"] = newSize;
                 const gridSize = getGridSizeFromSize(newSize);
                 tokenUpdates["width"] = gridSize;
                 tokenUpdates["height"] = gridSize;
@@ -1273,12 +1271,22 @@ class SWSEActor extends Actor {
     /** Heavy armor or a heavy load: running is three times speed instead of four. */
     get runsSlowly() {
         return (this.heaviestArmorType === "Heavy" && !this.isJuggernaut)
-            || (game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.heavyLoad);
+            || this.hasHeavyLoad;
+    }
+
+    /** The load slows you and hinders some skills. Never true when loads are switched off in the settings. */
+    get hasHeavyLoad() {
+        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > 0 && this.carriedWeight >= this.heavyLoad;
     }
 
     /** Carrying so much that one square is a whole round's movement. */
     get isStrained() {
-        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight >= this.strainCapacity;
+        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > this.strainCapacity;
+    }
+
+    /** Carrying more than can be moved at all. */
+    get isOverloaded() {
+        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > this.maximumCapacity;
     }
 
     // getter for further speed calculations
@@ -1329,17 +1337,15 @@ class SWSEActor extends Actor {
      * @return
      */
     applyWeightSpeedPenalty(speed, armorType = "") {
-        if (game.settings.get("swse", "enableEncumbranceByWeight")) {
-            if (this.carriedWeight >= this.maximumCapacity) {
+        if (this.isOverloaded) {
+            speed.value = 0;
+        } else if (this.hasHeavyLoad) {
+            if ("Fly Speed" === speed.type) {
                 speed.value = 0;
-            } else if (this.carriedWeight >= this.strainCapacity) {
-                speed.value = 1;
-            } else if (this.carriedWeight >= this.heavyLoad) {
-                if("Fly Speed" === speed.type){
-                    speed.value = 0;
-                } else if (!["Medium", "Heavy"].includes(armorType)) {
-                    speed.value = Math.floor(speed.value * 3 / 4)
-                }
+            } else if (this.isStrained) {
+                speed.value = Math.min(speed.value, 1);
+            } else if (!["Medium", "Heavy"].includes(armorType)) {
+                speed.value = Math.floor(speed.value * 3 / 4)
             }
         }
 
@@ -1352,6 +1358,14 @@ class SWSEActor extends Actor {
 
     get heavyLoad(){
         return this.weight.heavyLoad;
+    }
+
+    get strainCapacity(){
+        return this.weight.strainCapacity;
+    }
+
+    get maximumCapacity(){
+        return this.weight.maximumCapacity;
     }
 
 

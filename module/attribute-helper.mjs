@@ -13,6 +13,7 @@ import SWSEActor from "./actor/actor.mjs";
 import {SWSEActiveEffect} from "./active-effect/active-effect.mjs";
 import {getChangeMode, getEffectChanges} from "./active-effect/effect-changes.mjs";
 import {UnarmedAttack} from "./actor/unarmed-attack.mjs";
+import {fallbackSize} from "./actor/size.mjs";
 
 /**
  * appends source meta to a given attribute
@@ -104,7 +105,7 @@ export function getResolvedSize(entity, options = {}) {
             flags: flags
         })
 
-        let sizeIndex = 0;
+        let sizeIndex = -1;
         let sizeBonus = 0;
         for (const sizeValue of size_values) {
             if(sizeValue.key === "sizeBonus" || (sizeValue.key === "size" && (sizeValue.value.startsWith("+") || sizeValue.value.startsWith("-")))) {
@@ -117,6 +118,7 @@ export function getResolvedSize(entity, options = {}) {
                 }
             }
         }
+        if (sizeIndex < 0) sizeIndex = Math.max(0, sizeArray.indexOf(fallbackSize(entity)));
         let miscBonus = 0;
         if("damageThresholdSizeModifier" === options.attributeKey){
             miscBonus = toNumber(getInheritableAttribute({

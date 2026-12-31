@@ -310,10 +310,6 @@ function _resolveRef(actor, condition) {
     })
 
     bonuses.push({value: dodgeBonus, type: "Dodge"});
-    if(game.settings.get("swse", "enableEncumbranceByWeight") && actor.weight >= actor.strainCapacity){
-        const negativeAbilityBonus = abilityBonus*-1;
-        bonuses.push({value: negativeAbilityBonus, type: "Encumbrance"});
-    }
     bonuses.push({value: coverBonus(actor), type: "Cover"});
     const flatFooted = _resolveFFRef(actor, bonuses, actor.system.defense?.reflex?.defenseModifiers);
     if (isDeniedDexterity(actor)) bonuses = withoutDexterity(bonuses);

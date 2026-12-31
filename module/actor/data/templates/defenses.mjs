@@ -330,13 +330,9 @@ export class DefenseFunctions {
             attributeFilter: (attr) => !attr.modifier,
         });
 
-        if (
-            game.settings.get("swse", "enableEncumbranceByWeight") &&
-            actor.weight >= actor.strainCapacity
-        ) {
-            const negativeAbilityBonus = abilityBonus * -1;
-            bonuses.push({value: negativeAbilityBonus, type: "Encumbrance"});
-            //miscBonusTip += `Strained Capacity: ${negativeAbilityBonus};  `;
+        // Straining under a load loses the Dexterity bonus, but keeps a penalty.
+        if (actor.isStrained && abilityBonus > 0) {
+            bonuses.push({value: -abilityBonus, type: "Encumbrance"});
         }
         bonuses.push({value: bonusDodgeReflexDefense["SUM"], type: "Dodge"});
         bonuses.push({value: condition, type: "Condition"});

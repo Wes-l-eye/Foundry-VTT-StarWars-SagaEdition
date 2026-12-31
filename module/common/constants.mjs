@@ -1001,6 +1001,9 @@ export const NEW_LINE = `
 `;
 
 export const DROID_COST_FACTOR = {
+    "Colossal (Frigate)": 20,
+    "Colossal (Cruiser)": 20,
+    "Colossal (Station)": 20,
     "Colossal": 20,
     "Gargantuan": 10,
     "Huge": 5,
@@ -1012,6 +1015,9 @@ export const DROID_COST_FACTOR = {
     "Fine": 20
 }
 export const SIZE_CARRY_CAPACITY_MODIFIER = {
+    "Colossal (Frigate)": 20,
+    "Colossal (Cruiser)": 20,
+    "Colossal (Station)": 20,
     "Colossal": 20,
     "Gargantuan": 10,
     "Huge": 5,

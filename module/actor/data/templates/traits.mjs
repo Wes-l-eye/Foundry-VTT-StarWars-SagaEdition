@@ -39,6 +39,11 @@ export class TraitsFields {
     //Data common for all character actors which needs to be persisted in the database
     static #_commonCharacter() {
         return {
+            // The size written down for a character. A size trait counts before it; see fallbackSize.
+            size: new fields.StringField({
+                initial: "",
+                label: "Size",
+            }),
             forcePoints: new fields.NumberField({
                 initial: 0,
                 integer: true,

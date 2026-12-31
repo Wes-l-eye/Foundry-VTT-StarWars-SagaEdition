@@ -211,7 +211,7 @@ export class SkillFunctions {
 
         let groupedSkillMap = options.groupedSkillMap ?? getGroupedSkillMap()
 
-        let heavyLoadAffected = actor.carriedWeight > actor.heavyLoad;
+        let heavyLoadAffected = actor.hasHeavyLoad;
         let halfCharacterLevel = Math.floor(system.level.value / 2);
 
         let classSkills = system.classSkills;

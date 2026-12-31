@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {capitalShipPenalty, knownSize, SMALL_GRAPPLE_PENALTY} from '../module/actor/size.mjs';
+import {capitalShipPenalty, fallbackSize, getSize, knownSize, SMALL_GRAPPLE_PENALTY} from '../module/actor/size.mjs';
+import {isBuiltIntoDroid} from '../module/actor/weightDelegate.mjs';
 import {isStarshipManeuver} from '../module/actor/available-items.mjs';
 import {getDistance} from '../module/common/util.mjs';
 
@@ -26,6 +27,28 @@ test('a size nobody chose is not taken for Fine', () => {
     assert.equal(knownSize(actor(["Colossal"], 9, "Colossal (Frigate)")), "Colossal (Frigate)");
     assert.equal(knownSize(actor(["Fine"], 0, "Fine")), "Fine");
     assert.equal(knownSize(actor([], 0, "Fine", {size: "Medium"})), "Medium");
+});
+
+test('a character without a size trait has the size written down for it, or is Medium', () => {
+    const actor = (type, size, ...items) => ({type, system: {size}, items: items.map(name => ({type: "trait", name}))});
+    assert.equal(fallbackSize(actor("character", "Large")), "Large");
+    assert.equal(fallbackSize(actor("character", "")), "Medium");
+    assert.equal(fallbackSize(actor("character", undefined)), "Medium");
+    assert.equal(fallbackSize(actor("character", "Fine")), "Medium");
+    assert.equal(fallbackSize(actor("character", "Large", "Squad")), "Medium");
+    assert.equal(fallbackSize(actor("vehicle", "Medium")), undefined);
+    assert.equal(fallbackSize(undefined), undefined);
+    assert.equal(getSize(actor("character", "Large", "Tiny")), "Tiny");
+    assert.equal(getSize({...actor("character", ""), size: {name: "Small"}}), "Small");
+});
+
+test('the parts of a droid are not its load', () => {
+    const item = (type, weight) => ({type, system: {changes: [{key: "cost", value: "5"}, {key: "weight", value: weight}]}});
+    assert.equal(isBuiltIntoDroid(item("droid system", "5 Kilograms")), true);
+    assert.equal(isBuiltIntoDroid(item("armor", "(8 x Cost Factor) kg")), true);
+    assert.equal(isBuiltIntoDroid({type: "equipment", system: {changes: {a: {key: "weight", value: "(40 x Cost Factor) kg"}}}}), true);
+    assert.equal(isBuiltIntoDroid(item("armor", "16 Kilograms")), false);
+    assert.equal(isBuiltIntoDroid({type: "weapon", system: {}}), false);
 });
 
 test('only small sizes have a grapple penalty', () => {

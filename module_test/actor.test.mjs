@@ -89,6 +89,30 @@ test('armor and a heavy load slow only once between them', () => {
     expect(speed(6, "Heavy", 120)).to.equal(1);
 });
 
+test('a load counts from the limits in the rules', () => {
+    let on = true;
+    global.game = {...global.game, settings: {get: () => on}};
+    const actor = (carried, str = 10, size = 1) => Object.create(SWSEActor.prototype, {
+        carriedWeight: {value: carried},
+        weight: {value: {heavyLoad: str * str / 4 * size, strainCapacity: str * str / 2 * size, maximumCapacity: str * str * size}}
+    });
+    const state = a => [a.hasHeavyLoad, a.isStrained, a.isOverloaded];
+    expect(state(actor(24.9))).to.deep.equal([false, false, false]);
+    expect(state(actor(25))).to.deep.equal([true, false, false]);
+    expect(state(actor(50))).to.deep.equal([true, false, false]);
+    expect(state(actor(50.1))).to.deep.equal([true, true, false]);
+    expect(state(actor(100))).to.deep.equal([true, true, false]);
+    expect(state(actor(100.1))).to.deep.equal([true, true, true]);
+    expect(state(actor(0, 0))).to.deep.equal([false, false, false]);
+    const speed = (carried, type = "Walking", value = 6) => actor(carried).applyWeightSpeedPenalty({type, value}).value;
+    expect([speed(10), speed(30), speed(60), speed(101)]).to.deep.equal([6, 4, 1, 0]);
+    expect(speed(60, "Fly Speed")).to.equal(0);
+    expect(speed(60, "Stationary", 0)).to.equal(0);
+    on = false;
+    expect(state(actor(500))).to.deep.equal([false, false, false]);
+    expect(speed(500)).to.equal(6);
+});
+
 test('Juggernaut and Gossam Commando Training keep armor from lowering speed', () => {
     const slowing = (heaviestArmorType, name, proficient = true) => {
         const actor = Object.create(SWSEActor.prototype, {
