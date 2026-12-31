@@ -84,8 +84,9 @@ not at all. A droid's built-in parts don't count as its load.
 
 ### Pictures for items
 
-Classes and destinies have their own picture. Weapons, armor, equipment, backgrounds, talents, feats and Force powers show
-one for their kind. Any picture you choose yourself is kept.
+Classes and destinies have their own picture. Everything else shows one of nearly 400 painted icons that fits its name or
+kind: feats, talents, Force powers, species, traits, gear, hazards, vehicles and conditions. Any picture you choose yourself
+is kept.
 
 These used to be a separate module, the SWSE Icon Pack. You no longer need it and can uninstall it.
 
@@ -135,6 +136,7 @@ connected. Newer versions will usually work too, but these are the ones that wer
 | [Monk's Combat Details](https://github.com/ironmonk108/monks-combat-details) | 14.03 | Its "Automatically set defeated" option has no effect in SWSE. Mark defeated by hand. |
 | [Health Estimate](https://github.com/mclemente/healthEstimate) | 36.3.1 | Characters, NPCs and vehicles. |
 | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert) | 3.8.0 | Results can be dragged straight onto a character sheet. |
+| [Simraki's Radial Effects](https://github.com/Simraki/simraki-radial-effects) | 3.1.0 | Puts effect icons in a circle around the token instead of on top of it. Needs libWrapper. |
 | [Tokenizer](https://github.com/mrprimate/tokenizer) | 5.1.0 | |
 | [Karmic Dice](https://github.com/mclemente/fvtt-karma) | 2.4.1 | Works on SWSE attack rolls. |
 | [Party Resources](https://github.com/davelens/fvtt-party-resources) | 1.9.1 | Handy for shared credits. |
@@ -152,7 +154,7 @@ Libraries that other modules may ask for also load without problems:
 
 ### Credits
 
-The item pictures in `icon/art` were made with Midjourney. This is unofficial, free fan work, not made or endorsed by
+The painted icons in `icon/art` and `icon/painted` were made with Gemini. This is unofficial, free fan work, not made or endorsed by
 Lucasfilm Ltd. or Disney. Star Wars is their trademark.
 
 Based on [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition), by Andy Lijewski and
