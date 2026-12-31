@@ -42,7 +42,7 @@ import {bypassShields} from "../common/conditionalHelpers.mjs";
 import {depthMerge, titleCase} from "../common/helpers.mjs";
 import {CrewDelegate, getCrewByQuality} from "./crewDelegate.mjs";
 import {getEffectChanges} from "../active-effect/effect-changes.mjs";
-import {featCategory, isStarshipManeuver, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
+import {countStarshipManeuvers, featCategory, isStarshipManeuver, reduceAvailable, startingFeatProvision} from "./available-items.mjs";
 import {damageTakenCard, postCard} from "../chat/cards.mjs";
 
 export function getEntityKey(entity) {
@@ -1237,7 +1237,11 @@ class SWSEActor extends Actor {
 
                 attributes = attributes.filter(attribute=> !attribute.type.includes("->"))
 
-                return attributes.map(speed => this.applyArmorSpeedPenalty(speed, armorType))
+                const baseBonus = toNumber(getInheritableAttribute({entity: this, attributeKey: "speedBonus", reduce: "SUM"}));
+
+                return attributes.map(speed => this.applySpeedBonus(speed, baseBonus))
+                    .map(speed => this.applyArmorSpeedPenalty(speed, armorType))
+                    .map(speed => this.applySpeedBonus(speed, this.wearsMobileArmor ? 1 : 0))
                     .map(speed => this.applyConditionSpeedPenalty(speed, armorType))
                     .map(speed => this.applyWeightSpeedPenalty(speed, armorType))
                     .map(speed => this.applyConversions(speed, conversions))
@@ -1292,6 +1296,22 @@ class SWSEActor extends Actor {
     // getter for further speed calculations
     get resolvedSpeed() {
         return parseInt(/([\w\s]*)\s(\d*)/.exec(this.speed)[2]);
+    }
+
+    /** The Mobile Armor upgrade: medium and heavy armor slows its wearer 1 square less. */
+    get wearsMobileArmor() {
+        return this.equipped.some(item => item.type === "armor" && ["Medium", "Heavy"].includes(item.armorType)
+            && [...(item.effects ?? [])].some(effect => effect.name === "Mobile Armor"));
+    }
+
+    /**
+     * raises a speed on the ground. Flying, swimming, climbing and burrowing speeds are something of their own.
+     * @param speed {{type: string, value: number}}
+     * @param bonus {number}
+     */
+    applySpeedBonus(speed, bonus) {
+        if (bonus && speed.value > 0 && !/^(fly|swim|climb|burrow)/i.test(speed.type.trim())) speed.value += bonus;
+        return speed;
     }
 
     /**
@@ -2247,6 +2267,9 @@ class SWSEActor extends Actor {
             for (let forcePower of this.powers.filter(power => !isStarshipManeuver(power))) {
                 this.reduceAvailableItem(availableItems, forcePower.system.activeCategory || "Force Powers", forcePower.system.quantity, "Force Powers");
             }
+            countStarshipManeuvers(availableItems, {
+                feats: this.itemTypes.feat, powers: this.itemTypes.forcePower, wisdom: this.system.abilities?.wis?.mod
+            });
 
             return availableItems;
         });

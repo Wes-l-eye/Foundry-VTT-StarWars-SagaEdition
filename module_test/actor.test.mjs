@@ -129,3 +129,13 @@ test('Juggernaut and Gossam Commando Training keep armor from lowering speed', (
     expect(slowing("Heavy", "Gossam Commando Training")).to.equal("");
     expect(slowing("Medium", "Gossam Commando Training")).to.equal("Medium");
 });
+
+test('Mobile Armor only helps in medium and heavy armor, and only on the ground', () => {
+    const mobile = (armorType, name = "Mobile Armor") => Object.create(SWSEActor.prototype, {equipped: {value: [{type: "weapon"}, {type: "armor", armorType, effects: [{name}]}]}});
+    expect(mobile("Medium").wearsMobileArmor).to.equal(true);
+    expect(mobile("Heavy").wearsMobileArmor).to.equal(true);
+    expect(mobile("Light").wearsMobileArmor).to.equal(false);
+    expect(mobile("Heavy", "Agile Armor").wearsMobileArmor).to.equal(false);
+    const speed = (type, value) => mobile("Heavy").applySpeedBonus({type, value}, 1).value;
+    expect([speed("Base Speed", 4), speed("Fly Speed", 4), speed("Stationary", 0)]).to.deep.equal([5, 4, 0]);
+});

@@ -151,14 +151,15 @@ export const OUTCOMES = {
  * @param area {boolean} area attacks cannot be critical hits, and deal half damage on a near miss
  * @param evasion {boolean} takes half damage from an area attack that hits, and none from one that misses
  * @param cover {boolean} takes no damage from an area attack that misses
+ * @param harmlessMiss {boolean} the same, for somebody without cybernetics whom an ion area attack misses
  * @return {keyof OUTCOMES}
  */
 export function attackOutcome({total, defense, autoHit = false, autoMiss = false, critical = false, area = false,
-    evasion = false, cover = false}) {
+    evasion = false, cover = false, harmlessMiss = false}) {
     const beats = !autoMiss && (autoHit || total >= defense);
     if (area) {
         if (beats && (autoHit || total >= 10)) return evasion ? "evaded" : "hit";
-        return total >= 10 && !evasion && !cover ? "half" : (autoMiss ? "fumble" : "miss");
+        return total >= 10 && !evasion && !cover && !harmlessMiss ? "half" : (autoMiss ? "fumble" : "miss");
     }
     if (beats) return critical ? "critical" : "hit";
     return autoMiss ? "fumble" : "miss";

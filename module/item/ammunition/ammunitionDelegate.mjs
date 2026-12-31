@@ -1,7 +1,7 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {SWSEItemSheet} from "../item-sheet.mjs";
 import {selectItemFromArray} from "../../common/helpers.mjs";
-import {ejectedChanges, loadRounds, parseAmmo} from "./rounds.mjs";
+import {ammoInUse, ejectedChanges, loadRounds, parseAmmo} from "./rounds.mjs";
 
 export async function onAmmunition(event){
     event.preventDefault();
@@ -81,7 +81,10 @@ export class ItemAmmunitionDelegate {
     //as a user i want to be able to fire a queueable weapon and have it automatically reload
     //as a user i want to be able to unload ammunition from the queue and from the active spot
     get current() {
-        let ammoDeclarations = getInheritableAttribute({entity: this.item, attributeKey: "ammo", reduce: "VALUES"})
+        const ammoOf = changes => (changes ?? []).filter(change => change?.key === "ammo").map(change => change.value);
+        const modes = [...(this.item.effects ?? [])].filter(effect => !effect.disabled && !effect.flags?.swse?.itemModifier);
+        let ammoDeclarations = ammoInUse(getInheritableAttribute({entity: this.item, attributeKey: "ammo", reduce: "VALUES"}),
+            ammoOf(this.item.changes), modes.flatMap(effect => ammoOf(effect.swseChanges)));
         let ammoResponse = [];
 
         for (const ammoDeclaration of ammoDeclarations) {

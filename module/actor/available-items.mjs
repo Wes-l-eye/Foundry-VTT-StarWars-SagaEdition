@@ -66,6 +66,20 @@ export function featCategory(feat, availableItems, specificProvided = {}, dynami
 export const isStarshipManeuver = item => item?.system?.activeCategory === "Starship Maneuvers";
 
 /**
+ * Counts the Starship Maneuvers a character may still pick: each Starship Tactics feat gives 1 + Wisdom modifier, at
+ * least 1. Counted from the feat itself, so it also works for feats that characters already have.
+ * @param availableItems {Object<string, number>}
+ * @param feats {{name: string}[]}
+ * @param powers {{system: {activeCategory?: string, quantity?: number}}[]} Force powers and maneuvers
+ * @param wisdom {number} Wisdom modifier
+ */
+export function countStarshipManeuvers(availableItems, {feats, powers, wisdom}) {
+    const tactics = feats.filter(feat => /^Starship Tactics\b/.test(feat.name)).length;
+    const taken = powers.filter(isStarshipManeuver).reduce((sum, power) => sum + (Number(power.system.quantity) || 1), 0);
+    reduceAvailable(availableItems, "Starship Maneuvers", taken - tactics * Math.max(1 + (Number(wisdom) || 0), 1));
+}
+
+/**
  * The starting-feat pool a class level opens when a character is uploaded (bulk import).
  * A character's 1st level gets all of the class's starting feats; the first level of a class taken
  * later (multiclassing) gets one starting feat. Later levels, and classes with no starting feats

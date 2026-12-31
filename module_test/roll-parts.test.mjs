@@ -77,3 +77,10 @@ test("evasion and cover against area attacks", () => {
     expect(shareOfDamage(21, {outcome: "evaded"})).to.equal(10);
     expect(attackOutcome({total: 15, defense: 15, evasion: true, cover: true})).to.equal("hit");
 });
+
+test('an ion area attack that misses does nothing to somebody without cybernetics', () => {
+    const miss = {total: 12, defense: 15, area: true};
+    expect(attackOutcome(miss)).to.equal("half");
+    expect(attackOutcome({...miss, harmlessMiss: true})).to.equal("miss");
+    expect(attackOutcome({...miss, total: 15, harmlessMiss: true})).to.equal("hit");
+});

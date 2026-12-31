@@ -33,6 +33,21 @@ export function loadRounds(changes, capacity) {
 }
 
 /**
+ * The ammunition in use now. When an attachment or setting that is on names its own, what the weapon itself says no
+ * longer counts, unless the setting repeats it.
+ * @param {string[]} all everything that applies
+ * @param {string[]} own what the weapon itself says
+ * @param {string[]} modes what the settings that are on say
+ * @return {string[]}
+ */
+export function ammoInUse(all, own, modes) {
+    if (!modes.length) return all;
+    const types = list => list.map(text => `${text}`.split(":")[0].toLowerCase());
+    const dropped = types(own).filter(type => !types(modes).includes(type));
+    return all.filter(text => !dropped.includes(types([text])[0]));
+}
+
+/**
  * What a weapon is loaded with: "Power Pack:50", or with the price and weight of a new one, "Slug Clip:10:40:0.2".
  * @param {string} text
  * @return {{type: string, capacity: string}|null} null if it can't be read

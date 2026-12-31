@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {featCategory, reduceAvailable, startingFeatProvision} from '../module/actor/available-items.mjs';
+import {countStarshipManeuvers, featCategory, reduceAvailable, startingFeatProvision} from '../module/actor/available-items.mjs';
 import {levelHitPoints} from '../module/actor/hit-points.mjs';
 
 const feat = (finalName, system = {}) => ({finalName, system: {possibleProviders: [], ...system}});
@@ -67,6 +67,22 @@ test('an uploaded class level opens the right starting-feat pool', () => {
     // Later levels of a class, and classes without starting feats, open none.
     assert.equal(startingFeatProvision("Soldier", {isFirstLevel: false, availableClassFeats: 5, firstLevelOfClass: false}), null);
     assert.equal(startingFeatProvision("Jedi Knight", {isFirstLevel: false, availableClassFeats: 0, firstLevelOfClass: true}), null);
+});
+
+test('Starship Tactics gives 1 + Wisdom modifier maneuvers each time', () => {
+    const maneuver = quantity => ({system: {activeCategory: "Starship Maneuvers", quantity}}), power = {system: {quantity: 1}};
+    const left = (tactics, powers, wisdom) => {
+        const available = {"Force Powers": 1};
+        countStarshipManeuvers(available, {feats: [{name: "Force Training"}, ...Array(tactics).fill({name: "Starship Tactics"})], powers, wisdom});
+        assert.equal(available["Force Powers"], 1);
+        return available["Starship Maneuvers"];
+    };
+    assert.equal(left(0, [power], 3), undefined);
+    assert.equal(left(1, [], 2), 3);
+    assert.equal(left(2, [maneuver(1), power], 2), 5);
+    assert.equal(left(1, [], -2), 1);
+    assert.equal(left(1, [maneuver(2), maneuver(undefined)], 2), undefined);
+    assert.equal(left(0, [maneuver(1)], 0), -1);
 });
 
 test('a multiclass starting feat uses its own slot, not a General Feat', () => {

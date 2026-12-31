@@ -11,6 +11,7 @@ import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-optio
 import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, rememberOptions} from "./attack-options.mjs";
 import {coverBonus, hasStatus, isDeniedDexterity} from "../situation.mjs";
 import {capitalShipPenalty, knownSize} from "../size.mjs";
+import {specialKind} from "../../roll/special-damage.mjs";
 
 /**
  * Attacks in two steps: the attack roll is a chat card of its own, and damage is rolled from that card. The card keeps
@@ -29,6 +30,7 @@ function targetData(actor) {
         denied: isDeniedDexterity(actor),
         prone: hasStatus(actor, "prone"),
         evasion: evadesAreas(actor),
+        ionHarmless: !actor.isAffectedByIon,
         size: knownSize(actor),
         conditional: getInheritableAttribute({
             entity: actor,
@@ -116,6 +118,7 @@ const isOutOfRange = range => `${range}`.toLowerCase() === outOfRange;
 
 /** Work out every group's own total, and what it means for each target. */
 export function resolveGroups(attack, roll, context) {
+    const ion = specialKind(attack.type) === "ion";
     return context.ranges.map(({range, penalty, targets}) => {
         const variant = attack.makeVariantRoll(roll, {range}, penalty);
         return {
@@ -128,6 +131,7 @@ export function resolveGroups(attack, roll, context) {
                     margin: total - target.defense,
                     outcome: attackOutcome({
                         total, defense: target.defense, evasion: target.evasion, cover: !!target.cover,
+                        harmlessMiss: ion && !!target.ionHarmless,
                         autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical, area: context.area
                     })
                 };

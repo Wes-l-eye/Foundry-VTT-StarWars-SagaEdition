@@ -1,6 +1,6 @@
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {innerJoin, resolveExpression} from "../../common/util.mjs";
-import {featCategory, isStarshipManeuver, reduceAvailable} from "../available-items.mjs";
+import {countStarshipManeuvers, featCategory, isStarshipManeuver, reduceAvailable} from "../available-items.mjs";
 
 import SystemDataModel from "./abstract.mjs";
 import CommonActorData from "./commondata.mjs";
@@ -184,6 +184,10 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
                 "Force Powers"
             );
         }
+
+        countStarshipManeuvers(system.availableItems, {
+            feats: actor.itemTypes.feat, powers: actor.itemTypes.forcePower, wisdom: system.abilities.wis?.mod
+        });
 
         //Ability Score level-ups available
         system.remainingLevelUpBonuses =
