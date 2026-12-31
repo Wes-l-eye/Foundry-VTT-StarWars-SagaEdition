@@ -1,3 +1,4 @@
+import {splitPercentages} from "../../../common/percentages.mjs";
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
 import {resolveValueArray} from "../../../common/util.mjs";
 import {levelHitPoints} from "../../hit-points.mjs";
@@ -65,6 +66,9 @@ export class HealthFunctions {
             entity: actor,
             attributeKey: "hitPointEq",
         });
+        // An Advanced Vehicle's extra quarter is rounded up.
+        const {flat, applyPercentages} = splitPercentages(traitAttributes.map(change => change.value), Math.ceil);
+        traitAttributes = flat.map(value => ({value}));
         let {others, multipliers} = this.extractTraitValues(traitAttributes, healthBonuses);
         //Second Winds
         system._prepareSecondWinds();
@@ -72,6 +76,7 @@ export class HealthFunctions {
         //Update totals
         system.health.bonusHP = resolveValueArray(others, actor);
         system.health.max = system.overrides.health ?? system.health.override ?? resolveValueArray(healthBonuses, actor);
+        if (!system.hasTypedHitPoints) system.health.max = applyPercentages(system.health.max);
         system.health.multipliers = multipliers;
         system.health.override = actor.system.health.override;
     }

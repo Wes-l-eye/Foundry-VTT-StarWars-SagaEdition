@@ -34,7 +34,8 @@ table {
   }
 
   h1.charname {
-    height: 50px;
+    // A long name takes more lines.
+    min-height: 50px;
     padding: 0px;
     margin: 5px 0;
     border-bottom: 0;

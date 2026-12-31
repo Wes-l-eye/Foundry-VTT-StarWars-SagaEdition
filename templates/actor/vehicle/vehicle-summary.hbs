@@ -125,7 +125,7 @@
         <div class="top-label center label">Vehicle Speed</div>
         <div class="flex-row">
             <div class="labeled-input">
-                <label for="speedVehicle" class="text">Starship Scale</label>
+                <label for="speedVehicle" class="text"{{#if actor.system.vehicle.speed.starshipBonus}} title="Its template adds {{actor.system.vehicle.speed.starshipBonus}}"{{/if}}>Starship Scale{{#if actor.system.vehicle.speed.starshipBonus}} ({{actor.system.vehicle.speed.starshipBonus}}){{/if}}</label>
                 <input class="left-input" id="speedVehicle" type="text" name="system.vehicle.speed.starshipScale" value="{{actor.system.vehicle.speed.starshipScale}}"
                        placeholder=""/>
             </div>

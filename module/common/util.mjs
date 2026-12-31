@@ -1126,6 +1126,11 @@ const ALWAYS_INHERITABLE_TYPES = ["background", "destiny", "class", "forcePower"
     "beastType",
     "beastQuality"];
 
+/** Other templates change the item they are on; a vehicle template changes the whole vehicle. */
+function isVehicleTemplate(item) {
+    return item.system.subtype === "Vehicle Templates" || /\bVehicle Template$/.test(item.name);
+}
+
 export function inheritableItems(actor, options={}) {
     // Prerequisite checks can target an Item, not just an Actor — e.g. a modification's prerequisites
     // are evaluated against the item being modified. Items have no itemsWithTypes()/equippable inventory,
@@ -1138,6 +1143,8 @@ export function inheritableItems(actor, options={}) {
         let possibleInheritableItems = actor.itemsWithTypes(CONDITIONALLY_INHERITABLE_TYPES);
         let actualInheritable = equippedItems(actor);
         actualInheritable.push(...actor.itemsWithTypes(ALWAYS_INHERITABLE_TYPES));
+        actualInheritable.push(...actor.itemsWithTypes(["template"])
+            .filter(item => isVehicleTemplate(item) && !actualInheritable.includes(item)));
 
         possibleInheritableItems = possibleInheritableItems.filter(item => {
             if(!item.system.prerequisite){

@@ -1,4 +1,6 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
+import {splitPercentages} from "../common/percentages.mjs";
+import {resolveValueArray} from "../common/util.mjs";
 import SWSEActor from "./actor.mjs";
 /**
  *
@@ -12,11 +14,12 @@ export function resolveShield(actor) {
     let shields = actor.system.shields
     shields.max = shields.override ;
     if(!shields.override){
-        let shieldRating = getInheritableAttribute({
+        const {flat, applyPercentages} = splitPercentages(getInheritableAttribute({
             entity: actor,
             attributeKey: 'shieldRating',
-            reduce: "SUM"
-        })
+            reduce: "VALUES"
+        }));
+        let shieldRating = resolveValueArray(flat, actor);
 
         let advancedShieldRating = getInheritableAttribute({
             entity: actor,
@@ -31,7 +34,7 @@ export function resolveShield(actor) {
                 shieldRating = shieldRating + advancedShieldRating;
             }
         }
-        shields.max = shieldRating;
+        shields.max = applyPercentages(shieldRating);
     }
 
     let value = Array.isArray(shields?.value) ? shields?.value[0] : shields?.value || 0;

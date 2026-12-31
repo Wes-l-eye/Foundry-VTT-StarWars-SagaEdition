@@ -408,6 +408,11 @@ export class Attack {
             terms.push(...getFocusAttackBonuses(operator, weaponTypes));
         } else {
             terms.push(...appendNumericTerm(parent.system.abilities.int.mod, "Vehicle Computer Bonus"))
+            terms.push(...appendNumericTerm(getInheritableAttribute({
+                entity: parent,
+                attributeKey: "vehicleAttackBonus",
+                reduce: "SUM"
+            }), "Vehicle Template"))
 
             if (weapon.position === 'pilot' && operator.system.skills.pilot.trained) {
                 terms.push(...appendNumericTerm(2, "Trained Pilot Bonus"))
@@ -578,7 +583,12 @@ export class Attack {
             attributeKey: "bonusDamageDie",
             reduce: "SUM"
         })
-        roll.alter(1, toNumber(bonusDamageDice));
+        const vehicleDamageDice = isMounted && this.parent ? getInheritableAttribute({
+            entity: this.parent,
+            attributeKey: "vehicleBonusDamage",
+            reduce: "SUM"
+        }) : 0;
+        roll.alter(1, toNumber(bonusDamageDice) + toNumber(vehicleDamageDice));
 
         return roll;
     }

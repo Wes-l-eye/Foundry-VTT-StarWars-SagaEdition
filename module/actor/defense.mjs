@@ -1,3 +1,4 @@
+import {splitPercentages} from "../common/percentages.mjs";
 import SWSEActor from "./actor.mjs";
 import {resolveValueArray, toNumber} from "../common/util.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
@@ -394,11 +395,12 @@ function _resolveDt(actor, fortitudeTotal) {
         attributeKey: "damageThresholdSizeModifier",
         reduce: "SUM"
     }));
-    total.push(getInheritableAttribute({
+    const {flat, applyPercentages} = splitPercentages(getInheritableAttribute({
         entity: actor,
         attributeKey: "damageThresholdBonus",
-        reduce: "SUM"
+        reduce: "VALUES"
     }));
+    total.push(...flat);
     total.push(... getInheritableAttribute({
         entity: actor,
         attributeKey: 'damageThresholdHardenedMultiplier',
@@ -406,7 +408,7 @@ function _resolveDt(actor, fortitudeTotal) {
     }).map(value => "*"+value))
     let damageThreshold = actor.system.defense?.damageThreshold || {};
     total.push(damageThreshold.misc ?? 0);
-    damageThreshold.total = resolveValueArray(total, actor);
+    damageThreshold.total = applyPercentages(resolveValueArray(total, actor));
     return damageThreshold
 }
 

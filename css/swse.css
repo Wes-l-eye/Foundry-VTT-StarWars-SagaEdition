@@ -293,7 +293,7 @@
     flex: 1;
   }
   .swse .sheet-header h1.charname {
-    height: 50px;
+    min-height: 50px;
     padding: 0px;
     margin: 5px 0;
     border-bottom: 0;

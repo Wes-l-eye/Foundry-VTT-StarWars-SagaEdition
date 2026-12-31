@@ -111,17 +111,24 @@ export class VehicleDataModel extends SystemDataModel.mixin(...vehicleFunctionCl
         const baseTypes = this.parent.items.filter(item => item.type === "vehicleBaseType");
         const base = {};
         for (const change of baseTypes.flatMap(item => item.changes)) base[change.key] ??= change.value;
+        for (const [key, value] of Object.entries(this.parent.flags?.swse?.baseType ?? {})) base[key] ??= value ?? undefined;
 
         const abilities = {str: "Strength", dex: "Dexterity", int: "Intelligence"};
         for (const [key, name] of Object.entries(abilities)) {
             const score = base[`base${name}`];
-            if (score === undefined || this.abilities[key].manual !== null) continue;
-            const bonus = getInheritableAttribute({
+            const ability = this.abilities[key];
+            // Adding a base type also stores its score, and templates still change that one.
+            if (score === undefined || (ability.manual !== null && ability.manual !== toNumber(score))) continue;
+            const bonus = toNumber(getInheritableAttribute({
                 entity: this.parent,
                 attributeKey: `${name.toLowerCase()}Bonus`,
                 reduce: "SUM"
-            });
-            this.abilities[key].manual = toNumber(score) + toNumber(bonus);
+            }));
+            // A template can't lower a score below 10.
+            const lowest = bonus < 0 ? Math.min(toNumber(score), 10) : 0;
+            ability.manual = Math.max(toNumber(score) + bonus, lowest);
+            // A typed 10 counts as "nothing typed" next to a base of 10, which would add the bonus again.
+            if (ability.manual === 10) ability.base = null;
         }
 
         const vehicle = this.vehicle;
@@ -131,6 +138,15 @@ export class VehicleDataModel extends SystemDataModel.mixin(...vehicleFunctionCl
         vehicle.cargoCapacity.capacity ||= `${base.cargoCapacity ?? ""}`;
         vehicle.speed.characterScale ||= `${base.speedCharacterScale ?? ""}`;
         vehicle.speed.starshipScale ||= `${base.speedStarshipScale ?? ""}`;
+        const starshipBonus = getInheritableAttribute({
+            entity: this.parent,
+            attributeKey: "speedStarshipScale",
+            itemFilter: item => ["template", "trait"].includes(item.type),
+            reduce: "SUM"
+        });
+        vehicle.speed.starshipBonus = starshipBonus ? `${starshipBonus > 0 ? "+" : ""}${starshipBonus}` : "";
+        // Adding a base type also stores its hit points, and templates still change those.
+        this.hasTypedHitPoints = this.health.override !== null && this.health.override !== toNumber(base.hitPointEq);
         this.subType ||= `${base.vehicleSubType ?? ""}`;
         if (this.crewQuality.quality === "-" && base.crewQuality) this.crewQuality.quality = base.crewQuality;
     }

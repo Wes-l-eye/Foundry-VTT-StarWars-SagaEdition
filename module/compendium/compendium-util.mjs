@@ -261,7 +261,7 @@ export function cleanItemName(feat) {
  */
 function resolveItemNameAndPayload(item) {
     let itemName = item;
-    let result = /^([\w\s]*) \(([()\-\w\s*:+]*)\)/.exec(itemName);
+    let result = /^([\w\s]*) \(([()\-\w\s*:+%]*)\)/.exec(itemName);
     let payload = "";
     if (result) {
         itemName = result[1];

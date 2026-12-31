@@ -1,3 +1,5 @@
+import {splitPercentages} from "../../../common/percentages.mjs";
+import {resolveValueArray} from "../../../common/util.mjs";
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
 
 const fields = foundry.data.fields;
@@ -30,11 +32,12 @@ export class ShieldFunctions {
 
         if (!system.overrides.shields) {
             //Shield Rating
-            let shieldRating = getInheritableAttribute({
+            const {flat, applyPercentages} = splitPercentages(getInheritableAttribute({
                 entity: actor,
                 attributeKey: "shieldRating",
-                reduce: "SUM",
-            });
+                reduce: "VALUES",
+            }));
+            let shieldRating = resolveValueArray(flat, actor);
 
             //Advanced Shield Rating
             let advancedShieldRating = getInheritableAttribute({
@@ -51,7 +54,7 @@ export class ShieldFunctions {
                     shieldRating = shieldRating + advancedShieldRating;
                 }
             }
-            system.shields.max = shieldRating;
+            system.shields.max = applyPercentages(shieldRating);
         } else {
             system.shields.max = system.overrides.shields;
         }

@@ -18,6 +18,12 @@ import {specialKind} from "../../roll/special-damage.mjs";
  * everything needed to do so in its flags, so it still works after a reload and for the GM.
  */
 
+/** An Archaic Vehicle's weapons can't score critical hits against modern vehicles. */
+function isArchaic(actor) {
+    return getInheritableAttribute({entity: actor, attributeKey: "criticalHits", reduce: "VALUES"})
+        .some(value => `${value}`.toLowerCase() === "false");
+}
+
 function targetData(actor) {
     const token = actor.token ?? [...game.user.targets].find(t => t.actor === actor)?.document;
     return {
@@ -31,6 +37,7 @@ function targetData(actor) {
         prone: hasStatus(actor, "prone"),
         evasion: evadesAreas(actor),
         ionHarmless: !actor.isAffectedByIon,
+        archaic: isArchaic(actor),
         size: knownSize(actor),
         conditional: getInheritableAttribute({
             entity: actor,
@@ -119,6 +126,7 @@ const isOutOfRange = range => `${range}`.toLowerCase() === outOfRange;
 /** Work out every group's own total, and what it means for each target. */
 export function resolveGroups(attack, roll, context) {
     const ion = specialKind(attack.type) === "ion";
+    const archaic = !!attack.parent && attack.parent !== attack.operator && isArchaic(attack.parent);
     return context.ranges.map(({range, penalty, targets}) => {
         const variant = attack.makeVariantRoll(roll, {range}, penalty);
         return {
@@ -132,7 +140,8 @@ export function resolveGroups(attack, roll, context) {
                     outcome: attackOutcome({
                         total, defense: target.defense, evasion: target.evasion, cover: !!target.cover,
                         harmlessMiss: ion && !!target.ionHarmless,
-                        autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical, area: context.area
+                        autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical && !(archaic && target.vehicle && !target.archaic),
+                        area: context.area
                     })
                 };
             })

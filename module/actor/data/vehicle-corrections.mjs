@@ -79,6 +79,7 @@ const VALUES = {
     X8t8rc0gy9cv0l98: {dexterityBonus: ["+4", "+0"]},
     tj8MrRnriTa0GqdL: {dexterityBonus: ["+8", "+0"]},
     wZjhjel0FlnEYaYx: {dexterityBonus: ["+4", "+0"]},
+    VvDFXTWAasPCErdi: {vehicleBonusDamage: ["1", "0"]},
     "9LVM0sn3VfSOUgPy": {intelligenceBonus: ["+4", "+0"]},
     "8BH9YaiNO7PLDExF": {advancedShieldRating: ["+40", "+0"]},
     GvpVb2rYlPF7mhH2: {advancedShieldRating: ["+50", "+0"]},

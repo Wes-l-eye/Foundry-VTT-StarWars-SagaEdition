@@ -1213,9 +1213,12 @@ class SWSEActor extends Actor {
                     attributeKey: "speedCharacterScale",
                     reduce: "SUM"
                 })
+                // Built from a base type, a vehicle keeps its speed as text and doesn't own the base type.
+                const typed = scale => this.items.some(item => item.type === "vehicleBaseType") ? 0
+                    : parseInt(this.system.vehicle?.speed?.[scale]) || 0;
                 return [
-                    {type: "Vehicle Scale", value: vehicleSpeed},
-                    {type: "Character Scale", value: characterSpeed}
+                    {type: "Vehicle Scale", value: vehicleSpeed + typed("starshipScale")},
+                    {type: "Character Scale", value: characterSpeed + typed("characterScale")}
                 ]
             } else {
                 let attributes = getInheritableAttribute({
@@ -3130,6 +3133,10 @@ class SWSEActor extends Actor {
 
         const data = {};
         const changes = item.system.changes || Object.values(item.system.attributes || {});
+        // What templates change is worked out from these, as the vehicle doesn't own its base type.
+        for (const key of ["baseStrength", "baseDexterity", "baseIntelligence", "hitPointEq"]) {
+            data[`flags.swse.baseType.${key}`] = changes.find(change => change.key === key)?.value ?? null;
+        }
         for (const change of changes) {
                 change.source = "vehicleBaseType"
                 switch (change.key) {
