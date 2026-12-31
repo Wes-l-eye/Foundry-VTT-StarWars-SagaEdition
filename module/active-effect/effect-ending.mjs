@@ -12,6 +12,12 @@ export const ENDINGS = {
     encounter: {value: null, units: "seconds", expiry: "combatEnd"}
 };
 
+/** @return {Combat|null} the fight that an actor is in, once it has started */
+export function fightOf(actor) {
+    const includes = combat => !!combat?.started && combat.combatants.some(c => c.actor?.uuid === actor?.uuid);
+    return includes(game.combat) ? game.combat : (game.combats?.find(includes) ?? null);
+}
+
 /** @return {string} the key of the ending these duration fields stand for, or "custom" */
 export function endingOf(duration = {}) {
     const value = Number.isFinite(duration.value) ? duration.value : null;
@@ -70,7 +76,7 @@ async function endEffect(effect) {
     ended.set(actor.uuid, entry);
     announce();
     const given = effect.origin || effect.flags?.core?.originText;
-    if (effect.parent === actor && effect.statuses.size && !given) await effect.delete();
+    if (effect.parent === actor && ((effect.statuses.size && !given) || effect.flags?.swse?.ongoing)) await effect.delete();
     else await effect.disable(true);
 }
 

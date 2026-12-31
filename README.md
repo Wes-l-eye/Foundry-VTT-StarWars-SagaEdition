@@ -38,6 +38,21 @@ Somebody who drops to 0 hit points falls unconscious, or dies if that damage als
 vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
 takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
 
+### Limited uses and ongoing abilities
+
+Feats, talents and traits that can be used so many times per encounter or per day have a **Use** button, on the Feats tab
+and under **Limited Uses** on the Actions tab. Using one posts it in chat and adds a dimmed icon to the effects on screen,
+with a count such as 1/3 when there are more uses. Second Wind shows there too. The icon goes away, and the ability is
+ready again, when the encounter ends or after a rest. Right-click it to make the ability ready sooner. Using it again
+before that asks first, but doesn't stop you.
+
+An ability that lasts for a while also shows on the **token**, until its time is up. When it affects somebody else, select
+their tokens and use the button on the chat card. Enemies' tokens are the GM's to mark. The icon is a reminder: apply the
+bonuses and penalties yourself.
+
+The limits and durations are read from each ability's description, so an ability you write yourself works too: say "once
+per encounter" or "until the end of your next turn".
+
 ### The party sheet
 
 In the Actors sidebar, choose Create Actor, pick **Party**, and drag the characters onto the sheet that opens. Players can

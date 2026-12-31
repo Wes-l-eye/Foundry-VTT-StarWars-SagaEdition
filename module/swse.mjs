@@ -1,5 +1,6 @@
 import {replaceOldPackImages, replaceOldPackImagesIn} from "./item/old-icon-pack.mjs";
 import {registerEffectsPanel} from "./ui/effects-panel.mjs";
+import {registerAbilityUse, restoreUses, useAbility} from "./ability-use/ability-use.mjs";
 import {initializeStatusEffects, SWSE} from "./common/config.mjs";
 import SWSEActor, {getEntityKey} from "./actor/actor.mjs";
 import {SWSEActorSheet} from "./actor/actor-sheet.mjs";
@@ -51,6 +52,7 @@ Hooks.once('init', async function () {
         makeAttack,
         generateCompendiums, deleteEmptyCompendiums, clearEmptyCompendiums, deleteActorsByName,
         toggleActiveEffect,
+        useAbility, restoreUses,
         applications: {
             SWSECompendiumBrowser
         }
@@ -69,6 +71,7 @@ Hooks.once('init', async function () {
     registerSystemSettings();
     registerChatMessages();
     registerEffectsPanel();
+    registerAbilityUse();
     registerPartySheet();
     registerHandlebarsHelpers();
     initializeStatusEffects(CONFIG)

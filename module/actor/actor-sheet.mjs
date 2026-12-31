@@ -1,3 +1,4 @@
+import {limitedAbilities, useAbility} from "../ability-use/ability-use.mjs";
 import {COMBAT_ACTIONS, prepareVehicleStations, VEHICLE_ACTIONS, prepareSidebar, prepareStrikes} from "./sheet-data.mjs";
 import {rollWeaponDamage} from "./attack/strike.mjs";
 import {
@@ -171,6 +172,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             context.sidebar = prepareSidebar(actor);
             context.strikes = prepareStrikes(actor);
             context.combatActions = COMBAT_ACTIONS;
+            context.limitedAbilities = limitedAbilities(actor);
         } else if (vehicleActorTypes.includes(actor.type)) {
             context.sidebar = prepareSidebar(actor);
             context.strikes = prepareStrikes(actor);
@@ -341,6 +343,12 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
             .forEach(el => el.addEventListener("click", ev => {
                 ev.preventDefault();
                 return catchSecondWind(this.actor);
+            }));
+        html.querySelectorAll('[data-action="use-ability"]')
+            .forEach(el => el.addEventListener("click", ev => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                return useAbility(this.actor, this.actor.items.get(ev.currentTarget.dataset.itemId));
             }));
         html.querySelectorAll('[data-action="defend"]')
             .forEach(el => el.addEventListener("click", ev => defend(this.actor, ev.currentTarget.dataset.defense)));

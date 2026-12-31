@@ -3,6 +3,7 @@ import {SWSE} from "../common/config.mjs";
 import {postCard} from "../chat/cards.mjs";
 import {isPersistent} from "./afflictions.mjs";
 import {restFor} from "./party-rules.mjs";
+import {restoreUses, takeBackUses, usedOf} from "../ability-use/ability-use.mjs";
 
 const HUD = "token-action-hud-swse";
 const {renderTemplate} = foundry.applications.handlebars;
@@ -70,6 +71,7 @@ async function restMember(actor, {full, persistent}) {
     }
     const fight = actor.getFlag("swse", "secondWindFight") ?? null;
     if (Object.keys(uses).length || fight) await actor.update({...uses, "flags.swse.secondWindFight": null});
+    const abilities = await restoreUses(actor);
     // Let the damage code do the rest, so that it can also be undone the same way.
     const change = await actor.resolveDamage({
         damage: -plan.heal, shields: 0, steps: -plan.steps, healing: true, lines: [], fate: null,
@@ -80,11 +82,13 @@ async function restMember(actor, {full, persistent}) {
     if (plan.steps) notes.push("back to a normal condition");
     if (persistent) notes.push("persistent condition remains");
     if (Object.keys(uses).some(key => key.includes("secondWinds"))) notes.push("Second Wind ready");
+    const ready = abilities.filter(e => usedOf(e));
+    if (ready.length) notes.push(ready.length === 1 ? `${ready[0].name} ready` : `${ready.length} abilities ready`);
     if (change.after.removed.includes("unconscious")) notes.push("awake again");
     return {
         uuid: actor.uuid, name: actor.name, img: actor.img, heal: plan.heal,
         health: change.after.health, max: actor.system.health.max, notes: notes.join(", "),
-        uses: Object.keys(uses), fight, change
+        uses: Object.keys(uses), fight, change, abilities
     };
 }
 
@@ -98,6 +102,7 @@ export async function undoRest(message) {
         await actor.undoDamage(result.change);
         const uses = Object.fromEntries(result.uses.map(key => [key, true]));
         if (result.uses.length || result.fight) await actor.update({...uses, "flags.swse.secondWindFight": result.fight});
+        await takeBackUses(actor, result.abilities);
     }
     context.undone = true;
     await message.update({content: await restCard(context), "flags.swse.context.undone": true});

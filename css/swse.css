@@ -3607,6 +3607,25 @@
     object-fit: contain;
     border: none;
   }
+  #swse-effects-panel .effect-icon.used {
+    border-color: #6b7385;
+  }
+  #swse-effects-panel .effect-icon.used img {
+    -webkit-filter: grayscale(1);
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+  #swse-effects-panel .effect-icon .effect-count {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #181c28;
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
   .swse-effect-tooltip {
     max-width: 300px;
     text-align: left;
@@ -3624,6 +3643,117 @@
     -ms-flex-align: baseline;
     align-items: baseline;
     gap: 8px;
+  }
+  .swse .limited-abilities {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 6px;
+  }
+  .swse .limited-abilities li {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+  }
+  .swse .limited-abilities img {
+    width: 32px;
+    height: 32px;
+    -webkit-box-flex: 0;
+    -ms-flex: none;
+    flex: none;
+    border: none;
+    -o-object-fit: contain;
+    object-fit: contain;
+  }
+  .swse .limited-abilities .ability-name {
+    -webkit-box-flex: 1;
+    -ms-flex: 1;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .swse .limited-abilities .ability-name small {
+    display: block;
+    opacity: 0.8;
+  }
+  .swse .limited-abilities button {
+    -webkit-box-flex: 0;
+    -ms-flex: none;
+    flex: none;
+    width: auto;
+  }
+  .swse .limited-abilities .used img {
+    -webkit-filter: grayscale(1);
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+  .swse-card.ability-card .ability-heading {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .swse-card.ability-card .ability-heading img {
+    width: 36px;
+    height: 36px;
+    -webkit-box-flex: 0;
+    -ms-flex: none;
+    flex: none;
+    border: none;
+    -o-object-fit: contain;
+    object-fit: contain;
+  }
+  .swse-card.ability-card .ability-heading div {
+    -webkit-box-flex: 1;
+    -ms-flex: 1;
+    flex: 1;
+    min-width: 0;
+  }
+  .swse-card.ability-card .ability-heading span {
+    display: block;
+  }
+  .swse-card.ability-card .ability-heading small {
+    -webkit-box-flex: 0;
+    -ms-flex: none;
+    flex: none;
+  }
+  .swse-card.ability-card .ability-back {
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    opacity: 0.85;
+  }
+  .ability-options label {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .ability-options label input {
+    -webkit-box-flex: 0;
+    -ms-flex: none;
+    flex: none;
+    margin-top: 3px;
+  }
+  .ability-options label small {
+    display: block;
+  }
+  .ability-options label.spent {
+    opacity: 0.6;
   }
   /* The party sheet */
   .swse.party {

@@ -1,7 +1,7 @@
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {generateAction} from "../action/generate-action.mjs";
 import {fromOldPack} from "../item/item-image.mjs";
-import {restartsTime} from "./effect-ending.mjs";
+import {fightOf, restartsTime} from "./effect-ending.mjs";
 import {effectChangesUpdate, getEffectChanges, prepareEffectCreateData} from "./effect-changes.mjs";
 
 //import * as fields from "../data/fields.mjs";
@@ -44,11 +44,21 @@ export class SWSEActiveEffect extends ActiveEffect {
         return getEffectChanges(this);
     }
 
+    /** Count from the fight this actor is in, which need not be the one on this user's screen. */
+    async _preCreate(data, options, user) {
+        if (this.parent instanceof Actor && !data.start) {
+            const fight = fightOf(this.parent);
+            if (fight) data.start = this.constructor.getEffectStart(fight);
+            if (fight) this.updateSource({start: data.start});
+        }
+        return super._preCreate(data, options, user);
+    }
+
     /** Switching an effect on, or giving it another duration, starts its time from now. */
     async _preUpdate(changed, options, user) {
         if (await super._preUpdate(changed, options, user) === false) return false;
         if (restartsTime(changed, this)) {
-            changed.start = this.constructor.getEffectStart();
+            changed.start = this.constructor.getEffectStart((this.actor && fightOf(this.actor)) ?? undefined);
             foundry.utils.setProperty(changed, "duration.expired", false);
         }
     }

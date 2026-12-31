@@ -1,3 +1,4 @@
+import {countLabel, isUsable, usesOf} from "../ability-use/ability-use.mjs";
 import {
     increaseDieSize,
     increaseDieType,
@@ -199,6 +200,11 @@ export class SWSEItem extends Item {
         const actions = [];
 
         if(this.parent){
+            if (["character", "npc"].includes(this.parent.type) && isUsable(this.parent, this)) {
+                const uses = usesOf(this.parent, this);
+                const count = uses ? countLabel(uses) : "";
+                actions.push({action: "use-ability", optionString: `data-item-id="${this.id}"`, buttonText: count ? `Use (${count.toLowerCase()})` : "Use"});
+            }
 
             const keys = getInheritableAttribute({entity: this, attributeKey: "rollable", reduce: "VALUES"});
             if(this.parent.system.deflectCount > 0 && (keys.includes("block")||keys.includes("deflect"))){

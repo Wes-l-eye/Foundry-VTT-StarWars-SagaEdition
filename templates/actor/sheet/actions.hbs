@@ -9,6 +9,15 @@
         <li class="strikes-empty">{{#if ../sidebar.isVehicle}}No mounted weapons. Drag one to a station on the Systems tab.{{else}}No attacks. Equip a weapon on the Inventory tab.{{/if}}</li>
     {{/each}}
 </ol>
+{{#if limitedAbilities}}
+<div class="actions-heading"><h2>Limited Uses</h2><span class="actions-hint">Come back when the encounter ends or after a rest</span></div>
+<ul class="limited-abilities">
+    {{#each limitedAbilities as |ability|}}
+    <li class="{{#if ability.used}}used{{/if}}"><img src="{{ability.img}}" alt=""/><span class="ability-name">{{ability.name}}<small>Per {{ability.per}}{{#if ability.count}}: {{ability.count}}{{/if}}</small></span>
+        <button type="button" data-action="use-ability" data-item-id="{{ability.id}}">Use</button></li>
+    {{/each}}
+</ul>
+{{/if}}
 <div class="actions-heading"><h2>Actions</h2><span class="actions-hint">{{#if sidebar.isVehicle}}Each crew member uses their own actions{{else}}Each turn: one standard, one move and one swift action{{/if}}</span></div>
 {{#each combatActions as |group|}}
     <section class="action-group">

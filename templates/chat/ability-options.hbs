@@ -1,0 +1,6 @@
+<div class="ability-options">
+    {{#each options as |option|}}
+    <label class="{{#if option.spent}}spent{{/if}}"><input type="radio" name="option" value="{{option.index}}"/>
+        <span><b>{{option.name}}</b>{{#if option.spent}} (used){{/if}}<small>{{option.text}}</small></span></label>
+    {{/each}}
+</div>

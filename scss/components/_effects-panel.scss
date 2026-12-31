@@ -24,8 +24,25 @@
     &:hover { filter: brightness(1.2); }
     &:focus-visible { outline: 2px solid #fff; }
     img { width: 100%; height: 100%; object-fit: contain; border: none; }
+    &.used { border-color: #6b7385; }
+    &.used img { filter: grayscale(1); opacity: 0.45; }
+    .effect-count { position: absolute; right: 1px; bottom: 0; padding: 0 3px; border-radius: 3px; background: #181c28; color: #fff; font-size: 0.75rem; line-height: 1.2; }
   }
 }
 .swse-effect-tooltip { max-width: 300px; text-align: left; .effect-hint { margin-top: 4px; color: #9aa4b5; font-size: 0.8125rem; } }
 
 .swse-effects-ended { display: flex; align-items: baseline; gap: 8px; }
+
+.swse .limited-abilities {
+  list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px;
+  li { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+  img { width: 32px; height: 32px; flex: none; border: none; object-fit: contain; }
+  .ability-name { flex: 1; min-width: 0; overflow-wrap: anywhere; small { display: block; opacity: 0.8; } }
+  button { flex: none; width: auto; }
+  .used img { filter: grayscale(1); opacity: 0.45; }
+}
+.swse-card.ability-card {
+  .ability-heading { display: flex; align-items: center; gap: 8px; img { width: 36px; height: 36px; flex: none; border: none; object-fit: contain; } div { flex: 1; min-width: 0; } span { display: block; } small { flex: none; } }
+  .ability-back { margin-top: 4px; font-size: 0.8125rem; opacity: 0.85; }
+}
+.ability-options label { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; input { flex: none; margin-top: 3px; } small { display: block; } &.spent { opacity: 0.6; } }

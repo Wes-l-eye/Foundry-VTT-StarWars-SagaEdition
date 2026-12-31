@@ -1,0 +1,7 @@
+<div class="swse-card ability-card">
+    <header class="ability-heading"><img src="{{img}}" alt=""/><div><b>{{name}}</b>{{#if option}}<span>{{option}}</span>{{/if}}</div>
+        {{#if count}}<small>{{count}}</small>{{/if}}</header>
+    <details class="card-details"{{#if option}} open{{/if}}><summary>Description</summary><div class="card-description">{{{description}}}</div></details>
+    {{#if back}}<div class="ability-back">{{back}}</div>{{/if}}
+    {{#if ongoing}}<div class="card-buttons"><button type="button" data-swse-action="showOngoing" data-tooltip="Adds its icon to the selected tokens until it ends">{{#if shown}}Show on other selected tokens{{else}}Show on selected tokens{{/if}}</button></div>{{/if}}
+</div>
