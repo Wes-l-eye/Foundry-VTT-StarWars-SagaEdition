@@ -76,7 +76,7 @@ These used to be a separate module, the SWSE Icon Pack. You no longer need it an
 
 ### Starship maneuvers
 
-The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. Drag them onto a character; they are
+The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. The sheet shows how many a character may still pick. Drag them onto a character; they are
 kept with the Force powers but don't use up any of them.
 
 ### Made for this system
