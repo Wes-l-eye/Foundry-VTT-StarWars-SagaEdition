@@ -97,7 +97,9 @@ export function selectActorsByTemplates(templates = []) {
             console.warn("user targeted a token with no actor")
             ui.notifications.warn("A Targeted Token has no Actor")
         }
-        actorsByLocation.push({location: {x, y}, actors: actors});
+        // The blast of a grenade comes from the middle of its circle, not from the attacker.
+        const burst = origin.type === "circle" ? {x: origin.x, y: origin.y} : undefined;
+        actorsByLocation.push({location: {x, y}, actors: actors, tokens: found, burst});
     }
     return actorsByLocation;
 }
@@ -1326,7 +1328,7 @@ export class Attack {
                 // From center to center, so that the distance is the same in every direction.
                 let x = targetToken.center.x / gridSize.sizeX
                 let y = targetToken.center.y / gridSize.sizeY
-                targetActors.push({location: {x, y}, actors: [actor]})
+                targetActors.push({location: {x, y}, actors: [actor], tokens: [targetToken.document]})
             } else {
                 console.warn(`Could not find actor for ${targetToken.name}`)
             }

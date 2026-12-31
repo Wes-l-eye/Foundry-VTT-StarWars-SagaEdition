@@ -79,6 +79,15 @@ function systemOptions() {
         type: Boolean
     });
 
+    game.settings.register("swse", "coverFromMap", {
+        name: "Work out cover from the map",
+        hint: "Walls, closed doors, windows, low walls and characters in the way give +5 Reflex Defense by themselves, and nobody can be attacked through a wall. When off, only the cover icons on a token count.",
+        scope: "world",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
     game.settings.register("swse", "showDefensesToPlayers", {
         name: "Show target defenses to players",
         hint: "Players see the target's Reflex Defense, and by how much an attack hit or missed. When off, only GMs do. Also changes cards already in chat.",

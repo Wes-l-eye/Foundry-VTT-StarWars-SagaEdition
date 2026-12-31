@@ -7,6 +7,7 @@
             <span class="target-name">{{name}}</span>
             <span class="target-defense" data-visibility="defense">Reflex {{defense}}</span>
             <span class="target-result">{{label}}<span class="margin" data-visibility="defense"> {{marginText}}</span></span>
+            {{#if coverNote}}<span class="target-note">{{coverNote}}</span>{{/if}}
             {{#each conditional}}<span class="target-note" data-visibility="defense">{{this}}</span>{{/each}}
         </div>
         {{/each}}

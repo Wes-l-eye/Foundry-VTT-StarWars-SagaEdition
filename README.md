@@ -38,6 +38,17 @@ Somebody who drops to 0 hit points falls unconscious, or dies if that damage als
 vehicles are disabled or destroyed. The damage card offers a Force Point to survive, any healing wakes them up, and Undo
 takes everything back. The heart next to Second Wind on the character sheet heals the right amount and marks it as used.
 
+### Cover
+
+Attacks look at the map. A target behind the corner of a wall, a window, a low wall or another character gets +5 Reflex
+Defense, and the chat card says so. By the book, the attacker always gets the best corner to shoot from, an adjacent target
+has no cover, aiming ignores it, and Sniper ignores people in the way. Somebody completely behind a wall or a closed door
+has total cover and can't be attacked. The blast of a grenade goes by its own middle.
+
+A wall that blocks movement but not sight counts as low: it gives cover, but an attacker right
+behind it shoots over it. Walls that only block sight, such as smoke, give none. For anything the map doesn't show, and for improved cover
+(+10), put the cover icon on the token; the best one counts. A Gamemaster can switch the map part off in the settings.
+
 ### Limited uses and ongoing abilities
 
 Feats, talents and traits that can be used so many times per encounter or per day have a **Use** button, on the Feats tab

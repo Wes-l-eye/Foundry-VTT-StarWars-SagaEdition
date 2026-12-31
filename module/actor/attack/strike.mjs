@@ -8,11 +8,14 @@ import {
 import {attackOutcome, naturalD20, OUTCOMES, shareOfDamage} from "../../roll/roll-parts.mjs";
 import {attackCard, damageCard, postCard} from "../../chat/cards.mjs";
 import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-options.mjs";
-import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, rememberOptions} from "./attack-options.mjs";
-import {coverBonus, hasStatus, isDeniedDexterity} from "../situation.mjs";
+import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, hasFeat, rememberOptions} from "./attack-options.mjs";
+import {hasStatus, isDeniedDexterity} from "../situation.mjs";
+import {coverOf} from "../cover.mjs";
+import {tokenOf} from "../nearby.mjs";
 import {guardsAgainst, useUpBoosts} from "../../ability-use/active-boosts.mjs";
 import {capitalShipPenalty, knownSize} from "../size.mjs";
 import {specialKind} from "../../roll/special-damage.mjs";
+import {IMPROVED_COVER} from "../../roll/cover-rules.mjs";
 
 /**
  * Attacks in two steps: the attack roll is a chat card of its own, and damage is rolled from that card. The card keeps
@@ -25,17 +28,20 @@ function isArchaic(actor) {
         .some(value => `${value}`.toLowerCase() === "false");
 }
 
-function targetData(actor, attack) {
-    const token = actor.token ?? [...game.user.targets].find(t => t.actor === actor)?.document;
+function targetData(actor, attack, {tokens = [], burst} = {}) {
+    const token = tokens.find(t => t.actor === actor) ?? actor.token ?? tokenOf(actor);
+    const cover = coverOf(attack.actor, token, actor, {melee: attack.effectiveRange === "Melee Weapons", burst});
     const denied = isDeniedDexterity(actor);
     const guards = guardsAgainst(actor, [attack.actor, attack.parent, attack.operator], denied);
     return {
         uuid: actor.uuid,
         name: token?.name ?? actor.name,
         vehicle: ["vehicle", "npc-vehicle"].includes(actor.type),
-        defense: (actor.system.defense?.reflex?.total ?? 10) + guards.reduce((sum, guard) => sum + guard.value, 0),
-        flatFooted: actor.system.defense?.reflex?.defenseModifiers?.[0]?.total,
-        cover: coverBonus(actor),
+        defense: (actor.system.defense?.reflex?.total ?? 10) + cover.extra + guards.reduce((sum, guard) => sum + guard.value, 0),
+        flatFooted: (actor.system.defense?.reflex?.defenseModifiers?.[0]?.total ?? NaN) + cover.extra || undefined,
+        cover: cover.bonus,
+        totalCover: cover.total,
+        safeInCover: hasFeat(actor, "Advantageous Cover"),
         denied,
         prone: hasStatus(actor, "prone"),
         evasion: evadesAreas(actor),
@@ -62,7 +68,8 @@ function adjustDefenses(ranges, {ignoresCover, deniesDexterity}) {
         }
         if (ignoresCover && target.cover) {
             next.defense -= target.cover;
-            next.conditional.push("Cover ignored");
+            next.cover = 0;
+            next.coverIgnored = true;
         }
         return next;
     })}));
@@ -81,6 +88,15 @@ function shipOf(attack) {
     return {attacker: knownSize(ship), pointDefense: isPointDefense(attack.item)};
 }
 
+/** Everybody at the table can see who stands behind what, so this is not only for the GM. */
+function coverNote({cover, totalCover, coverIgnored, safeInCover}, area) {
+    if (totalCover) return "Total cover: out of reach";
+    if (coverIgnored) return "Cover ignored";
+    if (!cover) return "";
+    const spared = area ? (safeInCover ? ", no damage from area attacks" : ", no damage on a miss") : "";
+    return `${cover >= IMPROVED_COVER ? "Improved cover" : "Cover"}: +${cover} Reflex Defense${spared}`;
+}
+
 /** What only counts for some of the targets, so that it is not part of the roll. */
 function situate(ranges, {melee, area, proneInRoll, ship}) {
     return ranges.map(group => ({...group, targets: group.targets.map(target => {
@@ -95,7 +111,7 @@ function situate(ranges, {melee, area, proneInRoll, ship}) {
             next.conditional.push(`Small target for a capital ship: ${tooSmall} to hit`);
         }
         if (area && target.evasion) next.conditional.push("Evasion");
-        if (area && target.cover) next.conditional.push("In cover: no damage on a miss");
+        next.coverNote = coverNote(target, area);
         return next;
     })}));
 }
@@ -106,11 +122,11 @@ async function targetsByRange(attack) {
     // One target and none selected: roll anyway, and let the player choose the range.
     if (single && !game.user.targets.size) return [];
     const groups = [];
-    for (const {actors, location} of await attack.targetedActors()) {
+    for (const {actors, location, tokens, burst} of await attack.targetedActors()) {
         const {penalty, range} = await attack.getDistanceModifier(attack.actor, location);
         let group = groups.find(g => g.range === range);
-        if (!group) groups.push(group = {range, penalty, targets: []});
-        group.targets.push(...actors.map(actor => targetData(actor, attack)));
+        if (!group) groups.push(group = {range, penalty, targets: [], burst: !!burst});
+        group.targets.push(...actors.map(actor => targetData(actor, attack, {tokens, burst})));
     }
     return groups.length ? groups : [{range: "", penalty: 0, targets: []}];
 }
@@ -141,7 +157,7 @@ export function resolveGroups(attack, roll, context) {
                     ...target,
                     margin: total - target.defense,
                     outcome: attackOutcome({
-                        total, defense: target.defense, evasion: target.evasion, cover: !!target.cover,
+                        total, defense: target.defense, evasion: target.evasion, cover: !!target.cover, outOfReach: !!target.totalCover, safeInCover: !!target.safeInCover,
                         harmlessMiss: ion && !!target.ionHarmless,
                         autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical && !(archaic && target.vehicle && !target.archaic),
                         area: context.area
@@ -196,12 +212,19 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     const choices = ranges.length ? [] : rangeChoices(attack);
     const base = attack.attackRoll;
     if (!base) return null;
+    // Nobody can be attacked through a wall. The blast of a grenade may still reach somebody else.
+    const everyone = ranges.flatMap(g => g.targets);
+    if (everyone.length && everyone.every(t => t.totalCover) && !ranges.some(g => g.burst)) {
+        const names = everyone.map(t => t.name).join(", ");
+        ui.notifications.warn(`${names} ${everyone.length > 1 ? "have" : "has"} total cover, so ${attack.actor.name} can't attack ${everyone.length > 1 ? "any of them" : "from here"}.`);
+        return null;
+    }
 
     const options = attackOptions(attack, {remembered: carry.remembered, fullAttack: carry.fullAttack});
     const known = ranges.length === 1 ? ranges[0] : null;
     let picked = null;
     if (!skipDialog && wantsDialog("check")) {
-        const names = ranges.flatMap(g => g.targets.map(t => t.name));
+        const names = ranges.flatMap(g => g.targets.map(t => t.totalCover ? `${t.name} (total cover)` : (t.cover ? `${t.name} (cover +${t.cover})` : t.name)));
         picked = await promptRoll({
             title: attack.name,
             subtitle: names.length ? `Against ${names.join(", ")}` : (label || "No target selected"),
