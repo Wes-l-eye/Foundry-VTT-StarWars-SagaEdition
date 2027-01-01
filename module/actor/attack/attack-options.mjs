@@ -5,6 +5,7 @@ import {darkSideOf, hasStatus, isDeniedDexterity} from "../situation.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {canFight, squaresBetween, tokenOf} from "../nearby.mjs";
 import {attackBoosts} from "../../ability-use/active-boosts.mjs";
+import {zealousAlly} from "../../ability-use/nearby-boosts.mjs";
 import {ENDINGS} from "../../active-effect/effect-ending.mjs";
 import {featOptions, hitEffects} from "../../roll/feat-options.mjs";
 import {splitTerms} from "../../roll/roll-parts.mjs";
@@ -149,7 +150,7 @@ function weaponTypesOf(attack) {
 }
 
 /** What can be chosen for this attack. */
-export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
+export function attackOptions(attack, {remembered, fullAttack = false, first = true} = {}) {
     const item = attack.item;
     const attacker = attack.operator;
     if (!item || !attacker) return [];
@@ -167,7 +168,7 @@ export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
     const token = tokenOf(attack.actor);
     const sneakAttack = getInheritableAttribute({entity: attacker, attributeKey: "sneakAttack", reduce: "VALUES"}) ?? [];
     const unarmed = !!attack.isUnarmed;
-    const boosts = attackBoosts(attacker, targets.map(t => t.actor), {melee, unarmed});
+    const boosts = attackBoosts(attacker, targets, {melee, unarmed, first});
     const victim = target?.actor;
     return [...featOptions({
         feats: featNames(attacker),
@@ -230,7 +231,8 @@ export function attackHitEffects(attack, {aimed = false} = {}) {
         melee: !vehicleWeapon && isMelee(attack.item),
         ranged: vehicleWeapon || isRanged(attack.item),
         vehicleWeapon,
-        aimed
+        aimed,
+        zeal: zealousAlly(attacker)
     });
 }
 

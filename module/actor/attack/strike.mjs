@@ -43,6 +43,7 @@ function targetData(actor, attack, {tokens = [], burst} = {}) {
         defense: (actor.system.defense?.reflex?.total ?? 10) + cover.extra + guards.reduce((sum, guard) => sum + guard.value, 0),
         flatFooted: (actor.system.defense?.reflex?.defenseModifiers?.[0]?.total ?? NaN) + cover.extra || undefined,
         cover: cover.bonus,
+        coverFromAllies: cover.fromAllies,
         totalCover: cover.total,
         concealed: concealmentOf(attack.actor, token, actor, {melee}),
         safeInCover: hasFeat(actor, "Advantageous Cover"),
@@ -93,10 +94,11 @@ function shipOf(attack) {
 }
 
 /** Everybody at the table can see who stands behind what, so this is not only for the GM. */
-function coverNote({cover, totalCover, coverIgnored, safeInCover}, area) {
+function coverNote({cover, totalCover, coverIgnored, safeInCover, coverFromAllies}, area) {
     if (totalCover) return "Total cover: out of reach";
     if (coverIgnored) return "Cover ignored";
     if (!cover) return "";
+    if (coverFromAllies) return `Command Cover: +${cover} Reflex Defense`;
     const spared = area ? (safeInCover ? ", no damage from area attacks" : ", no damage on a miss") : "";
     return `${cover >= IMPROVED_COVER ? "Improved cover" : "Cover"}: +${cover} Reflex Defense${spared}`;
 }
@@ -168,7 +170,7 @@ export function resolveGroups(attack, roll, context) {
                     ...target,
                     margin: total - target.defense,
                     outcome: attackOutcome({
-                        total, defense: target.defense, evasion: target.evasion, cover: !!target.cover, outOfReach: !!target.totalCover, safeInCover: !!target.safeInCover,
+                        total, defense: target.defense, evasion: target.evasion, cover: !!target.cover && !target.coverFromAllies, outOfReach: !!target.totalCover, safeInCover: !!target.safeInCover,
                         harmlessMiss: ion && !!target.ionHarmless,
                         autoHit: context.autoHit, autoMiss: context.autoMiss, critical: context.critical && !(archaic && target.vehicle && !target.archaic),
                         area: context.area
@@ -231,7 +233,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         return null;
     }
 
-    const options = attackOptions(attack, {remembered: carry.remembered, fullAttack: carry.fullAttack});
+    const options = attackOptions(attack, {remembered: carry.remembered, fullAttack: carry.fullAttack, first: !carry.volley});
     const known = ranges.length === 1 ? ranges[0] : null;
     let picked = null;
     if (!skipDialog && wantsDialog("check")) {
@@ -336,12 +338,13 @@ function featDamage({bonusDamage = [], ranges}) {
 }
 
 /** What the attacker's talents will do when this damage is applied. */
-function effectNotes({threshold = 0, reduction = 0, steps = [], notes = []} = {}) {
+function effectNotes({threshold = 0, reduction = 0, steps = [], notes = [], zeal = ""} = {}) {
     const when = {denied: "if it had no Dexterity bonus", damage: "if it takes damage", threshold: "if its Damage Threshold is reached"};
     return [
         ...(threshold ? [`Damage Threshold counts as ${threshold} lower`] : []),
         ...(reduction ? [`Damage Reduction counts as ${reduction} lower`] : []),
         ...steps.map(step => `${step.label}: one step down ${when[step.when]}${step.vehicles ? ", vehicles only" : ""}`),
+        ...(zeal ? [`Inspire Zeal (${zeal}): one step further if the target moves down the condition track`] : []),
         ...notes
     ];
 }

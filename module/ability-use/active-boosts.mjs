@@ -1,4 +1,5 @@
 import {boostOptions} from "./boosts.mjs";
+import {attackNear, skillNear} from "./nearby-boosts.mjs";
 
 /** What is going on for a character right now, for the windows before a roll. See boosts.mjs for what it gives. */
 
@@ -21,15 +22,15 @@ function boostsOf(actor, targets = []) {
     });
 }
 
-export const attackBoosts = (actor, targets, {melee, unarmed}) =>
-    boostOptions(boostsOf(actor, targets), {kind: "attack", melee, unarmed});
+export const attackBoosts = (actor, targets, {melee, unarmed, first = true}) =>
+    boostOptions([...boostsOf(actor, targets.map(t => t.actor)), ...attackNear(actor, targets, {first})], {kind: "attack", melee, unarmed});
 
 /** Bonuses on skill checks. Anything else that is rolled gets none. */
 export function skillBoosts(actor, title) {
     const name = `${title ?? ""}`.trim().toLowerCase();
     const isSkill = name === "use the force"
         || Object.values(actor.system?.skills ?? {}).some(skill => `${skill?.label ?? ""}`.trim().toLowerCase() === name);
-    return isSkill ? boostOptions(boostsOf(actor), {kind: "skill"}) : [];
+    return isSkill ? boostOptions([...boostsOf(actor), ...skillNear(actor, title)], {kind: "skill"}) : [];
 }
 
 /** Some bonuses are for one roll only. */

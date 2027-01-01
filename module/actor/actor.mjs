@@ -4,6 +4,7 @@ import {returnSecondWind} from "./second-wind.mjs";
 import {hasStatus} from "./situation.mjs";
 import {hasFeat} from "./attack/attack-options.mjs";
 import {energyResistance} from "../ability-use/active-boosts.mjs";
+import {reductionNear} from "../ability-use/nearby-boosts.mjs";
 import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {pictureVehicle} from "./data/vehicle-picture.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
@@ -1565,6 +1566,13 @@ class SWSEActor extends Actor {
                         totalDamage = Math.max(totalDamage - reduction, 0)
                     }
                 }
+                const near = totalDamage > 0 ? reductionNear(this) : 0;
+                const best = Math.max(0, ...damageReductions.map(dr => toNumber(dr.value)));
+                const shared = Math.max(near - Math.max((options.effects?.reduction ?? 0) - best, 0), 0);
+                if (shared) {
+                    totalDamage = Math.max(totalDamage - shared, 0);
+                    lines.push(`Strength in Numbers takes off up to ${shared}`);
+                }
             }
         }
 
@@ -1588,11 +1596,14 @@ class SWSEActor extends Actor {
         const talents = vehicle || ["character", "npc"].includes(this.type)
             ? stepsTaken(options.effects?.steps, {denied: options.denied, damage: totalDamage, beatsThreshold: effect.reached, vehicle}) : [];
         lines.push(...talents.map(name => `${name}: one step down the condition track`));
+        const moved = (options.affectDamageThreshold ? effect.steps : 0) + talents.length + (options.steps ?? 0);
+        const further = moved > 0 && options.effects?.zeal ? 1 : 0;
+        if (further) lines.push(`Inspire Zeal (${options.effects.zeal}): one more step down the condition track`);
 
         await this._postDamage({
             damage: totalDamage,
             shields: shieldChange,
-            steps: (options.affectDamageThreshold ? effect.steps : 0) + talents.length + (options.steps ?? 0),
+            steps: moved + further,
             lines, messageMode: options.messageMode,
             fate: effect.fate ? {id: effect.fate, spared: !!effect.spared} : null
         });

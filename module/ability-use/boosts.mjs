@@ -24,6 +24,7 @@
  *     suppress                types of bonuses that stop counting; `attackOnly`: for attacks
  *     changes                 ordinary changes, for what always counts
  */
+import {TEAM_BONUS, TEAM_FEATS} from "./nearby-rules.mjs";
 
 const change = (key, value) => ({key, type: "add", value: `${value}`});
 const DEFENSES = {Reflex: "reflexDefenseBonus", Fortitude: "fortitudeDefenseBonus", Will: "willDefenseBonus"};
@@ -183,7 +184,7 @@ const sameType = (a, b) => a.type && a.type === b.type;
 
 /**
  * What of all this counts for one roll, as options for the window.
- * @param boosts {{id, name, give, against, hits}[]} what is going on for whoever rolls. `hits` says for a boost against
+ * @param boosts {{id, name, give, against, hits, note, onSheet}[]} what is going on for whoever rolls. `hits` says for a boost against
  *     one opponent whether that is the target: true, false, or null when it isn't known
  * @param roll {{kind: "attack"|"skill", melee: boolean, unarmed: boolean}}
  */
@@ -203,11 +204,14 @@ export function boostOptions(boosts, roll) {
             && (value(other) > value(b) || (value(other) === value(b) && j < i)));
         const bonus = b.bonus && !better(o => o.bonus) ? b.bonus : 0;
         const damage = b.damage && (/d/.test(b.damage) || !better(flat)) ? b.damage : "";
+        // A team feat is already on the sheet, so only what goes beyond that is left to add.
+        const more = bonus - (bonus > 0 ? Math.max(0, ...fits.filter(o => o === b || sameType(o, b)).map(o => o.onSheet ?? 0)) : 0);
+        const beyond = bonus > 0 ? Math.max(more, 0) : bonus;
         return {
             id: `boost-${b.id}`, label: b.name, boost: b.id, usedUp: !!b.give.next, shots: 1, checked: b.hits !== null,
-            note: [damage ? `+${damage} damage` : "", b.type ? `${b.type} bonus` : "", b.hits === null ? `against ${b.against}` : ""]
+            note: [b.note ?? "", damage ? `+${damage} damage` : "", b.type ? `${b.type} bonus` : "", b.hits === null ? `against ${b.against}` : ""]
                 .filter(s => !!s).join(", "),
-            attack: bonus ? [{label: b.name, value: `+${bonus}`}] : [],
+            attack: beyond ? [{label: b.name, value: `${beyond > 0 ? "+" : ""}${beyond}`}] : [],
             damage: damage ? [{label: b.name, value: `+${damage}`}] : []
         };
     }).filter(option => option.attack.length || option.damage.length);
@@ -221,6 +225,7 @@ export function boostOptions(boosts, roll) {
 const ALWAYS = {
     "Strong in the Force": [change("forceDieSize", 8)],
     "Expert Grappler": [change("grappleBonus", 2)],
+    ...Object.fromEntries(Object.entries(TEAM_FEATS).map(([feat, skill]) => [feat, [change("skillBonus", `${skill}:${TEAM_BONUS}`)]])),
     "Fortified Body": ["Disease", "Poison", "Radiation"].map(name => change("immunity", name))
 };
 

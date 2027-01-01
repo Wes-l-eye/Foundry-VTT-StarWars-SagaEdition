@@ -1,5 +1,6 @@
 import {COVER, IMPROVED_COVER, cornersOf, findCover, nearestSquare} from "../roll/cover-rules.mjs";
 import {canFight, squaresBetween, tokenOf} from "./nearby.mjs";
+import {commandCoverOf} from "../ability-use/nearby-boosts.mjs";
 import {coverBonus, hasStatus} from "./situation.mjs";
 
 /** What the map says about cover: walls, windows, low walls, closed doors and everybody who stands in the way. */
@@ -46,14 +47,17 @@ function barrierTest(level, elevation, attacker) {
  * @param actor {SWSEActor} the target
  * @param options.melee {boolean}
  * @param options.burst {{x, y}|undefined} the center of a grenade's burst: that is where its blast comes from
- * @return {{bonus: number, total: boolean, extra: number}} extra: what is not part of its Reflex Defense yet
+ * @return {{bonus: number, total: boolean, extra: number, fromAllies: boolean}} extra: what is not
+ *     part of its Reflex Defense yet. fromAllies: it is only a bonus from Command Cover, which stops no blast
  */
 export function coverOf(attacker, target, actor, {melee = false, burst} = {}) {
     const worn = coverBonus(actor);
     if (hasStatus(actor, "totalCover")) return {bonus: worn, total: true, extra: 0};
     const found = game.settings.get("swse", "coverFromMap") ? mapCover(attacker, target, {melee, burst}) : {bonus: 0, total: false};
-    const bonus = Math.max(worn, found.bonus);
-    return {bonus, total: found.total, extra: bonus - worn};
+    const lent = commandCoverOf(actor);
+    const real = Math.max(worn, found.bonus);
+    const bonus = Math.max(real, lent);
+    return {bonus, total: found.total, extra: bonus - worn, fromAllies: !real && lent > 0};
 }
 
 function mapCover(attacker, target, {melee, burst}) {

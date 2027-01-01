@@ -292,7 +292,8 @@ export function resolveOptions(options, chosen = {}) {
  * @param a.melee {boolean}
  * @param a.ranged {boolean}
  * @param a.aimed {boolean}
- * @return {{threshold: number, reduction: number, notes: string[],
+ * @param a.zeal {string} the ally with Inspire Zeal who sees it
+ * @return {{threshold: number, reduction: number, notes: string[], zeal: string,
  *     steps: {label: string, when: "denied"|"damage"|"threshold", vehicles: boolean}[]}} `vehicles`: only against those
  */
 export function hitEffects(a) {
@@ -304,7 +305,7 @@ export function hitEffects(a) {
     if (a.ranged && a.aimed && has("Debilitating Shot")) steps.push({label: "Debilitating Shot", when: "damage"});
     if (has("System Hit")) steps.push({label: "System Hit", when: "threshold", vehicles: true});
     const notes = a.ranged && a.aimed && has("Knockdown Shot") ? ["Knockdown Shot: the target falls prone, unless it is two sizes larger or more"] : [];
-    return {threshold: a.devastating || 0, reduction: a.penetrating || 0, steps, notes};
+    return {threshold: a.devastating || 0, reduction: a.penetrating || 0, steps, notes, zeal: a.zeal || ""};
 }
 
 /** The talents that move this target down the condition track, one step each. */
