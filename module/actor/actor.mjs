@@ -9,6 +9,7 @@ import {migrateMounts, mountStation} from "./data/legacy.mjs";
 import {pictureVehicle} from "./data/vehicle-picture.mjs";
 import {correctVehicle} from "./data/vehicle-corrections.mjs";
 import {resolveShield} from "./health.mjs";
+import {isPremade} from "./npc-page.mjs";
 import {
     ALPHA_FINAL_NAME,
     COMMMA_LIST,
@@ -165,6 +166,10 @@ class SWSEActor extends Actor {
     /** @override */
     async _preCreate(data, options, user) {
         if (await super._preCreate(data, options, user) === false) return false;
+        // A premade character is an NPC: every token on the map then has hit points of its own.
+        if (this.type === "character" && !options.pack && isPremade(this._stats.compendiumSource)) {
+            this.updateSource({"system.settings.isNPC": true, "prototypeToken.actorLink": false, "flags.swse.npcMarked": true});
+        }
         if (!["vehicle", "npc-vehicle"].includes(this.type) || options.pack) return;
         // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0. Macros and
         // modules often copy them without saying where they came from, so anything but a copy of a vehicle that was
@@ -183,6 +188,33 @@ class SWSEActor extends Actor {
         correctVehicle(source);
         pictureVehicle(source);
         return super.migrateData(source);
+    }
+
+    /**
+     * NPCs are characters with a mark, so Foundry can't give them a sheet of their own by type. A sheet someone chose
+     * for this actor, or a default sheet from a module, comes first.
+     * @override
+     */
+    _getSheetClass() {
+        const cls = super._getSheetClass();
+        const sheets = SWSEActor.npcSheets;
+        if (!sheets || cls !== sheets.full || !["character", "npc"].includes(this.type) || !this.isNPC) return cls;
+        const chosen = this.flags.core?.sheetClass;
+        if (chosen && chosen in (CONFIG.Actor.sheetClasses[this.type] ?? {})) return cls;
+        return game.settings.get("swse", "npcSheet") ? sheets.npc : cls;
+    }
+
+    /** Marked as an NPC, or a premade from before they were marked that no player owns. */
+    get isNPC() {
+        if (this.system.settings?.isNPC) return true;
+        return !this.flags.swse?.npcMarked && !this.hasPlayerOwner && !game.users?.some(user => user.character?.id === this.id)
+            && isPremade(this._stats.compendiumSource ?? (this.pack ? this.uuid : null));
+    }
+
+    /** @override The mark or the setting may have changed since the sheet was last opened. */
+    get sheet() {
+        if (this._sheet && !this._sheet.rendered && this._sheet.constructor !== this._getSheetClass()) this._sheet = null;
+        return super.sheet;
     }
 
     /**

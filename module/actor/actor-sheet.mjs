@@ -1196,7 +1196,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
     _onToggleUse(event) {
         event.preventDefault();
         event.stopPropagation();
-        const li = event.currentTarget.closest(".item");
+        const li = event.currentTarget.closest("[data-item-id]");
         this.actor.items.get(li.dataset.itemId).toggleUse(
             event.currentTarget.dataset.name, event.currentTarget.checked);
     }

@@ -59,48 +59,12 @@
 
                 {{!-- Inventory --}}
                 <div class="tab items" data-group="primary" data-tab="equipment">
-                    <div>
-                        <h2>
-                            <label class="resource-label">Equipment
-                                <a data-action="compendium" data-type="Item" data-pack="swse.armor"
-                                   data-action-target="swse.armor"
-                                   title="Armor"><i
-                                        class="fas fa-folder-plus"></i></a>
-                                <a data-action="compendium" data-type="Item" data-pack="swse.weapons"
-                                   data-action-target="swse.weapons"
-                                   title="Weapons"><i
-                                        class="fas fa-folder-plus"></i></a>
-                                <a data-action="compendium" data-type="Item" data-pack="swse.equipment"
-                                   data-action-target="swse.equipment"
-                                   title="Equipment"><i
-                                        class="fas fa-folder-plus"></i></a>
-                            <a data-action="compendium" data-type="Item" data-pack="swse.templates"
-                               data-action-target="swse.templates"
-                               title="Templates"><i
-                                    class="fas fa-folder-plus"></i></a></label>
-                        </h2>
-                    </div>
-                    <div title="Strain Capacity: {{actor.weight.strainCapacity}}; Maximum Capacity: {{actor.weight.maximumCapacity}}">{{actor.weight.carriedWeight}}/{{actor.weight.heavyLoad}} kgs</div>
-                    <div class="grid-2col">
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="unequipped" label="Unequipped" items=actor.unequipped draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="equipped" label="Equipped" items=actor.equipped draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
-                    </div>
-
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="general-equipment" label="General Equipment" items=actor.inventory quickCreate="equipment" createNew="equipment"  draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
-
-                    {{> 'systems/swse/templates/credits/credit-chip.hbs'}}
-
+                    {{> 'systems/swse/templates/actor/sheet/inventory.hbs'}}
                 </div>
 
                 {{!-- The Force --}}
                 <div class="tab items" data-group="primary" data-tab="force">
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forcePowers" bigLabel="Force Powers" items=actor.powers draggable=false quantity=true rollable="@UseTheForce" usable=true delete="always" description="expandable" searchable=true createNew='forcePower' quickCreate='forcePower' compendiumFilter='-type:forcePower'}}
-
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forceSecrets" bigLabel="Force Secrets" items=actor.secrets draggable=false quantity=false delete="always" description="expandable" fields=(arr "Prerequisites") compendiumFilter='-type:forceSecret'}}
-
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forceTechniques" bigLabel="Force Techniques" items=actor.techniques draggable=false quantity=false delete="always" description="expandable" fields=(arr "Prerequisites") compendiumFilter='-type:forceTechnique'}}
-
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forceRegimens" bigLabel="Force Regimens" items=actor.regimens draggable=false quantity=false delete="always" description="expandable" fields=(arr "Prerequisites") compendiumFilter='-type:forceRegimen'}}
+                    {{> 'systems/swse/templates/actor/sheet/force.hbs'}}
                 </div>
 
                 {{!-- Skills --}}
@@ -133,49 +97,14 @@
 
                 {{!-- Effects --}}
                 <div class="tab modes" data-group="primary" data-tab="modes">
-                    <div class="section-header flexrow sheet-section">
-                        <div class="entry">Active Effects</div>
-                        <div class="section-header-controls">
-                            <a class="control" data-action="effect-control" data-type="add-mode"><i class="far fa-plus-square"></i></a>
-                        </div>
-                    </div>
-                    <ol class="items-list">
-                        {{#each actor.effects as |mode id|}}
-                            <li class="item flexrow draggable effect{{#if mode.isDisabled}} disabled{{/if}}" data-effect-id="{{mode._id}}" data-uuid="{{mode.uuid}}">
-                                <div class="item-image"><img src="{{mode.img}}" title="{{localize mode.name}}" width="24" height="24"/>
-                                </div>
-                                <h4 class="item-name">{{localize mode.name}}
-
-                                    {{#if @root.options.debug}}
-                                        {{mode.id}} - source: {{mode.system}}
-                                    {{/if}}
-                                </h4>
-                                <div>{{#if mode.hasLinks}}<i class="fas fa-link" title="Has Links"></i>{{/if}}</div>
-                                <div class="item-controls">
-                                    <input type="checkbox" {{#unless mode.disabled}}checked{{/unless}} data-type="disable" data-action="effect-control" data-effect-id="{{mode._id}}">
-                                    <a data-type="view" data-action="effect-control" data-effect-id="{{mode._id}}" class="item-control" title="Edit Item"><i class="fas fa-edit"></i></a>
-                                    <a data-type="delete" data-action="effect-control" data-effect-id="{{mode._id}}" class="item-control" title="Delete Item"><i class="fas fa-trash"></i></a>
-                                </div>
-                            </li>
-                        {{else}}
-                            <li class="strikes-empty">No effects right now.</li>
-                        {{/each}}
-                    </ol>
+                    {{> 'systems/swse/templates/actor/sheet/effects.hbs'}}
                     <h2 class="sheet-section">Changes</h2>
                     {{> 'systems/swse/templates/change/change-list.hbs' changes=actor.changes modes=modes changepath='system.changes'}}
                 </div>
 
                 {{!-- Biography and Affiliations --}}
                 <div class="tab biography" data-group="primary" data-tab="description">
-                    <h2 class="sheet-section">Notes</h2>
-                    {{#if editable}}<prose-mirror name="system.details.description" value="{{actor._source.system.details.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
-                    {{!-- Only imported stat blocks have a biography besides the notes --}}
-                    {{#if actor._source.system.details.biography}}
-                    {{#if editable}}<prose-mirror name="system.details.biography" value="{{actor._source.system.details.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.biography}}}</div>{{/if}}
-                    {{/if}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="affiliations" bigLabel="Affiliations" items=actor.affiliations draggable=false delete="always" description="expandable" quickCreate='affiliation' compendiumFilter='-type:affiliation'}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" quickCreate='language'}}
-
+                    {{> 'systems/swse/templates/actor/sheet/notes.hbs'}}
                 </div>
 
                 {{!-- Settings --}}

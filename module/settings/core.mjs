@@ -79,6 +79,15 @@ function systemOptions() {
         type: Boolean
     });
 
+    game.settings.register("swse", "npcSheet", {
+        name: "Open NPCs on a short sheet",
+        hint: "Characters marked as NPC open on one page with what you need in a fight. Its Full Sheet button opens the character sheet. When off, NPCs open on the character sheet.",
+        scope: "world",
+        config: true,
+        default: true,
+        type: Boolean
+    });
+
     game.settings.register("swse", "coverFromMap", {
         name: "Work out cover from the map",
         hint: "Walls, closed doors, windows, low walls and characters in the way give +5 Reflex Defense by themselves, and nobody can be attacked through a wall. When off, only the cover icons on a token count.",

@@ -1,0 +1,13 @@
+{{!-- One ability or Force power: click the name to read it here --}}
+<details class="npc-ability{{#if ability.used}} used{{/if}}" data-fold="{{ability.id}}" data-item-id="{{ability.id}}">
+    <summary>
+        <img src="{{ability.img}}" alt=""/>
+        <span class="npc-ability-name">{{ability.name}}{{#if ability.per}}<small>Per {{ability.per}}{{#if ability.count}}: {{ability.count}}{{/if}}</small>{{/if}}</span>
+        {{#if ability.power}}
+            <span class="npc-uses" data-tooltip="Uses. A tick means it has been used">{{#times ability.max}}<input data-action="toggle-use" type="checkbox" aria-label="Used" data-id="{{../ability.id}} uses {{this}}" data-name="system.uses.{{this}}" {{#if (lookup ../ability.uses this)}}checked{{/if}}/>{{/times}}</span>
+            <button type="button" class="rollable" data-key="@UseTheForce" data-label="Use the Force for {{ability.name}}" data-item-id="{{ability.id}}">Use</button>
+        {{/if}}
+        {{#if ability.usable}}<button type="button" data-action="use-ability" data-item-id="{{ability.id}}">Use</button>{{/if}}
+    </summary>
+    <div class="npc-text"></div>
+</details>

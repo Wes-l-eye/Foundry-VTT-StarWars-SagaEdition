@@ -160,6 +160,16 @@ The GM can hide any condition, faction, progress or achievement from the players
 
 Players own a new party, so that they can use the stash. To let them only look, change it with Configure Ownership.
 
+### NPCs
+
+NPCs open on a short sheet with what a GM needs in a fight: hit points, defenses, condition, trained skills, attacks, Force powers and abilities, each with its button. Click the name of an ability to read it. **Full Sheet** opens the character sheet, for building or changing an NPC.
+
+- **Who counts as an NPC:** every premade character, and any character with **Is NPC** ticked in the Settings tab of the character sheet.
+- **Each token has its own hit points.** Drop four stormtroopers on the map and each one is hurt on its own. Premades already in your world still share them: tick **Is NPC**, or bring them in from the compendium again.
+- **A premade for a player:** choose it as the player's character and it becomes an ordinary character again.
+- To use the character sheet for all NPCs, turn off **Open NPCs on a short sheet** in the system settings. For one NPC, choose a sheet with the sheet button at the top of its window.
+- Players with limited permission see only the picture and the name.
+
 ### Loads
 
 With **Enable encumbrance by weight** on, a heavy load lowers speed to three quarters and gives -10 on the affected skills.

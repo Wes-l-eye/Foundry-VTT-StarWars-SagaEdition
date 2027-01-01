@@ -1,0 +1,30 @@
+<div>
+    <h2>
+        <label class="resource-label">Equipment
+            <a data-action="compendium" data-type="Item" data-pack="swse.armor"
+               data-action-target="swse.armor"
+               title="Armor"><i
+                    class="fas fa-folder-plus"></i></a>
+            <a data-action="compendium" data-type="Item" data-pack="swse.weapons"
+               data-action-target="swse.weapons"
+               title="Weapons"><i
+                    class="fas fa-folder-plus"></i></a>
+            <a data-action="compendium" data-type="Item" data-pack="swse.equipment"
+               data-action-target="swse.equipment"
+               title="Equipment"><i
+                    class="fas fa-folder-plus"></i></a>
+        <a data-action="compendium" data-type="Item" data-pack="swse.templates"
+           data-action-target="swse.templates"
+           title="Templates"><i
+                class="fas fa-folder-plus"></i></a></label>
+    </h2>
+</div>
+<div title="Strain Capacity: {{actor.weight.strainCapacity}}; Maximum Capacity: {{actor.weight.maximumCapacity}}">{{actor.weight.carriedWeight}}/{{actor.weight.heavyLoad}} kgs</div>
+<div class="grid-2col">
+    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="unequipped" label="Unequipped" items=actor.unequipped draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
+    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="equipped" label="Equipped" items=actor.equipped draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
+</div>
+
+{{> 'systems/swse/templates/actor/parts/item-list.hbs' container="general-equipment" label="General Equipment" items=actor.inventory quickCreate="equipment" createNew="equipment"  draggable=true quantity=true delete="always" acceptsTemplates=true searchable=true}}
+
+{{> 'systems/swse/templates/credits/credit-chip.hbs'}}

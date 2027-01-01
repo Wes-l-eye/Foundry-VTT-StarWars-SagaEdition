@@ -4,6 +4,7 @@ import {registerAbilityUse, restoreUses, useAbility} from "./ability-use/ability
 import {initializeStatusEffects, SWSE} from "./common/config.mjs";
 import SWSEActor, {getEntityKey} from "./actor/actor.mjs";
 import {SWSEActorSheet} from "./actor/actor-sheet.mjs";
+import {SWSENpcSheet} from "./actor/npc-sheet.mjs";
 import {SWSEItem} from "./item/item.mjs";
 import {SWSEItemSheet} from "./item/item-sheet.mjs";
 import {registerSystemSettings} from "./settings/core.mjs";
@@ -119,6 +120,12 @@ Hooks.once('init', async function () {
         types: ["character", "npc", "vehicle", "npc-vehicle", "computer"],
         makeDefault: true
     });
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSENpcSheet, {
+        label: "SWSE NPC Sheet",
+        types: ["character", "npc"],
+        canBeDefault: false
+    });
+    SWSEActor.npcSheets = {full: SWSEActorSheet, npc: SWSENpcSheet};
     foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEPartySheet, {
         label: "SWSE Party Sheet",
         types: ["party"],
@@ -149,6 +156,12 @@ Hooks.once('init', async function () {
         'systems/swse/templates/actor/parts/actor-gravity.hbs',
         'systems/swse/templates/actor/sheet/sidebar.hbs',
         'systems/swse/templates/actor/sheet/actions.hbs',
+        'systems/swse/templates/actor/sheet/combat-actions.hbs',
+        'systems/swse/templates/actor/sheet/inventory.hbs',
+        'systems/swse/templates/actor/sheet/force.hbs',
+        'systems/swse/templates/actor/sheet/effects.hbs',
+        'systems/swse/templates/actor/sheet/notes.hbs',
+        'systems/swse/templates/actor/sheet/npc-ability.hbs',
         'systems/swse/templates/actor/sheet/strike-row.hbs',
         'systems/swse/templates/actor/parts/actor-portrait.hbs',
         'systems/swse/templates/actor/parts/actor-darkside.hbs',
@@ -211,6 +224,13 @@ Hooks.once('init', async function () {
         //         received: req.body
         //     });
         // });
+});
+
+// A premade that somebody plays is no NPC any more: it gets the character sheet, and its tokens share its hit points.
+Hooks.on("updateUser", (user, changes) => {
+    if (!changes.character || !game.users.activeGM?.isSelf) return;
+    const actor = game.actors.get(changes.character);
+    if (actor?.type === "character" && actor.system.settings.isNPC) return actor.update({"system.settings.isNPC": false, "prototypeToken.actorLink": true});
 });
 
 Hooks.once("ready", () => {
