@@ -1,9 +1,10 @@
+import {hasFeat} from "../actor/attack/attack-options.mjs";
 import {isDeniedDexterity} from "../actor/situation.mjs";
-import {rebuildAttack, rollDamage} from "../actor/attack/strike.mjs";
+import {damageOf, damageTotal, rebuildAttack, rebuildDamage, rollDamage} from "../actor/attack/strike.mjs";
 import {buildCheck} from "../roll/check.mjs";
-import {copyRoll, naturalD20, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
+import {copyRoll, naturalD20, rerollDice, OUTCOMES, shareOfDamage} from "../roll/roll-parts.mjs";
 import {postCard} from "./cards.mjs";
-import {answerRequest, onRenderRequest, recordAnswer} from "../party/party-check.mjs";
+import {answerRequest, onRenderRequest, recordAnswer, rollMemberSkill} from "../party/party-check.mjs";
 import {applyHazard} from "../party/afflictions.mjs";
 import {undoRest} from "../party/party-rest.mjs";
 import {showOngoing} from "../ability-use/ability-use.mjs";
@@ -43,6 +44,22 @@ export function registerChatMessages() {
         }
         return true;
     };
+    // A reroll that touches somebody else's card or character.
+    CONFIG.queries["swse.reroll"] = async ({messageId, key, keep}, {user}) => {
+        const message = game.messages.get(messageId);
+        const found = message ? rerollsOn(message, user) : null;
+        const offer = found?.offers.find(o => o.key === key && o.keep === keep);
+        if (!offer) return false;
+        await rerollMessage(message, offer.keep, {...found, offer});
+        return true;
+    };
+    for (const hook of ["createActiveEffect", "deleteActiveEffect", "updateActiveEffect", "updateActor"]) Hooks.on(hook, () => tidyRerolls());
+    // Who stands where is only known once the map is there, and chat is drawn before that.
+    Hooks.on("canvasReady", () => {
+        for (const message of game.messages.contents.slice(-30)) {
+            document.querySelectorAll(`.chat-message[data-message-id="${message.id}"]`).forEach(html => showRerolls(message, html, event => onAction(event, message)));
+        }
+    });
     Hooks.once("ready", () => game.messages.forEach(message => resolvePending(message)));
 }
 
@@ -51,12 +68,9 @@ export function registerChatMessages() {
 /* -------------------------------------------- */
 
 function onRender(message, html) {
-    showRerolls(message, html);
+    showRerolls(message, html, event => onAction(event, message));
     const context = contextOf(message);
-    if (!context) {
-        listen(message, html);
-        return;
-    }
+    if (!context) return;
     if (context.type === "check-request") onRenderRequest(message, html);
     const hide = {
         gm: !game.user.isGM,
@@ -69,14 +83,10 @@ function onRender(message, html) {
         if (hide[el.dataset.visibility]) el.remove();
     });
     if (html.querySelector(".swse-card")) html.classList.add("swse-message");
-    listen(message, html);
+    html.querySelectorAll("[data-swse-action]:not(.swse-rerolls *)").forEach(el =>
+        el.addEventListener("click", event => onAction(event, message)));
     html.querySelectorAll('[data-action="apply-attack"]').forEach(el =>
         el.addEventListener("click", applyLegacyAttack));
-}
-
-function listen(message, html) {
-    html.querySelectorAll("[data-swse-action]").forEach(el =>
-        el.addEventListener("click", event => onAction(event, message)));
 }
 
 /** Draw the attack cards in chat again, after a setting changed what they show. */
@@ -117,7 +127,7 @@ async function onAction(event, message) {
 /** Something came of this attack, so it can no longer be rolled again. */
 async function settle(message, result) {
     const context = contextOf(message);
-    if (result === null || context?.type !== "attack-roll" || context.resolved || !message.canUserModify(game.user, "update")) return;
+    if (result === null || !["attack-roll", "damage-roll"].includes(context?.type) || context.resolved || !message.canUserModify(game.user, "update")) return;
     await message.update({"flags.swse.context.resolved": true});
 }
 
@@ -242,8 +252,7 @@ async function replaceRoll(message, roll, changes) {
         ui.notifications.warn("The weapon or character for this roll no longer exists.");
         return;
     }
-    await postCard({actor, token: actor.token, messageMode: context.messageMode, ...built});
-    await message.delete();
+    await replaceCard(message, {...built, actor});
     const combatant = context.initiative ? fromUuidSync(context.initiative) : null;
     if (combatant) await combatant.combat.setInitiative(combatant.id, roll.total);
     if (built.flags?.power || contextOf(message)?.power) await usePower(built.flags, {again: true, quiet: true});
@@ -267,15 +276,38 @@ async function useReroll(message, key, keep) {
         ui.notifications.warn("That can't be used for this roll any more.");
         return;
     }
-    await rerollMessage(message, offer.keep, {actor: found.actor, offer});
+    if (offer.holder.isOwner && found.actor.isOwner && message.canUserModify(game.user, "delete")) {
+        await rerollMessage(message, offer.keep, {...found, offer});
+        return;
+    }
+    if (!game.users.activeGM || !game.user.hasPermission("QUERY_USER")) {
+        ui.notifications.warn("A GM has to be online for a reroll that involves somebody else's character.");
+        return;
+    }
+    if (!await game.users.activeGM.query("swse.reroll", {messageId: message.id, key, keep})) {
+        ui.notifications.warn("That can't be used for this roll any more.");
+    }
 }
 
-/** Roll the d20 again. `ability` is what allows it and who has that, or nothing when the table decided so. */
+/**
+ * Roll the d20 again, or the damage. `ability` is what allows it and whose roll it is, or nothing when the table decided so.
+ */
 async function rerollMessage(message, keep, ability) {
     if (running.has(message.id)) return;
     running.add(message.id);
     try {
         const context = rollContext(message);
+        let paid;
+        if (ability?.offer.check) {
+            const {skill, dc} = ability.offer.check;
+            paid = await payForReroll(ability, ability.offer);
+            const check = await rollMemberSkill(ability.offer.holder, skill, {dc, skipDialog: true});
+            if (!(check?.roll.total >= dc)) return;
+        }
+        if (ability?.offer.on.includes("damage")) {
+            await rerollDamage(message, context, ability);
+            return;
+        }
         const old = Roll.fromJSON(context.roll);
         const die = old.terms.find(t => t.faces === 20);
         const d20 = new foundry.dice.terms.Die({number: die.number, faces: 20, modifiers: [...die.modifiers]});
@@ -287,15 +319,37 @@ async function rerollMessage(message, keep, ability) {
             ? [new OperatorTerm({operator: "+"}), new NumericTerm({number: bonus, options: {flavor: ability.offer.name}})] : []});
         const keepsNew = keep === "new" || (["higher", "better"].includes(keep) ? fresh.total > old.total : fresh.total < old.total);
         const [kept, dropped] = keepsNew ? [fresh, old] : [old, fresh];
-        const used = ability ? [await payForReroll(ability.actor, ability.offer)] : [];
+        const used = ability ? [paid ?? await payForReroll(ability, ability.offer)] : [];
         await replaceRoll(message, kept, {
             discarded: [context.discarded ?? [], {total: dropped.total, reason: keepsNew ? "The earlier roll" : "The reroll"}].flat(),
             rerolls: [...(context.rerolls ?? []), ...used]
         });
-        if (ability) await afterReroll(ability.actor, ability.offer, {before: naturalD20(old), after: naturalD20(fresh)});
+        if (ability) await afterReroll(ability.offer, {before: naturalD20(old), after: naturalD20(fresh)});
     } finally {
         running.delete(message.id);
     }
+}
+
+/** Roll damage again, all of it or the lowest die. */
+async function rerollDamage(message, context, ability) {
+    const {offer} = ability;
+    const damage = damageOf(context);
+    const old = Roll.fromJSON(damage.roll);
+    const fresh = await rerollDice(old, {lowest: !!offer.die});
+    const [was, is] = [damageTotal(context, old), damageTotal(context, fresh)];
+    const keepsNew = offer.keep === "new" || is > was;
+    const paid = await payForReroll(ability, offer);
+    const built = await rebuildDamage(context, keepsNew ? fresh : old, {
+        discarded: [...(damage.discarded ?? []), {total: keepsNew ? was : is, reason: keepsNew ? "The earlier roll" : "The reroll"}],
+        rerolls: [...(damage.rerolls ?? []), paid]
+    });
+    if (built) await replaceCard(message, built);
+}
+
+/** Post a card in the place of another. Only its author or a GM can do this. Who wrote it and who sees it stays the same. */
+async function replaceCard(message, {actor = actorFrom(rollContext(message).actorUuid), ...built}) {
+    await postCard({actor, token: actor.token, ...built, like: message});
+    await message.delete();
 }
 
 async function addForcePoint(message) {
@@ -306,8 +360,11 @@ async function addForcePoint(message) {
         const actor = actorFrom(context.actorUuid);
         const {quantity, roll: formula} = actor.forcePoints;
         if (quantity <= 0) return;
-        const bonus = await new Roll(formula).evaluate();
+        const bonus = new Roll(formula);
         const die = bonus.terms[0];
+        // Reliable Boon: no Force Point die for a skill check stays on a 1.
+        if (context.type === "check" && hasFeat(actor, "Reliable Boon")) die.modifiers.unshift("rr=1");
+        await bonus.evaluate();
         die.options.flavor = "Force Point";
         const plus = new foundry.dice.terms.OperatorTerm({operator: "+"});
         await actor.safeUpdate({"system.forcePoints": quantity - 1});

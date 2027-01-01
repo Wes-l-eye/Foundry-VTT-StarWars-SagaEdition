@@ -3,6 +3,7 @@
     {{#each groups}}
     <section class="card-roll">
         {{#if range}}<div class="roll-range">{{range}}</div>{{/if}}
+        {{#each ../discarded}}<div class="roll-discarded" data-tooltip="{{reason}}">{{total}}</div>{{/each}}
         {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
         {{#each targets}}
         <div class="target-row {{css}}">
@@ -13,6 +14,7 @@
         {{/each}}
     </section>
     {{/each}}
+    {{#each rerolls}}<div class="card-rerolled">{{text}}</div>{{/each}}
     {{#if notes}}<div class="card-notes">{{#each notes}}<span>{{this}}</span>{{/each}}</div>{{/if}}
     <div class="card-buttons apply" data-tooltip="{{#if hasTargets}}Applies to the targets listed above{{else}}Applies to the tokens you have selected{{/if}}">
         <button type="button" data-swse-action="apply" data-type="damage"><i class="fa-solid fa-heart-crack"></i><span>Damage</span></button>

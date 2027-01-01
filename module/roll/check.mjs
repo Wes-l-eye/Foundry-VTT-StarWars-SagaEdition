@@ -76,6 +76,7 @@ export async function rollCheck({actor, title, subtitle, formula, modifiers = []
         dc: picked?.dc ?? (Number.isFinite(dc) ? dc : null),
         ...(dcHidden ? {dcHidden} : {}),
         ...(request ? {request} : {}),
+        ...(item?.type === "forcePower" ? {targets: [...game.user.targets].map(t => t.actor?.uuid).filter(uuid => !!uuid)} : {}),
         raises,
         messageMode: picked?.messageMode
     };

@@ -66,6 +66,7 @@ const ABILITIES = {
     }),
     "Cover Fire": () => ({to: "allies", within: 6, ending: "nextTurnStart", give: {changes: [change("reflexDefenseBonus", 1)]}}),
     "Ignite Fervor": ({level}) => ({to: "target", ending: "encounter", give: {damage: `${level}`, next: true}}),
+    "Motion of the Future": () => ({ending: "nextTurnEnd", needs: "one use of Farseeing from your suite", give: {}}),
     "Skilled Advisor": () => ({
         to: "target", ending: "encounter", choices: [
             {name: "+5 on the next skill check", text: "", give: {skill: 5, next: true}},

@@ -191,6 +191,39 @@ export function fullAttackModifiers(options, dualWeaponModifier = -10, others = 
     return modifiers.filter(m => Number(m.value) !== 0);
 }
 
+/**
+ * Roll the dice of an evaluated roll again and keep everything else.
+ * @param options.lowest {boolean} only the die that shows the least
+ * @return {Promise<Roll>} a new roll
+ */
+export async function rerollDice(roll, {lowest = false} = {}) {
+    const {Die, RollTerm} = foundry.dice.terms;
+    const terms = roll.terms.map(term => {
+        const copy = RollTerm.fromData(foundry.utils.deepClone(term.toJSON()));
+        copy._evaluated = true;
+        return copy;
+    });
+    if (lowest) {
+        const shown = terms.filter(t => t.faces).flatMap(term => term.results.filter(r => r.active !== false && !r.discarded).map(result => ({term, result})));
+        // Of two that show the same, the bigger die has more to gain.
+        const [least] = shown.sort((a, b) => a.result.result - b.result.result || b.term.faces - a.term.faces);
+        if (least) {
+            const die = await new Die({number: 1, faces: least.term.faces}).evaluate();
+            Object.assign(least.result, {active: false, rerolled: true});
+            least.term.results.push({result: die.total, active: true});
+        }
+        return Roll.fromTerms(terms);
+    }
+    for (const [i, term] of terms.entries()) {
+        if (!term.faces) continue;
+        terms[i] = await new Die({number: term.number, faces: term.faces, modifiers: [...term.modifiers], options: {...term.options}}).evaluate();
+    }
+    return Roll.fromTerms(terms);
+}
+
+/** @return {number} how many dice count in an evaluated roll */
+export const diceIn = roll => roll.terms.filter(t => t.faces).reduce((sum, t) => sum + t.results.filter(r => r.active !== false && !r.discarded).length, 0);
+
 /** Copy evaluated terms, optionally swapping the d20, so that the original roll stays as it was. */
 export function copyRoll(roll, {d20, extra = []} = {}) {
     const {RollTerm} = foundry.dice.terms;

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {rerollsFor, skillName} from "../module/ability-use/reroll-rules.mjs";
+import {AGAINST_ENEMIES, FOR_ALLIES, rerollsFor, skillName} from "../module/ability-use/reroll-rules.mjs";
 
 const item = (name, type = "talent", more = {}) => ({id: name, name, type, ...more});
 const check = (skill, more = {}) => ({skill, isSkill: true, power: null, failed: null, natural: 9, ...more});
@@ -83,4 +83,39 @@ test("attacks by weapon, once each", () => {
     assert.equal(keeps([item("Instinctive Attack", "feat")], attack({forcePoint: true})).length, 1);
     assert.equal(keeps([item("Juyo")], attack()).length, 0);
     assert.equal(keeps([item("Juyo", "talent", {active: true})], attack()).length, 1);
+});
+
+test("damage: all of it, or the lowest die", () => {
+    const damage = (more = {}) => ({skill: "damage", weapon: {name: "blaster pistol", dice: 3, ...more}});
+    assert.deepEqual(keeps([item("Unlikely Shot"), item("Lucky Shot")], damage()), ["Unlikely Shot: better"]);
+    assert.equal(keeps([item("Unlikely Shot")], attack()).length, 0);
+    assert.equal(keeps([item("Assured Attack", "feat")], damage()).length, 1);
+    assert.equal(keeps([item("Assured Attack", "feat")], damage({dice: 1})).length, 0);
+    assert.equal(keeps([item("Squad Brutality")], damage({melee: true})).length, 0);
+    assert.equal(keeps([item("Squad Brutality")], damage({melee: true, alliesBeside: true})).length, 1);
+    assert.equal(keeps([item("Knack")], damage()).length, 0, "damage is no skill check");
+});
+
+test("from an ally, with the abilities of whoever rolls", () => {
+    const from = (theirs, roll, own = []) => rerollsFor(theirs, roll, {table: FOR_ALLIES, own}).map(o => `${o.name}: ${o.keep}`);
+    assert.deepEqual(from([item("Force Warning")], check("initiative")), ["Force Warning: new"]);
+    assert.deepEqual(from([item("Force Warning")], check("initiative"), [item("Perfect Intuition", "feat")]), ["Force Warning: better"]);
+    assert.deepEqual(from([item("Force Warning")], check("use the force"), [item("Force Intuition (Jedi Guardian Talent Tree)")]), []);
+    assert.deepEqual(from([item("Disciplined Trickery")], check("use the force"), [item("Force Stealth")]), ["Disciplined Trickery: new"]);
+    assert.deepEqual(from([item("Improved Initiative")], check("initiative")), [], "an ability for yourself is not for allies");
+    assert.deepEqual(from([item("Galactic Guidance")], check("perception", {ability: "wis"})), []);
+    assert.equal(from([item("Triangulate")], attack({weapon: {ranged: false}})).length, 0);
+    assert.equal(from([item("Triangulate")], attack({weapon: {ranged: true}})).length, 1);
+});
+
+test("against an enemy, unless it missed anyway", () => {
+    const against = (theirs, roll) => rerollsFor(theirs, roll, {table: AGAINST_ENEMIES}).map(o => `${o.name}: ${o.keep}`);
+    assert.deepEqual(against([item("Deep-Space Gambit")], attack({failed: false})), ["Deep-Space Gambit: worse"]);
+    assert.deepEqual(against([item("Deep-Space Gambit")], attack({failed: null})), ["Deep-Space Gambit: worse"]);
+    assert.deepEqual(against([item("Deep-Space Gambit")], attack({failed: true})), []);
+    assert.deepEqual(against([item("Motion of the Future")], attack()), []);
+    assert.deepEqual(against([item("Motion of the Future", "talent", {active: true})], attack()), ["Motion of the Future: new"]);
+    const power = check("use the force", {power: {name: "force slam", tags: []}});
+    assert.equal(against([item("Motion of the Future", "talent", {active: true})], power).length, 1);
+    assert.equal(against([item("Motion of the Future", "talent", {active: true})], check("use the force")).length, 0);
 });

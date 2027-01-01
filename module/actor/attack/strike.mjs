@@ -353,8 +353,25 @@ async function buildDamage(attack, attackContext, {critical, skipDialog, choices
         picked = withExtras(null, presets.filter(preset => !preset.off));
     }
     base = attack.processDamage(critical, chooseModifiers(base, picked), attackContext.area);
+    const ones = rerollOnes(attack, base);
     await base.evaluate();
+    return {...await assembleDamage(attack, {...attackContext, ranges}, base, {critical, extraNotes: ones}), messageMode: picked?.messageMode};
+}
 
+/** Talents that roll every 1 again, without anything to choose. */
+function rerollOnes(attack, roll) {
+    const brutal = attack.isUnarmed && hasFeat(attack.operator, "Brutal Unarmed Strike");
+    const sport = /^sporting blaster pistol\b/i.test(attack.item.name) && hasFeat(attack.operator, "Sport Hunter");
+    if (!brutal && !sport) return [];
+    for (const term of roll.terms) {
+        if (term.faces > 1) term.modifiers.unshift(sport ? "rr=1" : "r=1");
+    }
+    return [`${sport ? "Sport Hunter" : "Brutal Unarmed Strike"}: every 1 is rolled again`];
+}
+
+/** The damage message for a roll. Used for new damage and again for a reroll. */
+async function assembleDamage(attack, attackContext, base, {critical, extraNotes = [], discarded, rerolls}) {
+    const {ranges} = attackContext;
     const known = new Map((attackContext.outcomes ?? []).map(o => [o.uuid, o.outcome]));
     // Rolling damage after a miss means the table decided otherwise, so then everybody listed is hit.
     const anyHit = [...known.values()].some(o => OUTCOMES[o]?.hits);
@@ -381,7 +398,17 @@ async function buildDamage(attack, attackContext, {critical, skipDialog, choices
         critical,
         effects: attackContext.hitEffects,
         denied: !!attackContext.denied,
-        notes: effectNotes(attackContext.hitEffects),
+        notes: [...effectNotes(attackContext.hitEffects), ...extraNotes],
+        extraNotes,
+        // What it takes to put this card together again around another roll.
+        roll: JSON.stringify(base.toJSON()),
+        volley: attackContext.volley ?? foundry.utils.randomID(),
+        source: {
+            attack: attackContext.attack ?? attack.toJSON, hands: attack.hands, burst: attack.burst, changes: attack.temporaryChanges,
+            actorUuid: attackContext.actorUuid, img: attackContext.img, area: attackContext.area, ranges, outcomes: attackContext.outcomes,
+            hitEffects: attackContext.hitEffects, denied: attackContext.denied, volley: attackContext.volley
+        },
+        discarded, rerolls,
         hasTargets: groups.some(g => g.targets.length),
         groups: groups.map(g => ({
             total: g.roll.total, targets: g.targets.map(({uuid, outcome, denied}) => ({uuid, outcome, denied}))
@@ -390,9 +417,30 @@ async function buildDamage(attack, attackContext, {critical, skipDialog, choices
     return {
         context,
         content: await damageCard(context, groups),
-        rolls: [groups.length === 1 ? groups[0].roll : base],
-        messageMode: picked?.messageMode
+        rolls: [groups.length === 1 ? groups[0].roll : base]
     };
+}
+
+/** The damage part of a card: the card itself, or the lower half of one that has both rolls. */
+export const damageOf = context => context.type === "damage-roll" ? context : context.damage;
+
+/** @return {number} what a damage roll comes to for the first of the targets */
+export function damageTotal(context, roll) {
+    const {source} = damageOf(context);
+    return attackFromContext(source).makeVariantRoll(roll, {range: source.ranges[0]?.range ?? ""}).total;
+}
+
+/** Rebuild a card around another damage roll. */
+export async function rebuildDamage(context, roll, {discarded, rerolls}) {
+    const old = damageOf(context);
+    const attack = attackFromContext(old.source);
+    if (!attack) return null;
+    const damage = await assembleDamage(attack, old.source, roll, {critical: old.critical, extraNotes: old.extraNotes, discarded, rerolls});
+    if (context.type === "damage-roll") return {content: damage.content, rolls: damage.rolls, flags: damage.context};
+    const next = foundry.utils.deepClone(context);
+    const built = await buildAttack(attackFromContext(next), Roll.fromJSON(next.roll), next);
+    next.damage = damage.context;
+    return {content: built.content + damage.content, rolls: [...built.rolls, ...damage.rolls], flags: next};
 }
 
 /** One card for both rolls, for players who prefer a single click. */

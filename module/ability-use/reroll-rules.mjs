@@ -4,7 +4,9 @@
  *
  * An entry:
  *   on       skills it is for, in lower case. "knowledge" is all of them, "any" is every skill check, "attack" an attack
- *   keep     "new": the second result counts, even if it is worse. "better": the better one does
+ *            and "damage" its damage
+ *   keep     "new": the second result counts, even if it is worse. "better" or "worse": that one of the two does
+ *   die      only the lowest damage die is rolled again
  *   when     what the character must be doing. The system can't know that, so the button says it
  *   per      "encounter" or "day" when it can be used so often, "round" or "turn" when only once in that time
  *   force    costs a Force Point
@@ -29,6 +31,7 @@ const REROLLS = {
     "k'thri training": again("attack", {per: "encounter", weapon: weapon => weapon.unarmed && weapon.fullAttack, needs: "k'thri expertise", when: "in light or no armor"}),
     "desperate gambit": again("attack", {per: "turn", failed: true, after: "gambit", cost: "-2 to your Reflex Defense until the end of your next turn, or -5 after a natural 1"}),
     "instinctive attack": better("attack", {afterForcePoint: true}),
+    "assured attack": again("damage", {die: true, weapon: weapon => weapon.dice > 1}),
 
     // Talents
     "acute senses": [again("perception"), again("use computer", {when: "to use sensors"})],
@@ -68,6 +71,7 @@ const REROLLS = {
     "knack": better("any", {per: "day"}),
     "long call": better(UTF, {power: false, when: "to contact an unwilling target"}),
     "lucky shot": better("attack", {per: "day"}),
+    "masterwork lightsaber": again("damage", {die: true, weapon: weapon => weapon.lightsaber, when: "with a lightsaber you built"}),
     "master slicer": better("use computer", {when: "to improve access"}),
     "mental health specialist": better("knowledge (social sciences)", {when: "to help with your chosen mental illness"}),
     "notorious": better("persuasion", {when: "to intimidate while not disguised"}),
@@ -79,7 +83,9 @@ const REROLLS = {
     "scholarly knowledge": better("knowledge", {trained: true, cost: "a swift action"}),
     "sentinel's insight": better("perception", {when: "to avoid surprise or to search"}),
     "soresu": again(UTF, {power: false, defending: true, failed: true}),
+    "squad brutality": better("damage", {weapon: weapon => weapon.melee && weapon.alliesBeside}),
     "steady under pressure": better("treat injury"),
+    "unlikely shot": better("damage", {per: "encounter"}),
 
     // Species and class traits
     "animal handler": again("ride"),
@@ -117,6 +123,34 @@ const REROLLS = {
     "tech savvy": again("knowledge (technology)"),
     "tinkerer": again("mechanics"),
     "warrior culture": again("knowledge (tactics)")
+};
+
+/**
+ * What somebody else's ability does for an ally's roll. On top of the above:
+ *   within, sight  how far away the ally may be, in squares, and whether the two must see each other
+ *   per "turn"     is for whoever has the ability. each: once per encounter for every ally
+ *   pilot          measured from the vehicle that its owner flies
+ *   group          Triangulate: once per encounter for everybody, all against the same target, which they must see
+ *   holderTurn     on the turn of whoever has it
+ *   hazed          only for those hidden by its owner's Force Haze
+ *   check          what its owner has to roll first, which is done for them
+ */
+export const FOR_ALLIES = {
+    "ambush (disgrace talent tree)": better("initiative", {sight: true, direct: true, when: "if they gave up their Standard Action in the surprise round"}),
+    "disciplined trickery": again(["deception", "stealth"], {within: 12, sight: true, per: "turn"}),
+    "force warning": again("initiative", {within: 12, direct: true}),
+    "galactic guidance": again("any", {abilities: ["int", "wis"], except: ["perception"], failed: true, within: 6, per: "encounter",
+        check: {skill: "knowledge (galactic lore)", dc: 25, text: "needs their DC 25 Knowledge (Galactic Lore) check, rolled for them"}}),
+    "master's orders": better(["any", "attack"], {holderTurn: true, when: "with an action they gave you"}),
+    "renowned pilot": better("pilot", {within: 6, pilot: true, each: true}),
+    "triangulate": again("attack", {group: true, weapon: weapon => weapon.ranged}),
+    "unseen eyes": better("perception", {hazed: true})
+};
+
+/** What somebody can do about a roll against them. `landed`: not when they know that it failed anyway. */
+export const AGAINST_ENEMIES = {
+    "deep-space gambit": {on: ["attack"], keep: "worse", per: "encounter", landed: true},
+    "motion of the future": again(["attack", UTF], {power: () => true, ongoing: true, ends: true, landed: true})
 };
 
 /** "If you are entitled to a Perception check reroll, you may reroll your Use the Force check instead." */
@@ -167,42 +201,46 @@ const covers = (on, skill) => on === skill || (on === "knowledge" && skill.start
  * What a character may use to roll again.
  * @param items {{id: string, name: string, type: string, choices?: string[], active?: boolean}[]} what the character
  *     has. `active` is whether it was started and still goes on
- * @param roll.skill {string|null} the plain name of the skill, or of the ability for an ability check. Null for an attack
+ * @param roll.skill {string|null} the plain name of the skill, or of the ability for an ability check, or "damage". Null for an attack
  * @param roll.isSkill {boolean}
  * @param roll.ability {string} such as "str", what the skill goes by
  * @param roll.trained {boolean}
  * @param roll.power {{name: string, tags: string[], fear: boolean}|null} the Force power that is being used
  * @param roll.defending {boolean} it is a Block or a Deflect
- * @param roll.weapon {{name: string, unarmed: boolean, vehicle: boolean, fullAttack: boolean}}
+ * @param roll.weapon {{name: string, unarmed: boolean, vehicle: boolean, fullAttack: boolean, melee: boolean, ranged: boolean,
+ *     lightsaber: boolean, dice: number, alliesBeside: boolean}} for an attack and for damage
  * @param roll.failed {boolean|null} null when the player can't know
  * @param roll.natural {number} what the d20 shows
  * @param roll.forcePoint {boolean} a Force Point was added
  * @param roll.used {string[]} the keys of what was used on this roll before
+ * @param more.table {object} where to look: the character's own abilities, FOR_ALLIES or AGAINST_ENEMIES
+ * @param more.own {object[]} what whoever rolled has, when `items` are somebody else's
  * @return {object[]} the entries above that apply, each with `key`, `item`, `name` and `keep` as it is for this character
  */
-export function rerollsFor(items, roll) {
+export function rerollsFor(items, roll, {table = REROLLS, own = items} = {}) {
     const has = name => items.some(i => clean(i.name) === name);
     const attack = roll.skill === null;
-    const alwaysBetter = !attack && items.some(i => {
+    const alwaysBetter = !attack && table !== AGAINST_ENEMIES && own.some(i => {
         if (clean(i.name) === "savant") return (i.choices ?? []).some(choice => skillName(choice) === roll.skill);
         const skill = lookUp(ALWAYS_BETTER, i.name);
         return !!skill && skill === roll.skill;
     });
-    const swaps = attack || roll.power ? [] : items.map(i => ({item: i, pair: lookUp(INSTEAD, i.name)})).filter(({pair}) => pair?.[1] === roll.skill);
+    const swaps = attack || roll.power || table === AGAINST_ENEMIES ? [] : own.map(i => ({item: i, pair: lookUp(INSTEAD, i.name)})).filter(({pair}) => pair?.[1] === roll.skill);
 
     const offers = [];
     for (const item of items) {
-        [lookUp(REROLLS, item.name) ?? []].flat().forEach((entry, index) => {
+        [lookUp(table, item.name) ?? []].flat().forEach((entry, index) => {
             const key = entry.separate ? `${item.id}.${index}` : item.id;
             if (roll.used?.includes(key) || (entry.type && entry.type !== item.type)) return;
             let through = null;
             if (!matches(entry, roll)) {
                 // Another skill's reroll, through a talent that lets it count for this one.
-                through = swaps.find(({pair}) => !attack && !entry.on.includes("any") && !entry.on.includes("attack") && !entry.power
+                through = swaps.find(({pair}) => !attack && !entry.direct && !entry.on.includes("any") && !entry.on.includes("attack") && !entry.power
                     && entry.on.some(on => covers(on, pair[0]) || covers(pair[0], on)));
                 if (!through) return;
             }
             if (entry.failed && roll.failed === false) return;
+            if (entry.landed && roll.failed === true) return;
             if (entry.natural && entry.natural !== roll.natural) return;
             if (entry.afterForcePoint && !roll.forcePoint) return;
             if (entry.needs && !has(entry.needs)) return;
@@ -216,6 +254,7 @@ export function rerollsFor(items, roll) {
 
 function matches(entry, roll) {
     if (roll.skill === null) return entry.on.includes("attack") && (!entry.weapon || entry.weapon(roll.weapon));
+    if (roll.skill === "damage") return entry.on.includes("damage") && (!entry.weapon || entry.weapon(roll.weapon));
     const any = entry.on.includes("any") && roll.isSkill;
     if (entry.checks?.includes(roll.skill)) return true;
     if (!any && !entry.on.some(on => covers(on, roll.skill))) return false;
@@ -229,4 +268,4 @@ function matches(entry, roll) {
 
 /** @return {string} which of the two results counts, in words */
 export const keepText = keep => ({new: "the new result counts, even if it is worse", better: "the better result counts",
-    higher: "the better result counts", lower: "the lower result counts"})[keep];
+    worse: "the worse result counts", higher: "the better result counts", lower: "the lower result counts"})[keep];

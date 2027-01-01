@@ -56,6 +56,7 @@ export function attackCard(context, groups) {
 export function damageCard(context, groups) {
     return renderTemplate(`${PATH}/damage-card.hbs`, {
         ...context,
+        discarded: discardedOf(context),
         groups: groups.map(group => ({
             range: groups.length > 1 ? group.range : "",
             roll: rollView(group.roll, context.critical ? "critical-success" : ""),
@@ -87,16 +88,20 @@ export function damageTakenCard(context) {
     });
 }
 
-/** Post a card, following the message mode the player chose. */
-export function postCard({actor, token, content, rolls = [], flags, messageMode, sound = CONFIG.sounds.dice}) {
+/**
+ * Post a card, following the message mode the player chose.
+ * @param options.like {ChatMessage} take over who wrote this one and who may see it, when the GM's client replaces it
+ */
+export function postCard({actor, token, content, rolls = [], flags, messageMode, like, sound = CONFIG.sounds.dice}) {
     const cls = getDocumentClass("ChatMessage");
-    const speaker = cls.getSpeaker(token ? {token, actor} : {actor});
+    const speaker = like ? like.speaker : cls.getSpeaker(token ? {token, actor} : {actor});
     return cls.create({
-        author: game.user.id,
+        author: like ? like.author.id : game.user.id,
+        ...(like ? {whisper: [...like.whisper], blind: like.blind} : {}),
         speaker,
         content,
         rolls,
         sound: rolls.length ? sound : null,
         flags: {swse: {context: flags}}
-    }, {messageMode: messageMode || game.settings.get("core", "messageMode")});
+    }, like ? {} : {messageMode: messageMode || game.settings.get("core", "messageMode")});
 }

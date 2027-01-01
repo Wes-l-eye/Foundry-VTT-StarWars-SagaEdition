@@ -243,7 +243,7 @@ export class Attack {
         return this.getCached("actor", () => {
 
             if (this.parentId) {
-                let tokens = canvas.tokens.children || [];
+                let tokens = canvas.tokens?.children || [];
                 let token = tokens.flatMap(token => token.children).find(token => token.id === this.parentId);
                 const actor = token?.document?.actor
                 if (actor) {
