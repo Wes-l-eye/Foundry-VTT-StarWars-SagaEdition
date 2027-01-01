@@ -98,7 +98,7 @@ export function selectActorsByTemplates(templates = []) {
             ui.notifications.warn("A Targeted Token has no Actor")
         }
         // The blast of a grenade comes from the middle of its circle, not from the attacker.
-        const burst = origin.type === "circle" ? {x: origin.x, y: origin.y} : undefined;
+        const burst = origin.type === "circle" ? {x: origin.x, y: origin.y, radius: origin.radius} : undefined;
         actorsByLocation.push({location: {x, y}, actors: actors, tokens: found, burst});
     }
     return actorsByLocation;

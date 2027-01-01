@@ -246,6 +246,8 @@ function addContextOptions(app, options) {
 /** Replace a check or attack with the same one around another roll. */
 async function replaceRoll(message, roll, changes) {
     const context = {...foundry.utils.deepClone(rollContext(message)), ...changes};
+    // For the animation: a card that only replaces another shows it again when the result changed.
+    context.before = context.outcomes ?? [];
     const actor = actorFrom(context.actorUuid);
     const built = context.type === "check" ? await buildCheck(roll, context) : await rebuildAttack(context, roll);
     if (!built) {

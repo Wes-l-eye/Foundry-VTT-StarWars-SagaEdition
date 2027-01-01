@@ -36,6 +36,7 @@ function targetData(actor, attack, {tokens = [], burst} = {}) {
     return {
         uuid: actor.uuid,
         name: token?.name ?? actor.name,
+        token: token?.id,
         vehicle: ["vehicle", "npc-vehicle"].includes(actor.type),
         defense: (actor.system.defense?.reflex?.total ?? 10) + cover.extra + guards.reduce((sum, guard) => sum + guard.value, 0),
         flatFooted: (actor.system.defense?.reflex?.defenseModifiers?.[0]?.total ?? NaN) + cover.extra || undefined,
@@ -126,6 +127,8 @@ async function targetsByRange(attack) {
         const {penalty, range} = await attack.getDistanceModifier(attack.actor, location);
         let group = groups.find(g => g.range === range);
         if (!group) groups.push(group = {range, penalty, targets: [], burst: !!burst});
+        // Where it went off, for the animation
+        if (burst) (group.blasts ??= []).push(burst);
         group.targets.push(...actors.map(actor => targetData(actor, attack, {tokens, burst})));
     }
     return groups.length ? groups : [{range: "", penalty: 0, targets: []}];
@@ -191,7 +194,7 @@ export async function buildAttack(attack, roll, context) {
     Object.assign(context, readDie(attack, roll, context.area));
     context.roll = JSON.stringify(roll.toJSON());
     const groups = resolveGroups(attack, roll, context);
-    context.outcomes = groups.flatMap(g => g.targets.map(t => ({uuid: t.uuid, outcome: t.outcome})));
+    context.outcomes = groups.flatMap(g => g.targets.map(t => ({uuid: t.uuid, outcome: t.outcome, margin: t.margin})));
     // With one range the card and the message show the same total.
     return {content: await attackCard(context, groups), rolls: [groups.length === 1 ? groups[0].roll : roll]};
 }
@@ -275,6 +278,9 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         type: "attack-roll",
         attack: attack.toJSON,
         actorUuid: attack.actor.uuid,
+        itemUuid: item.uuid,
+        melee: attack.effectiveRange === "Melee Weapons",
+        damageType: `${attack.type ?? ""}`,
         hands: attack.hands,
         burst: attack.burst,
         changes: attack.temporaryChanges,
