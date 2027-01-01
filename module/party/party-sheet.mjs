@@ -14,7 +14,7 @@ import {earnedBy, editEntry, removeEntry, stepBy, toggleHidden} from "./party-lo
 
 const {HandlebarsApplicationMixin} = foundry.applications.api;
 const {ActorSheetV2} = foundry.applications.sheets;
-const PATH = "systems/swse/templates/actor/party";
+const PATH = "systems/sagaedition/templates/actor/party";
 const SENSES = /low-light vision|darkvision|blindsense|blindsight|tremorsense|\bscent\b/i;
 
 export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
@@ -145,7 +145,7 @@ export class SWSEPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const max = Number(health.max) || 0;
         const winds = member.secondWind.perDay;
         const left = Array.from({length: winds}, (_, i) => i).filter(i => !member.system.toggles?.secondWinds?.[i]).length;
-        const encumbrance = game.settings.get("swse", "enableEncumbranceByWeight");
+        const encumbrance = game.settings.get("sagaedition", "enableEncumbranceByWeight");
         const dead = hasStatus(member, "dead");
         return {
             id: member.id, uuid: member.uuid, name: member.name, img: member.img,

@@ -157,18 +157,18 @@ export class SWSEActiveEffect extends ActiveEffect {
     }
 
     removeLink(name){
-        let links = this.flags.swse?.links || [];
+        let links = this.flags.sagaedition?.links || [];
         links = links.filter(link => link.name !== name);
-        let data = {"flags.swse.links": links};
+        let data = {"flags.sagaedition.links": links};
         this.safeUpdate(data);
     }
 
     async addLink(type, effect){
         //let uuid = effect.uuid;
-        let links = this.flags.swse?.links || [];
+        let links = this.flags.sagaedition?.links || [];
         links = links.filter(link => link.name !== effect.name);
         links.push({type, name:effect.name});
-        let data = {"flags.swse.links": links};
+        let data = {"flags.sagaedition.links": links};
         await this.safeUpdate(data);
     }
 
@@ -204,7 +204,7 @@ export class SWSEActiveEffect extends ActiveEffect {
     }
 
     get isMode(){
-        return !this.flags.swse?.itemModifier && !this.flags.swse?.isLevel
+        return !this.flags.sagaedition?.itemModifier && !this.flags.sagaedition?.isLevel
     }
 
     get hasLinks(){
@@ -212,15 +212,15 @@ export class SWSEActiveEffect extends ActiveEffect {
     }
 
     get links(){
-        return this.flags?.swse?.links || []
+        return this.flags?.sagaedition?.links || []
     }
 
     get hasDuration(){
-        return !this.flags?.swse?.itemModifier && !this.flags.swse?.isLevel
+        return !this.flags?.sagaedition?.itemModifier && !this.flags.sagaedition?.isLevel
     }
 
     get hasDisable(){
-        return !this.flags?.swse?.itemModifier && !this.flags.swse?.isLevel
+        return !this.flags?.sagaedition?.itemModifier && !this.flags.sagaedition?.isLevel
     }
 
     get hideFromActor(){
@@ -232,7 +232,7 @@ export class SWSEActiveEffect extends ActiveEffect {
      * @return {boolean}
      */
     get isActorLevelEffect(){
-        return !this.flags.swse?.isLevel;
+        return !this.flags.sagaedition?.isLevel;
     }
 
     static async _onCreateOperation(documents, context) {
@@ -245,7 +245,7 @@ export class SWSEActiveEffect extends ActiveEffect {
     }
 
     get toggles(){
-        return this.flags.swse?.toggles || [];
+        return this.flags.sagaedition?.toggles || [];
     }
 
     get upgradePoints(){

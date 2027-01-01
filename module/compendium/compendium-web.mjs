@@ -17,7 +17,7 @@ export class CompendiumWeb extends HandlebarsApplicationMixin(ApplicationV2) {
     };
 
     static PARTS = {
-        main: {template: "systems/swse/templates/compendium/compendium-web.hbs", scrollable: [""]}
+        main: {template: "systems/sagaedition/templates/compendium/compendium-web.hbs", scrollable: [""]}
     };
 
     /**
@@ -417,7 +417,7 @@ export class CompendiumWeb extends HandlebarsApplicationMixin(ApplicationV2) {
             const input = target.querySelector(`.${key}`);
             if (input) input.value = val;
         }
-        if (!game.settings.get("swse", "enableHomebrewContent")) {
+        if (!game.settings.get("sagaedition", "enableHomebrewContent")) {
             const input = target.querySelector('.homebrew-filter');
             if (input) { input.checked = true; input.disabled = true; }
         }

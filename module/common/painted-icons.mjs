@@ -1,5 +1,5 @@
 /** The path of one of the system's own painted icons. */
-export const painted = name => `systems/swse/icon/painted/${name}.webp`;
+export const painted = name => `systems/sagaedition/icon/painted/${name}.webp`;
 
 /** Conditions. "dead" keeps Foundry's see-through skull, which is laid over the whole token. */
 export const STATUS_ICONS = {

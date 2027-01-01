@@ -14,7 +14,7 @@
     </details>
     {{/if}}
     <div class="character-main">
-        {{> 'systems/swse/templates/actor/sheet/sidebar.hbs'}}
+        {{> 'systems/sagaedition/templates/actor/sheet/sidebar.hbs'}}
         <div class="character-content">
             <nav class="sheet-tabs tabs icon-tabs" data-group="primary">
                 <span class="tab-title"></span>
@@ -34,77 +34,77 @@
                 {{!-- Character --}}
                 <div class="tab summary" data-group="primary" data-tab="summary">
                     <div class="character-grid">
-                        {{> 'systems/swse/templates/actor/parts/actor-ability-scores.hbs'}}
-                        {{> 'systems/swse/templates/actor/parts/actor-summary.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/parts/actor-ability-scores.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/parts/actor-summary.hbs'}}
                     </div>
-                    {{> 'systems/swse/templates/actor/parts/actor-defenses.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/actor-defenses.hbs'}}
                     <div class="labeled-input threshold-misc">
                         <label for="dtMisc">Damage Threshold: misc bonus</label>
                         <input class="input" id="dtMisc" type="number" name="system.defense.damageThreshold.misc" value="{{actor.system.defense.damageThreshold.misc}}" placeholder="0"/>
                     </div>
                     {{#each actor.armors as |armor id|}}
-                        {{> 'systems/swse/templates/actor/parts/armor-block.hbs' armor=armor actor=../actor toggles=../actor.system.toggles id=id}}
+                        {{> 'systems/sagaedition/templates/actor/parts/armor-block.hbs' armor=armor actor=../actor toggles=../actor.system.toggles id=id}}
                     {{/each}}
                     <div class="character-grid">
-                        {{> 'systems/swse/templates/actor/parts/actor-gravity.hbs'}}
-                        {{> 'systems/swse/templates/actor/parts/actor-darkside.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/parts/actor-gravity.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/parts/actor-darkside.hbs'}}
                     </div>
-                    {{> 'systems/swse/templates/actor/parts/actor-classes.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/actor-classes.hbs'}}
                 </div>
 
                 {{!-- Actions --}}
                 <div class="tab actions" data-group="primary" data-tab="actions">
-                    {{> 'systems/swse/templates/actor/sheet/actions.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/actions.hbs'}}
                 </div>
 
                 {{!-- Inventory --}}
                 <div class="tab items" data-group="primary" data-tab="equipment">
-                    {{> 'systems/swse/templates/actor/sheet/inventory.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/inventory.hbs'}}
                 </div>
 
                 {{!-- The Force --}}
                 <div class="tab items" data-group="primary" data-tab="force">
-                    {{> 'systems/swse/templates/actor/sheet/force.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/force.hbs'}}
                 </div>
 
                 {{!-- Skills --}}
                 <div class="tab summary" data-group="primary" data-tab="skills">
-                    {{> 'systems/swse/templates/actor/parts/skills/actor-skills.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/skills/actor-skills.hbs'}}
                 </div>
 
                 {{!-- Feats, Talents and Traits --}}
                 <div class="tab items" data-group="primary" data-tab="feats">
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.feats draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.talents draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.feats draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.talents draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true}}
                     {{#if actor.templates.length}}
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Templates" container="items-list" items=actor.templates draggable=false delete="always" description="expandable"}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' bigLabel="Templates" container="items-list" items=actor.templates draggable=false delete="always" description="expandable"}}
                     {{/if}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" searchable=true controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
                 </div>
 
                 {{!-- Beast --}}
                 <div class="tab summary" data-group="primary" data-tab="beast">
                     <h2><label class="resource-label">Beast
-                        <a data-action="compendium" data-type="Item" data-pack="swse.beast components"
+                        <a data-action="compendium" data-type="Item" data-pack="sagaedition.beast components"
                            title="Beast"><i
                                 class="fas fa-folder-plus"></i></a></label></h2>
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-senses" label="Special Senses" items=actor.specialSenses draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="species-types" label="Species Types" items=actor.speciesTypes draggable=false quantity=false delete="always"}}
-                    {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="special-qualities" label="Special Qualities" items=actor.specialQualities draggable=false quantity=false delete="always"}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons draggable=false quantity=false delete="always"}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="special-senses" label="Special Senses" items=actor.specialSenses draggable=false quantity=false delete="always"}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="species-types" label="Species Types" items=actor.speciesTypes draggable=false quantity=false delete="always"}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="special-qualities" label="Special Qualities" items=actor.specialQualities draggable=false quantity=false delete="always"}}
 
                 </div>
 
                 {{!-- Effects --}}
                 <div class="tab modes" data-group="primary" data-tab="modes">
-                    {{> 'systems/swse/templates/actor/sheet/effects.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/effects.hbs'}}
                     <h2 class="sheet-section">Changes</h2>
-                    {{> 'systems/swse/templates/change/change-list.hbs' changes=actor.changes modes=modes changepath='system.changes'}}
+                    {{> 'systems/sagaedition/templates/change/change-list.hbs' changes=actor.changes modes=modes changepath='system.changes'}}
                 </div>
 
                 {{!-- Biography and Affiliations --}}
                 <div class="tab biography" data-group="primary" data-tab="description">
-                    {{> 'systems/swse/templates/actor/sheet/notes.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/notes.hbs'}}
                 </div>
 
                 {{!-- Settings --}}
@@ -116,7 +116,7 @@
                             </div>
                         </div>
                         {{#each actor.settings as |setting key|}}
-                            {{> 'systems/swse/templates/settings/setting.hbs' setting=setting key=key}}
+                            {{> 'systems/sagaedition/templates/settings/setting.hbs' setting=setting key=key}}
                         {{/each}}
                     </div>
                 </div>

@@ -34,54 +34,54 @@ export function getCompendium(item) {
 
     switch (type) {
         case 'item':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.items")
-                || pack.collection.startsWith("swse.armor") || pack.collection.startsWith("swse.weapons")
-                || pack.collection.startsWith("swse.equipment") || pack.collection.startsWith("swse.hazard")
-                || pack.collection.startsWith("swse.implant") || pack.collection.startsWith("swse.droid-systems"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.items")
+                || pack.collection.startsWith("sagaedition.armor") || pack.collection.startsWith("sagaedition.weapons")
+                || pack.collection.startsWith("sagaedition.equipment") || pack.collection.startsWith("sagaedition.hazard")
+                || pack.collection.startsWith("sagaedition.implant") || pack.collection.startsWith("sagaedition.droid-systems"));
         case 'trait':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.traits"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.traits"));
         case 'feat':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.feats"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.feats"));
         case 'species':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.species"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.species"));
         case 'talent':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.talents"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.talents"));
         case 'vehicletemplate':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.vehicle-templates"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.vehicle-templates"));
         case 'vehiclebasetype':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.vehicle-base-types"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.vehicle-base-types"));
         case 'vehiclesystem':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.vehicle-systems") || pack.collection.startsWith("swse.droid-systems"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.vehicle-systems") || pack.collection.startsWith("sagaedition.droid-systems"));
         case 'template':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.templates"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.templates"));
         case 'affiliation':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.affiliations"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.affiliations"));
         case 'class':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.classes"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.classes"));
         case 'forceregimen':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.force-regimens"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.force-regimens"));
         case 'forcepower':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.force-powers"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.force-powers"));
         case 'forcesecret':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.force-secrets"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.force-secrets"));
         case 'forcetechnique':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.force-techniques"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.force-techniques"));
         case 'beasttype':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.beast-components"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.beast-components"));
         case 'background':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.background"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.background"));
         case 'destiny':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.destinies"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.destinies"));
         case 'language':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.languages"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.languages"));
         case 'weapon':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.weapons"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.weapons"));
         case 'armor':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.armor"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.armor"));
         case 'beastattack':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.beast-components"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.beast-components"));
         case 'upgrade':
-            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("swse.upgrades"));
+            return packs.filter(pack => pack.collection.startsWith("world.") || pack.collection.startsWith("sagaedition.upgrades"));
     }
     return [];
 }

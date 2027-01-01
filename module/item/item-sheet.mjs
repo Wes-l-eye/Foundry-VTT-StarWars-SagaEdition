@@ -31,7 +31,7 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
 
     static PARTS = {
         main: {
-            template: "systems/swse/templates/item/item-sheet.hbs"
+            template: "systems/sagaedition/templates/item/item-sheet.hbs"
         }
     };
 
@@ -438,7 +438,7 @@ export class SWSEItemSheet extends foundry.applications.api.HandlebarsApplicatio
     _onClassControl(event) {
         const element = event.currentTarget;
         const highestLevel = this.item.levels
-            .map(c => c.flags.swse.level)
+            .map(c => c.flags.sagaedition.level)
             .reduce((a, b) => Math.max(a, b), 0);
         switch (element.dataset.type) {
             case "add-level":

@@ -11,7 +11,7 @@ export function refreshActors(options = {renderOnly: false, renderForEveryone: f
     });
 
     if (options.renderForEveryone) {
-        game.socket.emit("swse", "refreshActorSheets");
+        game.socket.emit("sagaedition", "refreshActorSheets");
     }
 }
 

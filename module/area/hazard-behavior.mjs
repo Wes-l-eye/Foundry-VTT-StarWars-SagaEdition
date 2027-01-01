@@ -70,7 +70,7 @@ async function strike(area, token) {
     const actor = token.actor;
     if (!game.users.activeGM?.isSelf || (!area.damage && !area.steps) || !["character", "npc"].includes(actor?.type)) return;
     if (hasStatus(actor, "dead") || !isMeant(area, token) || isSafe(area, actor)) return;
-    const {cloud, penalty} = area.behavior.flags.swse ?? {};
+    const {cloud, penalty} = area.behavior.flags.sagaedition ?? {};
     const name = cloud ?? (area.behavior._source.name || area.region.name);
     const messageMode = token.hidden ? "gm" : "public";
     const attack = Number.isFinite(area.attack) ? await new Roll(`1d20 + ${area.attack}`).evaluate() : null;
@@ -90,10 +90,10 @@ async function strike(area, token) {
 
 /** A penalty that lasts as long as the area does; area.mjs takes it away again. */
 async function weaken(actor, area, name, {changes, text}) {
-    const from = area.region.flags.swse?.areaOf;
-    if (!from || actor.effects.some(e => e.flags?.swse?.weakenedBy === from)) return;
+    const from = area.region.flags.sagaedition?.areaOf;
+    if (!from || actor.effects.some(e => e.flags?.sagaedition?.weakenedBy === from)) return;
     await actor.createEmbeddedDocuments("ActiveEffect", [{
-        name: `${name}: ${text}`, img: area.behavior.flags.swse.img, changes, showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
-        flags: {swse: {ongoing: from, weakenedBy: from}}
+        name: `${name}: ${text}`, img: area.behavior.flags.sagaedition.img, changes, showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
+        flags: {sagaedition: {ongoing: from, weakenedBy: from}}
     }]);
 }

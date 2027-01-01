@@ -38,7 +38,7 @@
     <div class="collapsible" style="display: none">
         {{#if def.defenseModifiers}}
             {{#each def.defenseModifiers as |defenseModifier id|}}
-                {{> 'systems/swse/templates/actor/manual/parts/actor-defense-block.hbs'def=defenseModifier path=(concat (toLowerCase ../def.name) '.defenseModifiers.')}}
+                {{> 'systems/sagaedition/templates/actor/manual/parts/actor-defense-block.hbs'def=defenseModifier path=(concat (toLowerCase ../def.name) '.defenseModifiers.')}}
             {{/each}}
         {{/if}}
     </div>

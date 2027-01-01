@@ -14,7 +14,7 @@
         <button type="button" data-npc="full-sheet" data-tooltip="Open the character sheet, to build or change this NPC"><i class="fa-solid fa-address-card"></i> Full Sheet</button>
     </header>
     <div class="character-main">
-        {{> 'systems/swse/templates/actor/sheet/sidebar.hbs'}}
+        {{> 'systems/sagaedition/templates/actor/sheet/sidebar.hbs'}}
         <div class="character-content">
             <nav class="sheet-tabs tabs icon-tabs" data-group="primary">
                 <span class="tab-title"></span>
@@ -43,34 +43,34 @@
                     </div>
                     <ol class="strikes">
                         {{#each strikes as |strike|}}
-                            {{> 'systems/swse/templates/actor/sheet/strike-row.hbs' strike=strike}}
+                            {{> 'systems/sagaedition/templates/actor/sheet/strike-row.hbs' strike=strike}}
                         {{else}}<li class="strikes-empty">No attacks. Equip a weapon on the Inventory tab.</li>{{/each}}
                     </ol>
 
                     {{#if npc.powers.length}}
                     <div class="actions-heading"><h2>Force Powers</h2></div>
-                    <div class="npc-columns">{{#each npc.powers as |ability|}}{{> 'systems/swse/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}</div>
+                    <div class="npc-columns">{{#each npc.powers as |ability|}}{{> 'systems/sagaedition/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}</div>
                     {{/if}}
 
                     {{#if npc.usable.length}}
                     <div class="actions-heading"><h2>Abilities</h2></div>
-                    {{#each npc.usable as |ability|}}{{> 'systems/swse/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}
+                    {{#each npc.usable as |ability|}}{{> 'systems/sagaedition/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}
                     {{/if}}
 
                     {{#if npc.passive.length}}
                     <div class="actions-heading"><h2>Always On</h2></div>
-                    <div class="npc-columns">{{#each npc.passive as |ability|}}{{> 'systems/swse/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}</div>
+                    <div class="npc-columns">{{#each npc.passive as |ability|}}{{> 'systems/sagaedition/templates/actor/sheet/npc-ability.hbs' ability=ability}}{{/each}}</div>
                     {{/if}}
                     {{#if npc.proficiencies}}<p class="npc-proficiencies"><b>Proficient with</b> {{npc.proficiencies}}</p>{{/if}}
 
                     <details class="npc-combat-actions" data-fold="actions"><summary>What anyone can do on a turn</summary>
-                        {{> 'systems/swse/templates/actor/sheet/combat-actions.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/sheet/combat-actions.hbs'}}
                     </details>
                 </div>
-                <div class="tab items" data-group="primary" data-tab="equipment">{{> 'systems/swse/templates/actor/sheet/inventory.hbs'}}</div>
-                {{#if npc.hasForce}}<div class="tab items" data-group="primary" data-tab="force">{{> 'systems/swse/templates/actor/sheet/force.hbs'}}</div>{{/if}}
-                <div class="tab modes" data-group="primary" data-tab="modes">{{> 'systems/swse/templates/actor/sheet/effects.hbs'}}</div>
-                <div class="tab biography" data-group="primary" data-tab="description">{{> 'systems/swse/templates/actor/sheet/notes.hbs'}}</div>
+                <div class="tab items" data-group="primary" data-tab="equipment">{{> 'systems/sagaedition/templates/actor/sheet/inventory.hbs'}}</div>
+                {{#if npc.hasForce}}<div class="tab items" data-group="primary" data-tab="force">{{> 'systems/sagaedition/templates/actor/sheet/force.hbs'}}</div>{{/if}}
+                <div class="tab modes" data-group="primary" data-tab="modes">{{> 'systems/sagaedition/templates/actor/sheet/effects.hbs'}}</div>
+                <div class="tab biography" data-group="primary" data-tab="description">{{> 'systems/sagaedition/templates/actor/sheet/notes.hbs'}}</div>
             </section>
         </div>
     </div>

@@ -4,5 +4,5 @@
 {{#if actor._source.system.details.biography}}
 {{#if editable}}<prose-mirror name="system.details.biography" value="{{actor._source.system.details.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.biography}}}</div>{{/if}}
 {{/if}}
-{{> 'systems/swse/templates/actor/parts/item-list.hbs' container="affiliations" bigLabel="Affiliations" items=actor.affiliations draggable=false delete="always" description="expandable" quickCreate='affiliation' compendiumFilter='-type:affiliation'}}
-{{> 'systems/swse/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" quickCreate='language'}}
+{{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="affiliations" bigLabel="Affiliations" items=actor.affiliations draggable=false delete="always" description="expandable" quickCreate='affiliation' compendiumFilter='-type:affiliation'}}
+{{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" quickCreate='language'}}

@@ -15,7 +15,7 @@ export class SWSENpcSheet extends SWSEActorSheet {
     };
 
     static PARTS = {
-        npc: {template: "systems/swse/templates/actor/npc-sheet.hbs"}
+        npc: {template: "systems/sagaedition/templates/actor/npc-sheet.hbs"}
     };
 
     constructor(options = {}) {

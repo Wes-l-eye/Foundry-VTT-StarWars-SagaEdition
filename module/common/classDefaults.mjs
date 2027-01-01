@@ -5,7 +5,7 @@ export const DEFAULT_MODIFICATION_EFFECT = {
     icon: "icons/svg/item-bag.svg",
     disabled: false,
     flags: {
-        swse: {
+        sagaedition: {
             description: "",
             itemModifier: true
         }
@@ -16,7 +16,7 @@ export const DEFAULT_MODIFICATION_EFFECT = {
     icon: "icons/svg/item-bag.svg",
     disabled: false,
     flags: {
-        swse: {
+        sagaedition: {
             description: "",
             isLevel: true
         }
@@ -30,7 +30,7 @@ export const DEFAULT_MODE_EFFECT = {
     icon: "icons/svg/item-bag.svg",
     disabled: false,
     flags: {
-        swse: {
+        sagaedition: {
             description: ""
         }
     }

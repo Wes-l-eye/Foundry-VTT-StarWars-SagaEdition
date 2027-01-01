@@ -1,14 +1,14 @@
 import {amountLabel, resolveOptions, settleChoices} from "./feat-options.mjs";
 import {describeParts, joinParts, meetsPrerequisites, multiplyPart, signed, splitTerms, weaponMultiplier} from "./roll-parts.mjs";
 
-const TEMPLATE = "systems/swse/templates/chat/roll-dialog.hbs";
+const TEMPLATE = "systems/sagaedition/templates/chat/roll-dialog.hbs";
 
 /**
  * Whether to ask about modifiers before a roll. Each player has a default, and holding Shift does the opposite.
  * @param kind {"check"|"damage"}
  */
 export function wantsDialog(kind = "check") {
-    const byDefault = game.settings.get("swse", kind === "damage" ? "showDamageDialogs" : "showCheckDialogs");
+    const byDefault = game.settings.get("sagaedition", kind === "damage" ? "showDamageDialogs" : "showCheckDialogs");
     const shift = game.keyboard?.isModifierActive?.("Shift") ?? false;
     return byDefault !== shift;
 }
@@ -57,7 +57,7 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
         modes: Object.entries(CONFIG.ChatMessage.modes).map(([value, mode]) => ({
             value, label: game.i18n.localize(mode.label), selected: value === game.settings.get("core", "messageMode")
         })),
-        showByDefault: game.settings.get("swse", settingKey)
+        showByDefault: game.settings.get("sagaedition", settingKey)
     });
 
     const readOptions = form => Object.fromEntries([
@@ -168,7 +168,7 @@ export async function promptRoll({title, subtitle = "", roll, kind = "check", ra
                     for (const select of form.querySelectorAll("select[data-option]")) select.value = `${settled[select.dataset.option] || 0}`;
                 }
                 if (event.target.name === "showByDefault") {
-                    game.settings.set("swse", settingKey, event.target.checked);
+                    game.settings.set("sagaedition", settingKey, event.target.checked);
                 }
                 refresh();
             });

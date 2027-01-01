@@ -161,7 +161,7 @@ export class TraitsFunctions {
 
         //TODO move to appropriate part of model prepare
         // if (
-        //     game.settings.get("swse", "enableEncumbranceByWeight") &&
+        //     game.settings.get("sagaedition", "enableEncumbranceByWeight") &&
         //     actor.weight.carriedWeight >= actor.heavyLoad
         // ) {
         //     system.heavyLoad = true;

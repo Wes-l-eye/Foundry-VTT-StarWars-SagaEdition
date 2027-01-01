@@ -14,7 +14,7 @@ export class SWSETokenRuler extends foundry.canvas.placeables.tokens.TokenRuler 
     /** @return {object|null} the colour and label for this point, or null to leave Foundry's own look */
     #tier(waypoint) {
         const actor = this.token.actor;
-        if (!actor || !game.settings.get("swse", "showMovementColors")) return null;
+        if (!actor || !game.settings.get("sagaedition", "showMovementColors")) return null;
         // Someone else's movement would give away its speed.
         if (!actor.testUserPermission(game.user, "OBSERVER")) return null;
         const cost = waypoint.measurement?.cost;

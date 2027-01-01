@@ -10,12 +10,12 @@ import {painted} from "../common/painted-icons.mjs";
  */
 const FLAG = "afflictions";
 
-export const afflictionsOf = actor => actor.getFlag("swse", FLAG) ?? [];
+export const afflictionsOf = actor => actor.getFlag("sagaedition", FLAG) ?? [];
 
 /** Somebody with a persistent condition gets no hit points back from rest, and their condition stays as it is. */
 export const isPersistent = actor => afflictionsOf(actor).some(entry => entry.persistent);
 
-const save = (actor, entries) => actor.setFlag("swse", FLAG, entries);
+const save = (actor, entries) => actor.setFlag("sagaedition", FLAG, entries);
 const change = (actor, id, values) => save(actor, afflictionsOf(actor).map(entry => entry.id === id ? {...entry, ...values} : entry));
 
 const FIELDS = [
@@ -96,13 +96,13 @@ export async function attackWith(actor, id) {
     }
     return postCard({
         actor, rolls, flags: context, messageMode: entry.hidden ? "gm" : "public",
-        content: await foundry.applications.handlebars.renderTemplate("systems/swse/templates/chat/hazard-card.hbs", context)
+        content: await foundry.applications.handlebars.renderTemplate("systems/sagaedition/templates/chat/hazard-card.hbs", context)
     });
 }
 
 /** The GM's buttons on that card. */
 export async function applyHazard(message, type) {
-    const context = message.flags.swse.context;
+    const context = message.flags.sagaedition.context;
     const actor = fromUuidSync(context.actorUuid);
     if (!game.user.isGM || !actor) return;
     if (type === "step") {

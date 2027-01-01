@@ -282,7 +282,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
     await useUpBoosts(attack.operator, options, chosen);
     if (effects.force) await payForcePoint(attack.operator);
 
-    const combined = game.settings.get("swse", "attackAndDamageTogether");
+    const combined = game.settings.get("sagaedition", "attackAndDamageTogether");
     const item = attack.item;
     const context = {
         type: "attack-roll",
@@ -309,7 +309,7 @@ export async function rollAttack(attack, {changes = [], label = "", skipDialog =
         ranges: ranges.map(r => ({...r, range: r.range ?? ""})),
         outOfRange: ranges.some(r => isOutOfRange(r.range)),
         messageMode: picked?.messageMode,
-        showTargets: game.settings.get("swse", "showAttackResults"),
+        showTargets: game.settings.get("sagaedition", "showAttackResults"),
         combined
     };
     const built = await buildAttack(attack, roll, context);
@@ -471,7 +471,7 @@ async function addDamage(attack, context, built) {
 
 /** Roll damage for an attack card. */
 export async function rollDamage(message, {critical = false, skipDialog = false} = {}) {
-    const context = message.flags?.swse?.context;
+    const context = message.flags?.sagaedition?.context;
     const attack = attackFromContext(context);
     if (!attack) {
         ui.notifications.warn("The weapon or character for this attack no longer exists.");

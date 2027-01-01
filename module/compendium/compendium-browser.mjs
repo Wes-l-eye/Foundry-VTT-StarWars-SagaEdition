@@ -66,7 +66,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
     };
 
     static PARTS = {
-        body: { template: "systems/swse/templates/compendium/compendium-browser.hbs" },
+        body: { template: "systems/sagaedition/templates/compendium/compendium-browser.hbs" },
     };
 
     shouldForceRefresh() {
@@ -206,7 +206,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
         if (!list) return; // not yet rendered
         this._computeEligibility(item.item);
         const html = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/compendium/compendium-browser_entry.hbs", item);
+            "systems/sagaedition/templates/compendium/compendium-browser_entry.hbs", item);
         const tmp = document.createElement('div');
         tmp.innerHTML = html.trim();
         const elem = tmp.firstElementChild;
@@ -342,7 +342,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
 
     shouldSkip(p) {
         const config = game.settings.get("core", "compendiumConfiguration")[p.collection];
-        if (foundry.utils.getProperty(config, "swse.disabled") === true) return true;
+        if (foundry.utils.getProperty(config, "sagaedition.disabled") === true) return true;
         if (!p.visible && !game.user.isGM) return true;
         return false;
     }
@@ -563,7 +563,7 @@ export class SWSECompendiumBrowser extends HandlebarsApplicationMixin(Applicatio
         const {filters: filterStrings, text: groomedString} = splitSearch(raw_string);
 
         this.postFilters = this.generateFilters(filterStrings);
-        if (!game.settings.get("swse", "enableHomebrewContent")) {
+        if (!game.settings.get("sagaedition", "enableHomebrewContent")) {
             this.postFilters.push({
                 type: 'homebrew',
                 test: item => !getInheritableAttribute({entity: item, attributeKey: "isHomebrew", reduce: "OR"})

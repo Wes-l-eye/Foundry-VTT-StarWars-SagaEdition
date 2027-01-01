@@ -12,7 +12,7 @@ import {showOngoing} from "../ability-use/ability-use.mjs";
 import {spendOnPower, usePower} from "../ability-use/powers.mjs";
 import {afterReroll, bonusOf, payForReroll, rerollsOn, rollContext, showRerolls, tidyRerolls} from "../ability-use/rerolls.mjs";
 
-const contextOf = message => message?.flags?.swse?.context;
+const contextOf = message => message?.flags?.sagaedition?.context;
 
 /** fromUuidSync, for a card whose scene or actor may be gone. */
 function actorFrom(uuid) {
@@ -33,7 +33,7 @@ export function registerChatMessages() {
         recordAnswer(message);
         tidyRerolls();
     });
-    CONFIG.queries["swse.changeResult"] = async ({messageId, change}, {user}) => {
+    CONFIG.queries["sagaedition.changeResult"] = async ({messageId, change}, {user}) => {
         const message = game.messages.get(messageId);
         // Only for a character of the player who asks, and never the same card twice at once.
         if (!actorFrom(contextOf(message)?.damageTarget)?.testUserPermission(user, "OWNER") || running.has(message.id)) return false;
@@ -46,7 +46,7 @@ export function registerChatMessages() {
         return true;
     };
     // A reroll that touches somebody else's card or character.
-    CONFIG.queries["swse.reroll"] = async ({messageId, key, keep}, {user}) => {
+    CONFIG.queries["sagaedition.reroll"] = async ({messageId, key, keep}, {user}) => {
         const message = game.messages.get(messageId);
         const found = message ? rerollsOn(message, user) : null;
         const offer = found?.offers.find(o => o.key === key && o.keep === keep);
@@ -75,7 +75,7 @@ function onRender(message, html) {
     if (context.type === "check-request") onRenderRequest(message, html);
     const hide = {
         gm: !game.user.isGM,
-        defense: !game.user.isGM && !game.settings.get("swse", "showDefensesToPlayers"),
+        defense: !game.user.isGM && !game.settings.get("sagaedition", "showDefensesToPlayers"),
         owner: !game.user.isGM && !message.isAuthor && !actorFrom(context.actorUuid)?.isOwner,
         "target-owner": !actorFrom(context.damageTarget)?.isOwner
     };
@@ -129,7 +129,7 @@ async function onAction(event, message) {
 async function settle(message, result) {
     const context = contextOf(message);
     if (result === null || !["attack-roll", "damage-roll"].includes(context?.type) || context.resolved || !message.canUserModify(game.user, "update")) return;
-    await message.update({"flags.swse.context.resolved": true});
+    await message.update({"flags.sagaedition.context.resolved": true});
 }
 
 /* -------------------------------------------- */
@@ -184,7 +184,7 @@ async function resolvePending(message) {
     const actor = actorFrom(context.damageTarget);
     if (!actor) return;
     const resolved = await actor.resolveDamage(context);
-    await message.update({content: await actor.damageCard(resolved), "flags.swse.context": resolved});
+    await message.update({content: await actor.damageCard(resolved), "flags.sagaedition.context": resolved});
 }
 
 /** Undo what a damage card did, or let its target survive. */
@@ -195,13 +195,13 @@ async function changeResult(message, change) {
     if (!["undoDamage", "surviveDamage"].includes(change)) return;
     // A card from somebody else can only be changed by the GM, so ask the GM's client to do all of it.
     if (!message.canUserModify(game.user, "update") && game.users.activeGM && game.user.hasPermission("QUERY_USER")) {
-        await game.users.activeGM.query("swse.changeResult", {messageId: message.id, change});
+        await game.users.activeGM.query("sagaedition.changeResult", {messageId: message.id, change});
         return;
     }
     const next = await actor[change](context);
     if (!next) return;
     if (message.canUserModify(game.user, "update")) {
-        await message.update({content: await actor.damageCard(next), "flags.swse.context": next});
+        await message.update({content: await actor.damageCard(next), "flags.sagaedition.context": next});
     } else {
         await postCard({actor, content: await actor.damageCard(next), flags: next});
     }
@@ -267,7 +267,7 @@ async function addToPower(message) {
     if (!message.canUserModify(game.user, "update") || !await spendOnPower(context)) return;
     context.power.spent = true;
     const {content, flags} = await buildCheck(Roll.fromJSON(context.roll), context);
-    await message.update({content, "flags.swse.context": flags});
+    await message.update({content, "flags.sagaedition.context": flags});
     await usePower(flags, {again: true, quiet: true});
 }
 
@@ -287,7 +287,7 @@ async function useReroll(message, key, keep) {
         ui.notifications.warn("A GM has to be online for a reroll that involves somebody else's character.");
         return;
     }
-    if (!await game.users.activeGM.query("swse.reroll", {messageId: message.id, key, keep})) {
+    if (!await game.users.activeGM.query("sagaedition.reroll", {messageId: message.id, key, keep})) {
         ui.notifications.warn("That can't be used for this roll any more.");
     }
 }

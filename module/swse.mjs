@@ -114,24 +114,24 @@ Hooks.once('init', async function () {
 
     //CONFIG.debug.hooks = true
 
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(ActiveEffect, "swse", SWSEActiveEffectConfig, { makeDefault: true })
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEActorSheet, {
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(ActiveEffect, "sagaedition", SWSEActiveEffectConfig, { makeDefault: true })
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "sagaedition", SWSEActorSheet, {
         label: "SWSE Actor Sheet",
         types: ["character", "npc", "vehicle", "npc-vehicle", "computer"],
         makeDefault: true
     });
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSENpcSheet, {
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "sagaedition", SWSENpcSheet, {
         label: "SWSE NPC Sheet",
         types: ["character", "npc"],
         canBeDefault: false
     });
     SWSEActor.npcSheets = {full: SWSEActorSheet, npc: SWSENpcSheet};
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "swse", SWSEPartySheet, {
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, "sagaedition", SWSEPartySheet, {
         label: "SWSE Party Sheet",
         types: ["party"],
         makeDefault: true
     });
-    foundry.applications.apps.DocumentSheetConfig.registerSheet(Item, "swse", SWSEItemSheet, {
+    foundry.applications.apps.DocumentSheetConfig.registerSheet(Item, "sagaedition", SWSEItemSheet, {
         label: "SWSE Item Sheet",
         makeDefault: true
     });
@@ -139,71 +139,71 @@ Hooks.once('init', async function () {
 
 
     await foundry.applications.handlebars.loadTemplates([
-        'systems/swse/templates/actor/manual/parts/actor-summary.hbs',
-        'systems/swse/templates/actor/manual/parts/actor-ability-scores.hbs',
-        'systems/swse/templates/actor/manual/parts/actor-health.hbs',
-        'systems/swse/templates/actor/manual/parts/actor-shields.hbs',
-        'systems/swse/templates/actor/parts/actor-affiliations.hbs',
-        'systems/swse/templates/actor/parts/actor-summary.hbs',
-        'systems/swse/templates/actor/parts/actor-weapon-armor-summary.hbs',
-        'systems/swse/templates/actor/parts/skills/actor-skills.hbs',
-        'systems/swse/templates/actor/parts/skills/skill-row.hbs',
-        'systems/swse/templates/actor/parts/actor-classes.hbs',
-        'systems/swse/templates/actor/manual/parts/skills/actor-skills.hbs',
-        'systems/swse/templates/actor/parts/actor-ability-scores.hbs',
-        'systems/swse/templates/actor/parts/actor-health.hbs',
-        'systems/swse/templates/actor/parts/actor-condition.hbs',
-        'systems/swse/templates/actor/parts/actor-gravity.hbs',
-        'systems/swse/templates/actor/sheet/sidebar.hbs',
-        'systems/swse/templates/actor/sheet/actions.hbs',
-        'systems/swse/templates/actor/sheet/combat-actions.hbs',
-        'systems/swse/templates/actor/sheet/inventory.hbs',
-        'systems/swse/templates/actor/sheet/force.hbs',
-        'systems/swse/templates/actor/sheet/effects.hbs',
-        'systems/swse/templates/actor/sheet/notes.hbs',
-        'systems/swse/templates/actor/sheet/npc-ability.hbs',
-        'systems/swse/templates/actor/sheet/strike-row.hbs',
-        'systems/swse/templates/actor/parts/actor-portrait.hbs',
-        'systems/swse/templates/actor/parts/actor-darkside.hbs',
-        'systems/swse/templates/actor/parts/actor-defenses.hbs',
-        'systems/swse/templates/actor/parts/actor-defense-block.hbs',
-        'systems/swse/templates/actor/manual/parts/actor-defenses.hbs',
-        'systems/swse/templates/actor/manual/parts/actor-defense-block.hbs',
-        'systems/swse/templates/actor/parts/item-entry.hbs',
-        'systems/swse/templates/actor/parts/item-list.hbs',
-        'systems/swse/templates/actor/vehicle/vehicle-summary.hbs',
-        'systems/swse/templates/actor/vehicle/vehicle-stations.hbs',
-        'systems/swse/templates/actor/vehicle/vehicle-station.hbs',
-        'systems/swse/templates/actor/parts/attack/attack-dialogue.hbs',
-        'systems/swse/templates/actor/parts/attack/single-attack.hbs',
-        'systems/swse/templates/actor/parts/attack/weapon-block.hbs',
-        'systems/swse/templates/item/parts/levels.hbs',
-        'systems/swse/templates/item/parts/providedItem.hbs',
-        'systems/swse/templates/item/parts/providedItems.hbs',
-        'systems/swse/templates/item/parts/summary.hbs',
-        'systems/swse/templates/item/parts/prerequisites.hbs',
-        'systems/swse/templates/item/parts/prerequisite.hbs',
-        'systems/swse/templates/item/parts/ammunition.hbs',
-        'systems/swse/templates/change/change-list.hbs',
-        'systems/swse/templates/change/change.hbs',
-        'systems/swse/templates/actor/vehicle/vehicle-template.hbs',
-        'systems/swse/templates/actor/vehicle/vehicle-crew.hbs',
-        'systems/swse/templates/credits/credit-chip.hbs',
-        'systems/swse/templates/settings/setting.hbs',
-        'systems/swse/templates/actor/party/item-row.hbs',
-        'systems/swse/templates/actor/party/entry-controls.hbs',
-        'systems/swse/templates/chat/card-header.hbs',
-        'systems/swse/templates/chat/roll-line.hbs',
-        'systems/swse/templates/chat/attack-card.hbs',
-        'systems/swse/templates/chat/damage-card.hbs',
-        'systems/swse/templates/chat/damage-taken-card.hbs',
-        'systems/swse/templates/chat/check-card.hbs',
-        'systems/swse/templates/chat/roll-dialog.hbs',
-        'systems/swse/templates/actor/parts/attack/attack-dialogue.hbs',
-        'systems/swse/templates/active-effect/active-effect-list.hbs',
-        'systems/swse/templates/common/select.hbs',
-        'systems/swse/templates/common/rollable.hbs',
-        'systems/swse/templates/actor/parts/armor-block.hbs']);
+        'systems/sagaedition/templates/actor/manual/parts/actor-summary.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/actor-ability-scores.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/actor-health.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/actor-shields.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-affiliations.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-summary.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-weapon-armor-summary.hbs',
+        'systems/sagaedition/templates/actor/parts/skills/actor-skills.hbs',
+        'systems/sagaedition/templates/actor/parts/skills/skill-row.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-classes.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/skills/actor-skills.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-ability-scores.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-health.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-condition.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-gravity.hbs',
+        'systems/sagaedition/templates/actor/sheet/sidebar.hbs',
+        'systems/sagaedition/templates/actor/sheet/actions.hbs',
+        'systems/sagaedition/templates/actor/sheet/combat-actions.hbs',
+        'systems/sagaedition/templates/actor/sheet/inventory.hbs',
+        'systems/sagaedition/templates/actor/sheet/force.hbs',
+        'systems/sagaedition/templates/actor/sheet/effects.hbs',
+        'systems/sagaedition/templates/actor/sheet/notes.hbs',
+        'systems/sagaedition/templates/actor/sheet/npc-ability.hbs',
+        'systems/sagaedition/templates/actor/sheet/strike-row.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-portrait.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-darkside.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-defenses.hbs',
+        'systems/sagaedition/templates/actor/parts/actor-defense-block.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/actor-defenses.hbs',
+        'systems/sagaedition/templates/actor/manual/parts/actor-defense-block.hbs',
+        'systems/sagaedition/templates/actor/parts/item-entry.hbs',
+        'systems/sagaedition/templates/actor/parts/item-list.hbs',
+        'systems/sagaedition/templates/actor/vehicle/vehicle-summary.hbs',
+        'systems/sagaedition/templates/actor/vehicle/vehicle-stations.hbs',
+        'systems/sagaedition/templates/actor/vehicle/vehicle-station.hbs',
+        'systems/sagaedition/templates/actor/parts/attack/attack-dialogue.hbs',
+        'systems/sagaedition/templates/actor/parts/attack/single-attack.hbs',
+        'systems/sagaedition/templates/actor/parts/attack/weapon-block.hbs',
+        'systems/sagaedition/templates/item/parts/levels.hbs',
+        'systems/sagaedition/templates/item/parts/providedItem.hbs',
+        'systems/sagaedition/templates/item/parts/providedItems.hbs',
+        'systems/sagaedition/templates/item/parts/summary.hbs',
+        'systems/sagaedition/templates/item/parts/prerequisites.hbs',
+        'systems/sagaedition/templates/item/parts/prerequisite.hbs',
+        'systems/sagaedition/templates/item/parts/ammunition.hbs',
+        'systems/sagaedition/templates/change/change-list.hbs',
+        'systems/sagaedition/templates/change/change.hbs',
+        'systems/sagaedition/templates/actor/vehicle/vehicle-template.hbs',
+        'systems/sagaedition/templates/actor/vehicle/vehicle-crew.hbs',
+        'systems/sagaedition/templates/credits/credit-chip.hbs',
+        'systems/sagaedition/templates/settings/setting.hbs',
+        'systems/sagaedition/templates/actor/party/item-row.hbs',
+        'systems/sagaedition/templates/actor/party/entry-controls.hbs',
+        'systems/sagaedition/templates/chat/card-header.hbs',
+        'systems/sagaedition/templates/chat/roll-line.hbs',
+        'systems/sagaedition/templates/chat/attack-card.hbs',
+        'systems/sagaedition/templates/chat/damage-card.hbs',
+        'systems/sagaedition/templates/chat/damage-taken-card.hbs',
+        'systems/sagaedition/templates/chat/check-card.hbs',
+        'systems/sagaedition/templates/chat/roll-dialog.hbs',
+        'systems/sagaedition/templates/actor/parts/attack/attack-dialogue.hbs',
+        'systems/sagaedition/templates/active-effect/active-effect-list.hbs',
+        'systems/sagaedition/templates/common/select.hbs',
+        'systems/sagaedition/templates/common/rollable.hbs',
+        'systems/sagaedition/templates/actor/parts/armor-block.hbs']);
 
         //
         // if (!game.server) return;
@@ -322,7 +322,7 @@ Hooks.on("ready", async function () {
     })
 
     game.generated.autoItemMapping = new Map();
-    const automaticItemsWhenItemIsAdded = game.settings.get("swse", "automaticItemsWhenItemIsAdded");
+    const automaticItemsWhenItemIsAdded = game.settings.get("sagaedition", "automaticItemsWhenItemIsAdded");
     if (automaticItemsWhenItemIsAdded) {
         automaticItemsWhenItemIsAdded.split(",").forEach(entry => {
             const toks = entry.split(">").map(e => e.trim())
@@ -502,7 +502,7 @@ async function createVariableMacro(data, slot) {
                 type: "script",
                 img: painted("training"),
                 command: command,
-                flags: {"swse.skillMacro": true},
+                flags: {"sagaedition.skillMacro": true},
             },
             {displaySheet: false}
         );
@@ -539,7 +539,7 @@ async function createItemMacro(data, slot) {
                 type: "script",
                 img: img,
                 command: command,
-                flags: {"swse.itemMacro": true},
+                flags: {"sagaedition.itemMacro": true},
             },
             {displaySheet: false}
         );
@@ -596,7 +596,7 @@ export async function createAttackMacro(data, slot = getAvailableMacroSlot()) {
                 type: "script",
                 img: data.img || painted("training"), //should refer constant
                 command: command,
-                flags: {"swse.itemMacro": true},
+                flags: {"sagaedition.itemMacro": true},
             },
             {displaySheet: false}
         );
@@ -636,7 +636,7 @@ export async function createEffectToggleMacro(data, slot) {
                 type: "script",
                 img: img,
                 command: command,
-                flags: {"swse.effectToggle": true},
+                flags: {"sagaedition.effectToggle": true},
             },
             {displaySheet: false}
         );

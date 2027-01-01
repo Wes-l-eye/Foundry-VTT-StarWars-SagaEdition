@@ -168,7 +168,7 @@ class SWSEActor extends Actor {
         if (await super._preCreate(data, options, user) === false) return false;
         // A premade character is an NPC: every token on the map then has hit points of its own.
         if (this.type === "character" && !options.pack && isPremade(this._stats.compendiumSource)) {
-            this.updateSource({"system.settings.isNPC": true, "prototypeToken.actorLink": false, "flags.swse.npcMarked": true});
+            this.updateSource({"system.settings.isNPC": true, "prototypeToken.actorLink": false, "flags.sagaedition.npcMarked": true});
         }
         if (!["vehicle", "npc-vehicle"].includes(this.type) || options.pack) return;
         // Compendium vehicles have no hit points or shields of their own yet, just the default 10 and 0. Macros and
@@ -201,13 +201,13 @@ class SWSEActor extends Actor {
         if (!sheets || cls !== sheets.full || !["character", "npc"].includes(this.type) || !this.isNPC) return cls;
         const chosen = this.flags.core?.sheetClass;
         if (chosen && chosen in (CONFIG.Actor.sheetClasses[this.type] ?? {})) return cls;
-        return game.settings.get("swse", "npcSheet") ? sheets.npc : cls;
+        return game.settings.get("sagaedition", "npcSheet") ? sheets.npc : cls;
     }
 
     /** Marked as an NPC, or a premade from before they were marked that no player owns. */
     get isNPC() {
         if (this.system.settings?.isNPC) return true;
-        return !this.flags.swse?.npcMarked && !this.hasPlayerOwner && !game.users?.some(user => user.character?.id === this.id)
+        return !this.flags.sagaedition?.npcMarked && !this.hasPlayerOwner && !game.users?.some(user => user.character?.id === this.id)
             && isPremade(this._stats.compendiumSource ?? (this.pack ? this.uuid : null));
     }
 
@@ -431,7 +431,7 @@ class SWSEActor extends Actor {
     get additionalStatusEffectChoices() {
         const effects = this.applicableEffects();
         let filter = effects
-            .filter(e => !!e.flags.swse?.tokenAccessible);
+            .filter(e => !!e.flags.sagaedition?.tokenAccessible);
         return filter
             .map(effect => {
                 return {
@@ -1325,17 +1325,17 @@ class SWSEActor extends Actor {
 
     /** The load slows you and hinders some skills. Never true when loads are switched off in the settings. */
     get hasHeavyLoad() {
-        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > 0 && this.carriedWeight >= this.heavyLoad;
+        return game.settings.get("sagaedition", "enableEncumbranceByWeight") && this.carriedWeight > 0 && this.carriedWeight >= this.heavyLoad;
     }
 
     /** Carrying so much that one square is a whole round's movement. */
     get isStrained() {
-        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > this.strainCapacity;
+        return game.settings.get("sagaedition", "enableEncumbranceByWeight") && this.carriedWeight > this.strainCapacity;
     }
 
     /** Carrying more than can be moved at all. */
     get isOverloaded() {
-        return game.settings.get("swse", "enableEncumbranceByWeight") && this.carriedWeight > this.maximumCapacity;
+        return game.settings.get("sagaedition", "enableEncumbranceByWeight") && this.carriedWeight > this.maximumCapacity;
     }
 
     // getter for further speed calculations
@@ -2395,7 +2395,7 @@ class SWSEActor extends Actor {
 
         super._onCreate(item, options, userId);
 
-        const automaticFeats = game.settings.get("swse", "automaticItems")
+        const automaticFeats = game.settings.get("sagaedition", "automaticItems")
         const featTokens = automaticFeats.split(",").filter(f => !!f).map(f => {
             f = f.trim();
             const toks = f.split(":");
@@ -3196,7 +3196,7 @@ class SWSEActor extends Actor {
         const changes = item.system.changes || Object.values(item.system.attributes || {});
         // What templates change is worked out from these, as the vehicle doesn't own its base type.
         for (const key of ["baseStrength", "baseDexterity", "baseIntelligence", "hitPointEq"]) {
-            data[`flags.swse.baseType.${key}`] = changes.find(change => change.key === key)?.value ?? null;
+            data[`flags.sagaedition.baseType.${key}`] = changes.find(change => change.key === key)?.value ?? null;
         }
         for (const change of changes) {
                 change.source = "vehicleBaseType"
@@ -3264,11 +3264,11 @@ class SWSEActor extends Actor {
         this.system.finalAttributeGenerationType = attributeGeneration;
 
         this.system.sheetType = "Auto"
-        if (this.flags.core?.sheetClass === "swse.SWSEManualActorSheet" || this.type === "vehicle") {
+        if (this.flags.core?.sheetClass === "sagaedition.SWSEManualActorSheet" || this.type === "vehicle") {
             this.system.finalAttributeGenerationType = "Manual";
             this.system.sheetType = "Manual"
         } else if (!attributeGeneration || attributeGeneration.toLowerCase() === "default") {
-            this.system.finalAttributeGenerationType = game.settings.get("swse", "defaultAttributeGenerationType") || "Manual";
+            this.system.finalAttributeGenerationType = game.settings.get("sagaedition", "defaultAttributeGenerationType") || "Manual";
 
         }
     }

@@ -80,7 +80,7 @@
 
         {{!-- Description Tab --}}
         <div class="tab" data-group="primary" data-tab="summary">
-            {{> 'systems/swse/templates/item/parts/summary.hbs'}}
+            {{> 'systems/sagaedition/templates/item/parts/summary.hbs'}}
         </div>
 
         {{!-- Stripping Tab --}}
@@ -136,7 +136,7 @@
             </div>
             <ol class="items-list">
                 {{#each item.effects as |modification id|}}
-                    {{#if modification.flags.swse.itemModifier}}
+                    {{#if modification.flags.sagaedition.itemModifier}}
                         <li class="item flexrow effect{{#if modification.isDisabled}} disabled{{/if}}" data-effect-id="{{modification._id}}" data-uuid="{{modification.uuid}}">
                             <div class="item-image"><img src="{{modification.img}}" title="{{modification.name}}" width="24" height="24"/>
                             </div>
@@ -186,24 +186,24 @@
 
         {{!-- Changes Tab --}}
         <div class="tab attributes" data-group="primary" data-tab="changes">
-            {{> 'systems/swse/templates/change/change-list.hbs' changes=item.changes inheritedChanges=item.inheritedChanges changepath='system.changes'}}
+            {{> 'systems/sagaedition/templates/change/change-list.hbs' changes=item.changes inheritedChanges=item.inheritedChanges changepath='system.changes'}}
         </div>
 
         {{!-- Provided Tab --}}
         <div class="tab" data-group="primary" data-tab="provided">
-            {{> 'systems/swse/templates/item/parts/providedItems.hbs'}}
+            {{> 'systems/sagaedition/templates/item/parts/providedItems.hbs'}}
         </div>
 
         {{!-- Prerequisites Tab --}}
         <div class="tab" data-group="primary" data-tab="prerequisites">
-            {{> 'systems/swse/templates/item/parts/prerequisite.hbs' prerequisite=item._source.system.prerequisite path=(concat 'system.prerequisite')}}
+            {{> 'systems/sagaedition/templates/item/parts/prerequisite.hbs' prerequisite=item._source.system.prerequisite path=(concat 'system.prerequisite')}}
 
         </div>
 
 
         {{!-- Levels Tab --}}
         <div class="tab" data-group="primary" data-tab="levels">
-            {{> 'systems/swse/templates/item/parts/levels.hbs'}}
+            {{> 'systems/sagaedition/templates/item/parts/levels.hbs'}}
         </div>
     </section>
 </div>

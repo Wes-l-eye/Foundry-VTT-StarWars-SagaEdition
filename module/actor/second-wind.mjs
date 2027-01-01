@@ -19,7 +19,7 @@ export async function catchSecondWind(actor) {
         max: Number(actor.system.health.max) || 0,
         con: actor.isDroid ? 0 : Number(actor.system.abilities?.con?.value) || 0,
         level: Number(actor.characterLevel) || 0,
-        usedThisFight: !!fight && actor.getFlag("swse", FIGHT) === fight,
+        usedThisFight: !!fight && actor.getFlag("sagaedition", FIGHT) === fight,
         unconscious: hasStatus(actor, "unconscious", "conditionHelpless")
     });
     if (hasStatus(actor, "dead")) {
@@ -43,10 +43,10 @@ export async function catchSecondWind(actor) {
         heal += roll.total;
         lines.splice(1, 0, `Force Recovery: ${roll.total} of these (${dice}d6)`);
     }
-    await actor.update({[`system.toggles.secondWinds.${index}`]: true, ...(fight ? {[`flags.swse.${FIGHT}`]: fight} : {})});
+    await actor.update({[`system.toggles.secondWinds.${index}`]: true, ...(fight ? {[`flags.sagaedition.${FIGHT}`]: fight} : {})});
     await actor.applyHealing({heal, lines, steps: plan.steps, secondWind: index});
 }
 
 /** Give a second wind back after its card was undone. */
 export const returnSecondWind = (actor, index) =>
-    actor.update({[`system.toggles.secondWinds.${index}`]: false, [`flags.swse.${FIGHT}`]: null});
+    actor.update({[`system.toggles.secondWinds.${index}`]: false, [`flags.sagaedition.${FIGHT}`]: null});

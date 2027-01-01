@@ -4,7 +4,7 @@ export class SWSECompendiumDirectory extends (foundry.applications.sidebar.tabs.
 {
     // static get defaultOptions() {
     //     return mergeObject(super.defaultOptions, {
-    //         template: "systems/swse/templates/compendium/compendium.hbs",
+    //         template: "systems/sagaedition/templates/compendium/compendium.hbs",
     //     });
     // }
     async render(force=false, options={}) {
@@ -29,7 +29,7 @@ export class SWSECompendiumDirectory extends (foundry.applications.sidebar.tabs.
         const pack = element.dataset.pack;
         const actionModifier = element.dataset.actionModifier;
 
-        if(game.settings.get("swse", "enableAdvancedCompendium")) {
+        if(game.settings.get("sagaedition", "enableAdvancedCompendium")) {
             // `this` is the bound actor sheet when launched from a character sheet; pass the actor so
             // the browser can show prerequisite eligibility badges. Falls back to undefined elsewhere.
             const actor = this?.actor;

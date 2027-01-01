@@ -10,11 +10,11 @@
     <li class="provided-item flexrow subtle"></li>
     {{#if item.system}}
         {{#each item.system.providedItems as |providedItem id|}}
-            {{> 'systems/swse/templates/item/parts/providedItem.hbs' providedItem=providedItem key=id}}
+            {{> 'systems/sagaedition/templates/item/parts/providedItem.hbs' providedItem=providedItem key=id}}
         {{/each}}
     {{else}}
         {{#each item._source.system.providedItems as |providedItem id|}}
-            {{> 'systems/swse/templates/item/parts/providedItem.hbs' providedItem=providedItem key=id}}
+            {{> 'systems/sagaedition/templates/item/parts/providedItem.hbs' providedItem=providedItem key=id}}
         {{/each}}
     {{/if}}
 </ul>

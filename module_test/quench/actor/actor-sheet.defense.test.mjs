@@ -37,7 +37,7 @@ export async function defenseTests(quench) {
                                 assert.equal(actor.system.defense.reflex.defenseModifiers[0].total, 17, "FFReflex");
                                 assert.equal(actor.system.defense.fortitude.total, 16, "Fortitude");
                                 assert.equal(actor.system.defense.will.total, 8, "Will");
-                            }, {entity: {path: "systems/swse/module_test/resources/rancor.json", name: "Rancor"}});
+                            }, {entity: {path: "systems/sagaedition/module_test/resources/rancor.json", name: "Rancor"}});
                         });
 
 

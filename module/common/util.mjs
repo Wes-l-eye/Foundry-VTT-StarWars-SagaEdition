@@ -1648,7 +1648,7 @@ export function numericOverrideOptions(actor) {
             let data = {};
             data[overrideKey] = toNumber(value);
 
-            if(context === "health" && game.settings.get("swse", "enableNotificationsOnHealthChange")){
+            if(context === "health" && game.settings.get("sagaedition", "enableNotificationsOnHealthChange")){
                 const content = `${game.user.name} has changed health override to ${value}`
 
                 toChat(content, actor)
@@ -1669,7 +1669,7 @@ export function numericOverrideOptions(actor) {
             data[overrideKey] = null;
 
 
-            if(context === "health" && game.settings.get("swse", "enableNotificationsOnHealthChange")){
+            if(context === "health" && game.settings.get("sagaedition", "enableNotificationsOnHealthChange")){
                 const content = `${game.user.name} has removed the Health Override`
 
                 toChat(content, actor)

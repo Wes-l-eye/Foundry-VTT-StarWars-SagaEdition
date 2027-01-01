@@ -104,7 +104,7 @@
                     {{#if child}}
                         <div class="flex flex-row">
                             <div class="spacer">--</div>
-                            {{> 'systems/swse/templates/item/parts/prerequisite.hbs' prerequisite=child path=(concat ../path '.children.' id)}}
+                            {{> 'systems/sagaedition/templates/item/parts/prerequisite.hbs' prerequisite=child path=(concat ../path '.children.' id)}}
                         </div>
                     {{/if}}
                 {{/each}}
@@ -114,7 +114,7 @@
                 {{#if prerequisite.child}}
                     <div class="flex flex-row">
                         <div class="spacer">-</div>
-                        {{> 'systems/swse/templates/item/parts/prerequisite.hbs' prerequisite=prerequisite.child path=(concat path '.child')}}
+                        {{> 'systems/sagaedition/templates/item/parts/prerequisite.hbs' prerequisite=prerequisite.child path=(concat path '.child')}}
                     </div>
                 {{/if}}
             {{/ifEquals}}

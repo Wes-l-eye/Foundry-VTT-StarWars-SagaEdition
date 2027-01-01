@@ -169,7 +169,7 @@ global.game = {
   user: { id: "test-user", name: "Test User" },
   settings: {
     get: (scope, key) => {
-        if (scope === 'swse' && key === 'defaultAttributeGenerationType') return 'Manual';
+        if (scope === 'sagaedition' && key === 'defaultAttributeGenerationType') return 'Manual';
         return null;
     }
   },

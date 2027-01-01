@@ -175,7 +175,7 @@ function getChanges() {
 
 function getSystem() {
     if (this.document instanceof SWSEActiveEffect) {
-        return {system: this.document.flags.swse, updatePath: 'flags.swse'};
+        return {system: this.document.flags.sagaedition, updatePath: 'flags.sagaedition'};
     }
     return {system: this.document.system, updatePath: 'system'};
 }

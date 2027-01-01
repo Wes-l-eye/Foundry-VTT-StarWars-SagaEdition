@@ -48,7 +48,7 @@ export default class SWSETemplate {
             visibility: CONST.REGION_VISIBILITY.ALWAYS,
             shapes: [shape],
             flags: {
-                swse: {
+                sagaedition: {
                     cleanUp: target.cleanUp ?? false,
                     disableRotation: target.disableRotation ?? false,
                     snapPoint: target.snapPoint ?? "center"

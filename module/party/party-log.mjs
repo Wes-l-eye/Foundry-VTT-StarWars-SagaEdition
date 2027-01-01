@@ -43,7 +43,7 @@ const KINDS = {
 
 /** Ask for the values of some fields. Also used for persistent conditions. */
 export async function askFields({title, fields, values = {}, label = "Save"}) {
-    const content = await renderTemplate("systems/swse/templates/actor/party/entry-dialog.hbs", {
+    const content = await renderTemplate("systems/sagaedition/templates/actor/party/entry-dialog.hbs", {
         fields: fields.map(field => ({...field, [field.type]: true, value: values[field.name] ?? field.initial ?? ""}))
     });
     return DialogV2.prompt({
@@ -114,6 +114,6 @@ async function announceAchievement(party, entry) {
     const context = {type: "party-achievement", party: party.name, who: earnedBy(entry) || party.name, ...entry};
     await postCard({
         actor: party, flags: context, messageMode: "public",
-        content: await renderTemplate("systems/swse/templates/chat/party-achievement-card.hbs", context)
+        content: await renderTemplate("systems/sagaedition/templates/chat/party-achievement-card.hbs", context)
     });
 }

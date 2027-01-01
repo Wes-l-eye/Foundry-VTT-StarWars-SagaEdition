@@ -1,5 +1,5 @@
 <div class="swse-card check">
-    {{> 'systems/swse/templates/chat/card-header.hbs'}}
+    {{> 'systems/sagaedition/templates/chat/card-header.hbs'}}
     <section class="card-roll">
         {{#if result}}
         <div class="target-row {{result.css}}"{{#if dcHidden}} data-visibility="gm"{{/if}}>
@@ -8,7 +8,7 @@
         </div>
         {{/if}}
         {{#each discarded}}<div class="roll-discarded" data-tooltip="{{reason}}">{{total}}</div>{{/each}}
-        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
+        {{> 'systems/sagaedition/templates/chat/roll-line.hbs' roll=roll}}
     </section>
     {{#each rerolls}}<div class="card-rerolled">{{text}}</div>{{/each}}
     {{#if summary}}<div class="card-description">{{{summary}}}</div>{{/if}}

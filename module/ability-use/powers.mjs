@@ -22,7 +22,7 @@ export function powerContext(actor, item, total, spent) {
 async function placeFor(actor, area, running) {
     const token = tokenOf(actor);
     if (area.aura) return {scene: token.parent.id, token: token.id};
-    return running.map(e => e.flags.swse.area?.place).find(place => place?.scene === token.parent.id) ?? placeSquare(token, area.squares, {name: area.label, color: area.color});
+    return running.map(e => e.flags.sagaedition.area?.place).find(place => place?.scene === token.parent.id) ?? placeSquare(token, area.squares, {name: area.label, color: area.color});
 }
 
 /** Put a power on whoever it affects. A new roll for the same card replaces what the first one gave. */
@@ -31,7 +31,7 @@ export async function usePower(context, {again = false, quiet = false, ask = fal
     const actor = fromUuidSync(context.actorUuid);
     const item = context.itemUuid ? fromUuidSync(context.itemUuid) : null;
     if (item?.type !== "forcePower" || !actor?.isOwner) return;
-    const running = actor.effects.filter(e => e.flags?.swse?.ongoing === item.uuid);
+    const running = actor.effects.filter(e => e.flags?.sagaedition?.ongoing === item.uuid);
     if (again && running.length) await actor.deleteEmbeddedDocuments("ActiveEffect", running.map(e => e.id));
     if (!request) return;
     const resolved = resolve(actor, item, request);

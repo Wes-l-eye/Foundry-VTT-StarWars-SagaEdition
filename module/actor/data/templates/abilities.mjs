@@ -94,7 +94,7 @@ export class AbilityFunctions {
         let actor = this.parent;
         let abilityGenType = this.settings.abilityGeneration?.value;
         if(abilityGenType === "Default"){
-            abilityGenType = game.settings.get("swse", "defaultAttributeGenerationType") || "Manual";
+            abilityGenType = game.settings.get("sagaedition", "defaultAttributeGenerationType") || "Manual";
         }
 
 

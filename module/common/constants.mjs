@@ -654,11 +654,11 @@ export const vehicleSkillDetails = {
 
 export const allDefaultSkills = [...defaultSkills, ...defaultVehicleSkills];
     export function getGroupedSkillMap() {
-    if (game.settings.get("swse", "homebrewUseLilLiteralistSkills")) {
+    if (game.settings.get("sagaedition", "homebrewUseLilLiteralistSkills")) {
         return HOMEBREW_LILLITERALIST_SKILLS;
     }
 
-    if (game.settings.get("swse", "homebrewUseDarthauthorSkills")) {
+    if (game.settings.get("sagaedition", "homebrewUseDarthauthorSkills")) {
         return HOMEBREW_DARTHAUTHOR_SKILLS;
     }
     return undefined;

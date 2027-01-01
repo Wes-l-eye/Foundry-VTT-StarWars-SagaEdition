@@ -66,14 +66,14 @@ export async function processItem(itemData) {
     }
     let item = items[0];
     for(let effect of item.effects){
-        for(let link of effect.flags.swse.linkData || []){
-            let groupedEffects = item.effects.filter(effect => effect.flags.swse.group === link.group)
+        for(let link of effect.flags.sagaedition.linkData || []){
+            let groupedEffects = item.effects.filter(effect => effect.flags.sagaedition.group === link.group)
             for (const e of groupedEffects) {
                 await e.addLinks(effect, link.type.toLowerCase());
             }
             //console.log(effect)
         }
-        //delete effect.flags.swse.linkData
+        //delete effect.flags.sagaedition.linkData
     }
     return item;
 }
@@ -153,14 +153,14 @@ async function importCompendium(jsonImport, forceRefresh) {
         // let items = await SWSEItem.create(content.entries);
         // for (let item of items) {
         //     for(let effect of item.effects){
-        //         for(let link of effect.flags.swse.linkData || []){
-        //             let groupedEffects = item.effects.filter(effect => effect.flags.swse.group === link.group)
+        //         for(let link of effect.flags.sagaedition.linkData || []){
+        //             let groupedEffects = item.effects.filter(effect => effect.flags.sagaedition.group === link.group)
         //             for (const e of groupedEffects) {
         //                 await e.addLinks(effect, link.type.toLowerCase());
         //             }
         //             console.log(effect)
         //         }
-        //         //delete effect.flags.swse.linkData
+        //         //delete effect.flags.sagaedition.linkData
         //     }
         //     await collection.importDocument(item);
         //     item.delete();
@@ -199,7 +199,7 @@ export const generateCompendiums = async function (forceRefresh = false, type = 
     console.log("Generating Compendiums...")
     let response;
     try {
-        response = await fetch("systems/swse/raw_export/manifest.json");
+        response = await fetch("systems/sagaedition/raw_export/manifest.json");
     } catch (e) {
         return;
     }

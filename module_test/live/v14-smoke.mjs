@@ -3,7 +3,7 @@
  *
  * Run as a GM in a world that uses the SWSE system, with any scene active, from the browser console (F12):
  *
- *     const smoke = await import("/systems/swse/module_test/live/v14-smoke.mjs");
+ *     const smoke = await import("/systems/sagaedition/module_test/live/v14-smoke.mjs");
  *     const results = await smoke.runSmoke();
  *
  * It creates a temporary actor, item, effects and token (all named "zz SWSE v14 smoke ..."), checks them, deletes
@@ -43,14 +43,14 @@ export async function runSmoke({keep = false} = {}) {
     console.warn = (...args) => { logs.push({level: "warn", text: args.map(a => a?.message ?? `${a}`).join(" ")}); originalWarn(...args); };
     console.error = (...args) => { logs.push({level: "error", text: args.map(a => a?.message ?? `${a}`).join(" ")}); originalError(...args); };
 
-    const {getInheritableAttribute} = await import("/systems/swse/module/attribute-helper.mjs");
-    const {selectActorsByTemplates} = await import("/systems/swse/module/actor/attack/attack.mjs");
-    const {default: SWSETemplate} = await import("/systems/swse/module/template/SWSETemplate.mjs");
+    const {getInheritableAttribute} = await import("/systems/sagaedition/module/attribute-helper.mjs");
+    const {selectActorsByTemplates} = await import("/systems/sagaedition/module/actor/attack/attack.mjs");
+    const {default: SWSETemplate} = await import("/systems/sagaedition/module/template/SWSETemplate.mjs");
 
     try {
         // ---- Environment ------------------------------------------------------------------------------------
         await check("Foundry is v14", () => ({pass: game.release.generation >= 14, detail: game.version}));
-        await check("SWSE system loaded", () => ({pass: game.system.id === "swse", detail: game.system.version}));
+        await check("SWSE system loaded", () => ({pass: game.system.id === "sagaedition", detail: game.system.version}));
         await check("Running as GM", () => ({pass: game.user.isGM, detail: game.user.name}));
 
         // ---- Actor and sheet --------------------------------------------------------------------------------
@@ -207,7 +207,7 @@ export async function runSmoke({keep = false} = {}) {
 
         // ---- Chat ---------------------------------------------------------------------------------------------
         await check("Chat card posts without errors", async () => {
-            const {toChat} = await import("/systems/swse/module/common/util.mjs");
+            const {toChat} = await import("/systems/sagaedition/module/common/util.mjs");
             const before = game.messages.size;
             const msg = await toChat(`${PREFIX} chat`, actor, "Smoke");
             if (msg) created.push(msg);

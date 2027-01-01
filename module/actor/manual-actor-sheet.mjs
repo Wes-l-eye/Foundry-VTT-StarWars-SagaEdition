@@ -12,7 +12,7 @@ import {SWSEActorSheet} from "./actor-sheet.mjs";
 
 // export class SWSEManualActorSheet extends SWSEActorSheet {
 //     get template() {
-//         const path = "systems/swse/templates/actor/manual";
+//         const path = "systems/sagaedition/templates/actor/manual";
 //
 //         let type = this.actor.type;
 //         if (type === 'character') {

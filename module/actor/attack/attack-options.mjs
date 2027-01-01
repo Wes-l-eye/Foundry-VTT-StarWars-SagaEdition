@@ -16,7 +16,7 @@ const FLAG = "attackOption";
 /** Only one way to defend counts at a time. */
 const DEFENDING = ["fightDefensively", "meleeDefense", "totalDefense"];
 
-const optionEffects = actor => actor?.effects?.filter(e => !!e.flags?.swse?.[FLAG]) ?? [];
+const optionEffects = actor => actor?.effects?.filter(e => !!e.flags?.sagaedition?.[FLAG]) ?? [];
 
 /** The started fight this actor is in. game.combat is empty for a moment while the tracker is drawn again. */
 export const currentFight = actor => !actor?.uuid ? undefined
@@ -30,7 +30,7 @@ function currentOptions(actor) {
     if (!isFighting(actor)) return current;
     for (const effect of optionEffects(actor)) {
         if (effect.disabled || effect.duration?.expired) continue;
-        const {[FLAG]: id, amount, twoHands} = effect.flags.swse;
+        const {[FLAG]: id, amount, twoHands} = effect.flags.sagaedition;
         current[id] = Number(amount) || true;
         if (twoHands) current.twoHands = true;
     }
@@ -75,7 +75,7 @@ function describe({id, amount, reflex}) {
 }
 
 async function replaceOption(actor, option, replaced) {
-    const old = optionEffects(actor).filter(e => replaced.includes(e.flags.swse[FLAG])).map(e => e.id);
+    const old = optionEffects(actor).filter(e => replaced.includes(e.flags.sagaedition[FLAG])).map(e => e.id);
     if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
     if (!option) return;
     await actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -84,7 +84,7 @@ async function replaceOption(actor, option, replaced) {
         description: describe(option),
         duration: {...ENDINGS.nextTurnStart},
         changes: lastingChanges(actor, option),
-        flags: {swse: {[FLAG]: option.id, amount: option.amount, twoHands: option.twoHands}}
+        flags: {sagaedition: {[FLAG]: option.id, amount: option.amount, twoHands: option.twoHands}}
     }]);
 }
 

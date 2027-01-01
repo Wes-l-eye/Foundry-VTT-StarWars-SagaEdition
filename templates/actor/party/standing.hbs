@@ -10,7 +10,7 @@
                 {{#if @root.isGM}}<a data-action="stepEntry" data-field="value" data-by="1" title="Better" aria-label="{{entry.name}}: better"><i class="fa-solid fa-plus"></i></a>{{/if}}
                 <b>{{entry.text}}</b><span class="attitude">{{entry.attitude}}</span>
             </div>
-            {{> "systems/swse/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
+            {{> "systems/sagaedition/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
         </div>
         {{else}}<p class="party-hint">Nobody has an opinion about the party yet.</p>{{/each}}
     </div>
@@ -29,7 +29,7 @@
                     <span class="pips" aria-label="{{entry.failures}} of {{entry.allowed}}">{{#each entry.bad as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>
                     {{#if @root.isGM}}<a data-action="stepEntry" data-field="failures" data-by="1" title="One failure more" aria-label="{{entry.name}}: one failure more"><i class="fa-solid fa-plus"></i></a>{{/if}}</div>{{/if}}
             </div>
-            {{> "systems/swse/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
+            {{> "systems/sagaedition/templates/actor/party/entry-controls.hbs" entry=entry isGM=@root.isGM}}
         </div>
         {{else}}<p class="party-hint">{{#if isGM}}Keep track of a chase, an infiltration, research or a skill challenge.{{else}}Nothing at the moment.{{/if}}</p>{{/each}}
     </div>

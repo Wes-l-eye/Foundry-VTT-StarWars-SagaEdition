@@ -201,9 +201,9 @@ function getLocalChangesOnDocument(document, flags) {
 }
 
 function isActiveDocument(effect, flags = []) {
-    if (effect.flags?.swse && effect.flags?.swse.isLevel) {
+    if (effect.flags?.sagaedition && effect.flags?.sagaedition.isLevel) {
         const classItem = getClassItemFromClassLevel(effect);
-        return effect.flags.swse.level <= (classItem?.system.levelsTaken?.length || 0);
+        return effect.flags.sagaedition.level <= (classItem?.system.levelsTaken?.length || 0);
     }
 
     if(!(effect instanceof SWSEActiveEffect)) {
@@ -211,7 +211,7 @@ function isActiveDocument(effect, flags = []) {
     }
 
     // An effect that has run out gives nothing, even before it is taken away.
-    return effect.flags?.swse?.itemModifier || (effect.disabled === false && !effect.duration?.expired)
+    return effect.flags?.sagaedition?.itemModifier || (effect.disabled === false && !effect.duration?.expired)
         || flags?.includes("IGNORE_DISABLE");
 }
 

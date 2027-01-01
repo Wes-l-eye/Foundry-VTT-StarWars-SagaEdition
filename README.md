@@ -12,7 +12,11 @@ In Foundry, choose Install System and paste this into the Manifest URL box:
 https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/v14/system.json
 ```
 
-It has the same id (`swse`) as the original system, so it replaces the original if that is installed. Back up your worlds first.
+It installs next to the original SWSE system and never touches it: this one has its own id, `sagaedition`, and shows up as
+**Star Wars: Saga Edition (v14)**. Choose it when you create a world. Worlds made with the original system stay with that
+system; they can't be opened with this one.
+
+Modules made for the original system don't load here. Use the versions listed under [Made for this system](#made-for-this-system).
 
 For modules worth adding, see [Recommended modules](#recommended-modules).
 
@@ -256,18 +260,18 @@ window, which Foundry v14 does by itself.
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
 box.
 
-- **[Saga Builder](https://github.com/Wes-l-eye/sagabuilder/tree/foundry-release)** (2.0.1): plan a character level by
+- **[Saga Builder](https://github.com/Wes-l-eye/sagabuilder/tree/foundry-release)** (2.1.0): plan a character level by
   level inside Foundry, then create it as a finished sheet. You can also use it in your browser, without Foundry, at
   **[saga-builder.pages.dev](https://saga-builder.pages.dev)**.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
   ```
-- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.10.0): a six-book adventure path for levels 1 to
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.11.0): a six-book adventure path for levels 1 to
   20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 130 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
   ```
-- **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.6.2): attacks, skills, gear, talents
+- **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.7.0): attacks, skills, gear, talents
   and Force powers in a menu beside the token.
 
 ### Compatible modules
@@ -277,7 +281,7 @@ connected. Newer versions will usually work too, but these are the ones that wer
 
 | Module | Version | Notes |
 | --- | --- | --- |
-| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.6.2 | Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
+| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | 1.7.0 | Needs [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core) (2.1.2) and socketlib. |
 | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | 7.1.0 | 3D dice for attacks, damage, skills and initiative. Private rolls stay private. |
 | [Dice Tray](https://github.com/mclemente/fvtt-dice-tray) | 4.0.9 | |
 | [Carousel Combat Tracker](https://github.com/theripper93/combat-tracker-dock) | 5.1.1 | Shows hit points and Force Points. Players see only their own. |

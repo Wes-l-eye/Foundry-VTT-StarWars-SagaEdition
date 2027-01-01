@@ -16,11 +16,11 @@
                         {{item.id}} - source: {{item.system.supplier.name}}
                     {{/if}}
                     {{#if rollable}}
-                        {{> 'systems/swse/templates/common/rollable.hbs' rollable=rollable label=(concat 'Use the Force for ' item.finalName) itemId=item.id type='forcepower'}}
+                        {{> 'systems/sagaedition/templates/common/rollable.hbs' rollable=rollable label=(concat 'Use the Force for ' item.finalName) itemId=item.id type='forcepower'}}
                     {{/if}}
 
                     {{#each item.itemRollables as |action id|}}
-                        {{> 'systems/swse/templates/common/rollable.hbs' action=action.action label=action.title itemId=../item.id}}
+                        {{> 'systems/sagaedition/templates/common/rollable.hbs' action=action.action label=action.title itemId=../item.id}}
                     {{/each}}
                     {{#if quantity}}
                         {{#unless usable}}

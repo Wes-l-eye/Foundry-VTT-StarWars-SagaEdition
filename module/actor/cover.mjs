@@ -53,7 +53,7 @@ function barrierTest(level, elevation, attacker) {
 export function coverOf(attacker, target, actor, {melee = false, burst} = {}) {
     const worn = coverBonus(actor);
     if (hasStatus(actor, "totalCover")) return {bonus: worn, total: true, extra: 0};
-    const found = game.settings.get("swse", "coverFromMap") ? mapCover(attacker, target, {melee, burst}) : {bonus: 0, total: false};
+    const found = game.settings.get("sagaedition", "coverFromMap") ? mapCover(attacker, target, {melee, burst}) : {bonus: 0, total: false};
     const lent = commandCoverOf(actor);
     const real = Math.max(worn, found.bonus);
     const bonus = Math.max(real, lent);

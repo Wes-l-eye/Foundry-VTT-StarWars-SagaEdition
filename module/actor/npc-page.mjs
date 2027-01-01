@@ -13,7 +13,7 @@ const BUILT_IN = [
 export const isBuiltIn = name => BUILT_IN.some(pattern => pattern.test(`${name}`.trim()));
 
 /** @param source {string} the uuid of the compendium entry a character came from */
-export const isPremade = source => /^Compendium\.swse\.units[^.]*\./.test(source ?? "");
+export const isPremade = source => /^Compendium\.sagaedition\.units[^.]*\./.test(source ?? "");
 
 const IN_SIDEBAR = ["initiative", "perception"];
 

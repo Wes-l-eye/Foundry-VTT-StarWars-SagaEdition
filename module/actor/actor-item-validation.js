@@ -51,7 +51,7 @@ const isPermittedForActorType = (actor, type) => {
 ///
 
 const isHomebrewPermitted = async (context) => {
-    if (game.settings.get("swse", "enableHomebrewContent")) {
+    if (game.settings.get("sagaedition", "enableHomebrewContent")) {
         return true;
     }
     const isHomebrew = getInheritableAttribute({
@@ -339,7 +339,7 @@ const handleSpeciesAndVehicleBase = async (context) => {
 }
 
 const handleBackgroundAndDestiny = async (context) => {
-    if (!(context.entity.type === "background" || context.entity.type === "destiny") || game.settings.get("swse", "disableBackgroundDestinyLimit")) {
+    if (!(context.entity.type === "background" || context.entity.type === "destiny") || game.settings.get("sagaedition", "disableBackgroundDestinyLimit")) {
         return true;
     }
     if (context.actor.itemTypes["background"].length > 0 || context.actor.itemTypes["destiny"].length > 0 ) {

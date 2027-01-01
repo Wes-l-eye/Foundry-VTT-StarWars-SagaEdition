@@ -44,7 +44,7 @@
 <div style="display: {{#if (lookup toggles (concat def.name "-defense-modifier-toggle"))}}grid{{else}}none{{/if}}">
     {{#if def.defenseModifiers}}
         {{#each def.defenseModifiers as |defenseModifier id|}}
-            {{> 'systems/swse/templates/actor/parts/actor-defense-block.hbs'def=defenseModifier}}
+            {{> 'systems/sagaedition/templates/actor/parts/actor-defense-block.hbs'def=defenseModifier}}
         {{/each}}
     {{/if}}
 </div>

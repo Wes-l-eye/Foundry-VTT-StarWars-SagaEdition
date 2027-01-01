@@ -78,10 +78,10 @@ async function endEffect(effect) {
     const actor = effect.actor;
     if (!actor) return;
     // A choice made for one round, such as Power Attack, needs no message every time.
-    if (effect.flags?.swse?.attackOption) return effect.delete();
+    if (effect.flags?.sagaedition?.attackOption) return effect.delete();
     sayEnded(effect);
     const given = effect.origin || effect.flags?.core?.originText;
-    if (effect.parent === actor && ((effect.statuses.size && !given) || effect.flags?.swse?.ongoing)) await effect.delete();
+    if (effect.parent === actor && ((effect.statuses.size && !given) || effect.flags?.sagaedition?.ongoing)) await effect.delete();
     else await effect.disable(true);
 }
 

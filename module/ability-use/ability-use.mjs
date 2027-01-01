@@ -12,8 +12,8 @@ import {lastingOf, limitOf, optionsOf} from "./limits.mjs";
 const TYPES = ["feat", "talent", "trait"];
 const {renderTemplate} = foundry.applications.handlebars;
 
-export const usedOf = effect => effect?.flags?.swse?.abilityUsed ?? null;
-export const isOngoing = effect => !!effect?.flags?.swse?.ongoing;
+export const usedOf = effect => effect?.flags?.sagaedition?.abilityUsed ?? null;
+export const isOngoing = effect => !!effect?.flags?.sagaedition?.ongoing;
 
 const usedEffects = actor => (actor?.effects ?? []).filter(e => usedOf(e));
 const modifier = (actor, ability) => Number(actor.system.abilities?.[ability]?.mod) || 0;
@@ -74,7 +74,7 @@ export function limitedAbilities(actor) {
 }
 
 async function chooseOption(item, options, spent = []) {
-    const content = await renderTemplate("systems/swse/templates/chat/ability-options.hbs", {
+    const content = await renderTemplate("systems/sagaedition/templates/chat/ability-options.hbs", {
         options: options.map((option, index) => ({...option, index, spent: spent.includes(option.name)}))
     });
     const index = await foundry.applications.api.DialogV2.prompt({
@@ -147,13 +147,13 @@ export async function markUsed(actor, uses, option) {
     const flag = {item: item.id, per: uses.per, max: uses.max, count: option ? spent.length : uses.used + 1, options: spent};
     // The effect may have gone while a window was open.
     const effect = usedEffects(actor).find(e => usedOf(e).item === item.id);
-    if (effect) return effect.update({"flags.swse.abilityUsed": flag});
+    if (effect) return effect.update({"flags.sagaedition.abilityUsed": flag});
     return actor.createEmbeddedDocuments("ActiveEffect", [{
         name: item.finalName ?? item.name,
         img: item.img,
         description: item.system.description,
         showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.NEVER,
-        flags: {swse: {abilityUsed: flag}}
+        flags: {sagaedition: {abilityUsed: flag}}
     }]);
 }
 
@@ -162,15 +162,15 @@ async function startCounting(combat, combatants) {
     if (!game.users.activeGM?.isSelf) return;
     for (const combatant of combatants) {
         const start = {...getDocumentClass("ActiveEffect").getEffectStart(combat), combatant: combatant.id};
-        const updates = (combatant.actor?.effects ?? []).filter(e => e.flags?.swse?.counts)
-            .map(e => ({_id: e.id, duration: {...e.flags.swse.counts}, start, "flags.swse.counts": null}));
+        const updates = (combatant.actor?.effects ?? []).filter(e => e.flags?.sagaedition?.counts)
+            .map(e => ({_id: e.id, duration: {...e.flags.sagaedition.counts}, start, "flags.sagaedition.counts": null}));
         if (updates.length) await combatant.actor.updateEmbeddedDocuments("ActiveEffect", updates);
     }
 }
 
 async function postUse(actor, item, option, {ongoing, canSpread, request, shown, notes}) {
     const uses = usesOf(actor, item);
-    const content = await renderTemplate("systems/swse/templates/chat/ability-card.hbs", {
+    const content = await renderTemplate("systems/sagaedition/templates/chat/ability-card.hbs", {
         name: item.finalName ?? item.name, img: item.img, option: option?.name ?? "",
         description: option?.text ? foundry.utils.escapeHTML(option.text) : item.system.description, open: !!option?.text,
         count: uses && uses.max !== 1 ? countLabel(uses) : "", back: uses ? backAgain(uses.per) : "",
@@ -181,7 +181,7 @@ async function postUse(actor, item, option, {ongoing, canSpread, request, shown,
 
 /** The button on the card: put the ongoing ability on the tokens that are selected, or else on the ones that are targeted. */
 export async function showOngoing(message) {
-    const {ongoing: data, request} = message.flags.swse.context;
+    const {ongoing: data, request} = message.flags.sagaedition.context;
     const selected = canvas.tokens?.controlled.map(t => t.document).filter(t => t.actor?.isOwner) ?? [];
     const targeted = [...game.user.targets].map(t => t.document).filter(t => t.actor);
     // An ability without a request is one that nothing was worked out for, so there is only the picture to show.
@@ -192,7 +192,7 @@ export async function showOngoing(message) {
     }
     if (request) {
         const names = await grant(request, tokens);
-        if (names.length) ui.notifications.info(`${message.flags.swse.context.title ?? data?.name ?? "The effect"} is on: ${names.join(", ")}`);
+        if (names.length) ui.notifications.info(`${message.flags.sagaedition.context.title ?? data?.name ?? "The effect"} is on: ${names.join(", ")}`);
         return;
     }
     for (const actor of new Set(tokens.map(t => t.actor))) {
@@ -209,7 +209,7 @@ export async function showOngoing(message) {
  * @return {Promise<object[]>} the effects this took away
  */
 export async function restoreUses(actor, per = "day") {
-    const back = per === "day" ? actor.effects.filter(e => usedOf(e) || (isOngoing(e) && !e.flags.swse.keeps))
+    const back = per === "day" ? actor.effects.filter(e => usedOf(e) || (isOngoing(e) && !e.flags.sagaedition.keeps))
         : usedEffects(actor).filter(e => usedOf(e).per === "encounter");
     const data = back.map(e => e.toObject());
     if (back.length) await actor.deleteEmbeddedDocuments("ActiveEffect", back.map(e => e.id));
@@ -232,7 +232,7 @@ export function registerAbilityUse() {
         for (const actor of actors) {
             await restoreUses(actor, "encounter");
             // Foundry ends what lasts for the encounter. Anything counted in turns has none to wait for any more.
-            const turns = actor.effects.filter(e => isOngoing(e) && !e.flags.swse.keeps && e.duration.expiry !== "combatEnd").map(e => e.id);
+            const turns = actor.effects.filter(e => isOngoing(e) && !e.flags.sagaedition.keeps && e.duration.expiry !== "combatEnd").map(e => e.id);
             if (turns.length) await actor.deleteEmbeddedDocuments("ActiveEffect", turns);
         }
     });

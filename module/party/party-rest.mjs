@@ -7,7 +7,7 @@ import {restoreUses, takeBackUses, usedOf} from "../ability-use/ability-use.mjs"
 
 const HUD = "token-action-hud-swse";
 const {renderTemplate} = foundry.applications.handlebars;
-const TEMPLATES = "systems/swse/templates/actor/party";
+const TEMPLATES = "systems/sagaedition/templates/actor/party";
 
 /** The HUD has a rest button for one character. Follow its house rule here too, when it is in use. */
 const healsFully = () => !!game.modules.get(HUD)?.active && game.settings.settings.has(`${HUD}.fullHealingRest`)
@@ -59,7 +59,7 @@ export async function restParty(party) {
     await postCard({actor: party, content: await restCard(context), flags: context});
 }
 
-const restCard = context => renderTemplate("systems/swse/templates/chat/party-rest-card.hbs", context);
+const restCard = context => renderTemplate("systems/sagaedition/templates/chat/party-rest-card.hbs", context);
 
 async function restMember(actor, {full, persistent}) {
     const plan = restFor({...stateOf(actor), persistent}, full);
@@ -69,8 +69,8 @@ async function restMember(actor, {full, persistent}) {
     for (const [key, count] of [["secondWinds", actor.secondWind.perDay], ["firstAid", actor.firstAid.perDay]]) {
         for (let i = 0; i < count; i++) if (actor.system.toggles?.[key]?.[i]) uses[`system.toggles.${key}.${i}`] = false;
     }
-    const fight = actor.getFlag("swse", "secondWindFight") ?? null;
-    if (Object.keys(uses).length || fight) await actor.update({...uses, "flags.swse.secondWindFight": null});
+    const fight = actor.getFlag("sagaedition", "secondWindFight") ?? null;
+    if (Object.keys(uses).length || fight) await actor.update({...uses, "flags.sagaedition.secondWindFight": null});
     const abilities = await restoreUses(actor);
     // Let the damage code do the rest, so that it can also be undone the same way.
     const change = await actor.resolveDamage({
@@ -94,16 +94,16 @@ async function restMember(actor, {full, persistent}) {
 
 /** Take back what the rest did to everybody, leaving anything that happened since as it is. */
 export async function undoRest(message) {
-    const context = foundry.utils.deepClone(message.flags.swse.context);
+    const context = foundry.utils.deepClone(message.flags.sagaedition.context);
     if (!game.user.isGM || context.undone) return;
     for (const result of context.results) {
         const actor = fromUuidSync(result.uuid);
         if (!actor) continue;
         await actor.undoDamage(result.change);
         const uses = Object.fromEntries(result.uses.map(key => [key, true]));
-        if (result.uses.length || result.fight) await actor.update({...uses, "flags.swse.secondWindFight": result.fight});
+        if (result.uses.length || result.fight) await actor.update({...uses, "flags.sagaedition.secondWindFight": result.fight});
         await takeBackUses(actor, result.abilities);
     }
     context.undone = true;
-    await message.update({content: await restCard(context), "flags.swse.context.undone": true});
+    await message.update({content: await restCard(context), "flags.sagaedition.context.undone": true});
 }

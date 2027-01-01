@@ -34,7 +34,7 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
 
     static PARTS = {
         main: {
-            template: "systems/swse/templates/active-effect/active-effect-sheet.hbs"
+            template: "systems/sagaedition/templates/active-effect/active-effect-sheet.hbs"
         }
     };
 
@@ -72,7 +72,7 @@ export class SWSEActiveEffectConfig extends foundry.applications.sheets.ActiveEf
         if (Number.isFinite(start.round)) {
             context.startLabel = game.i18n.format("SWSE.Effect.StartRoundTurn", {round: start.round, turn: (start.turn ?? 0) + 1});
         }
-        context.enriched = {description: await enrichForSheet(source.flags?.swse?.description, effect)};
+        context.enriched = {description: await enrichForSheet(source.flags?.sagaedition?.description, effect)};
         return context;
     }
 

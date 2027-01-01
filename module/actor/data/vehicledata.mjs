@@ -111,7 +111,7 @@ export class VehicleDataModel extends SystemDataModel.mixin(...vehicleFunctionCl
         const baseTypes = this.parent.items.filter(item => item.type === "vehicleBaseType");
         const base = {};
         for (const change of baseTypes.flatMap(item => item.changes)) base[change.key] ??= change.value;
-        for (const [key, value] of Object.entries(this.parent.flags?.swse?.baseType ?? {})) base[key] ??= value ?? undefined;
+        for (const [key, value] of Object.entries(this.parent.flags?.sagaedition?.baseType ?? {})) base[key] ??= value ?? undefined;
 
         const abilities = {str: "Strength", dex: "Dexterity", int: "Intelligence"};
         for (const [key, name] of Object.entries(abilities)) {

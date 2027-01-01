@@ -51,7 +51,7 @@
     {{#if (lookup toggles (concat @root.actor._id "-" skillId))}}
         {{#each skill.situationalSkills as |skill id|}}
             {{#unless skill.hide}}
-                {{> 'systems/swse/templates/actor/parts/skills/skill-row.hbs' skill=skill}}
+                {{> 'systems/sagaedition/templates/actor/parts/skills/skill-row.hbs' skill=skill}}
             {{/unless}}
         {{/each}}
     {{/if}}

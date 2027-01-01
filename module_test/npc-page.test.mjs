@@ -26,8 +26,8 @@ test("a ticked use of a Force power is spent", () => {
 });
 
 test("premades are known by the compendium they came from", () => {
-    assert.equal(isPremade("Compendium.swse.units-cl-1.Actor.P945iS7C3tFFQhH0"), true);
-    assert.equal(isPremade("Compendium.swse.vehicles.Actor.P945iS7C3tFFQhH0"), false);
+    assert.equal(isPremade("Compendium.sagaedition.units-cl-1.Actor.P945iS7C3tFFQhH0"), true);
+    assert.equal(isPremade("Compendium.sagaedition.vehicles.Actor.P945iS7C3tFFQhH0"), false);
     assert.equal(isPremade("Actor.P945iS7C3tFFQhH0"), false);
     assert.equal(isPremade(null), false);
 });

@@ -32,7 +32,7 @@ const actorOf = uuid => {
 
 /** What a card was made from. Foundry posts initiative itself, so for that it is put together here. */
 export function rollContext(message) {
-    const context = message?.flags?.swse?.context;
+    const context = message?.flags?.sagaedition?.context;
     if (context || !message?.flags?.core?.initiativeRoll) return context;
     const {speaker} = message;
     const combatant = game.combats.contents.flatMap(c => [...c.combatants])
@@ -104,7 +104,7 @@ function describeCheck(context, actor, total, user) {
 const itemsOf = actor => actor.items.filter(i => ["feat", "talent", "trait"].includes(i.type)).map(i => ({
     id: i.id, name: i.name, type: i.type,
     choices: [...Object.values(i.system.selectedChoices ?? {}), /\((.*)\)$/.exec(i.finalName ?? "")?.[1]].filter(c => !!c).map(c => `${c}`),
-    active: actor.effects.some(e => !e.disabled && e.flags?.swse?.ongoing === i.uuid)
+    active: actor.effects.some(e => !e.disabled && e.flags?.sagaedition?.ongoing === i.uuid)
 }));
 
 /* -------------------------------------------- */
@@ -147,7 +147,7 @@ function friendsOf(token) {
 function usedInFight(item, actor) {
     const fight = fightOf(actor);
     if (!fight) return [];
-    return game.messages.contents.flatMap(m => historyOf(m.flags?.swse?.context)).filter(r => r.item === item && r.combat === fight.id)
+    return game.messages.contents.flatMap(m => historyOf(m.flags?.sagaedition?.context)).filter(r => r.item === item && r.combat === fight.id)
         .map(r => ({...r, thisRound: r.round === fight.round, thisTurn: r.round === fight.round && r.turn === fight.turn}));
 }
 
@@ -207,7 +207,7 @@ function allyOffers(actor, roll, place, targets) {
         if (offer.holderTurn && fightOf(holder)?.combatant?.actor?.uuid !== holder.uuid) return false;
         if (offer.hazed) {
             const haze = holder.items.find(i => i.name === "Force Haze")?.uuid;
-            if (!haze || !actor.effects.some(e => !e.disabled && e.flags?.swse?.ongoing === haze)) return false;
+            if (!haze || !actor.effects.some(e => !e.disabled && e.flags?.sagaedition?.ongoing === haze)) return false;
         }
         if (offer.group && !aimedAt.length) return false;
         // Whoever clicked has the map open and has checked the rest.
@@ -372,7 +372,7 @@ export async function payForReroll({actor, targets}, offer) {
     }
     if (offer.ends) {
         const item = holder.items.get(offer.item);
-        const ids = holder.effects.filter(e => e.flags?.swse?.ongoing === item?.uuid).map(e => e.id);
+        const ids = holder.effects.filter(e => e.flags?.sagaedition?.ongoing === item?.uuid).map(e => e.id);
         if (ids.length) await holder.deleteEmbeddedDocuments("ActiveEffect", ids);
     }
     const fight = fightOf(actor);

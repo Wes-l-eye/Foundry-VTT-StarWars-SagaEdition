@@ -6,7 +6,7 @@ SWSE.Combat = {};
 
 Object.defineProperty(SWSE.Combat, "range", {
     get: () => {
-        const rangeType = game.settings.get("swse", "homebrewRanges")
+        const rangeType = game.settings.get("sagaedition", "homebrewRanges")
 
         if(rangeType === "halfRange"){
             return {

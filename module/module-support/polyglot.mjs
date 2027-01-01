@@ -14,14 +14,14 @@ export function initializePolyglot() {
                 })
                 //this.languages = langs;
                 // const packs = [];
-                // const language = game.system.packs.filter(p => p.id === "swse.languages").values().next().value;
+                // const language = game.system.packs.filter(p => p.id === "sagaedition.languages").values().next().value;
                 // const languages = filterElement.index;
                 //
                 //
                 // const languagesSetting = game.settings.get("polyglot", "Languages");
                 // if (!this.replaceLanguages) {
                 //     //CONFIG.FICTIONAL.spoken = {};
-                //     const languages = packs.filter(pack => pack.collection.startsWith("swse.languages"))[0].index;
+                //     const languages = packs.filter(pack => pack.collection.startsWith("sagaedition.languages"))[0].index;
                 //
                 //     for (const language of languages) {
                 //         langs[language.name] = {

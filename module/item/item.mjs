@@ -312,22 +312,22 @@ export class SWSEItem extends Item {
 
     get levels(){
         const array = this.effects
-            .filter(e => e.flags.swse.isLevel)
-            .sort((a,b) => a.flags.swse.level - b.flags.swse.level);
+            .filter(e => e.flags.sagaedition.isLevel)
+            .sort((a,b) => a.flags.sagaedition.level - b.flags.sagaedition.level);
         return array
     }
 
     level(level){
-        return this.levels.find(l => l.flags.swse.level === level)
+        return this.levels.find(l => l.flags.sagaedition.level === level)
     }
 
     addClassLevel(level){
         let changes = [];
         let activeEffect = foundry.utils.deepClone(DEFAULT_LEVEL_EFFECT);
         activeEffect.name = `Level ${level}`;
-        // Level lookups (levels, level(), removeClassLevel) read flags.swse.level; a top-level `level` key is
+        // Level lookups (levels, level(), removeClassLevel) read flags.sagaedition.level; a top-level `level` key is
         // not part of the ActiveEffect schema and is dropped on create.
-        activeEffect.flags.swse.level = level;
+        activeEffect.flags.sagaedition.level = level;
         activeEffect.changes = changes;
         activeEffect.disabled = true;
 
@@ -337,7 +337,7 @@ export class SWSEItem extends Item {
     }
 
     removeClassLevel(level){
-        const id = this.levels.find(l => l.flags.swse.level === level || !l.flags.swse.level).id;
+        const id = this.levels.find(l => l.flags.sagaedition.level === level || !l.flags.sagaedition.level).id;
         if (this.canUserModify(game.user, 'update')) {
             this.deleteEmbeddedDocuments("ActiveEffect",[id]);
         }
@@ -1205,7 +1205,7 @@ export class SWSEItem extends Item {
     }
     _onDeleteDescendantDocuments(parent, collection, documents, ids, options, userId) {
         super._onDeleteDescendantDocuments(parent, collection, documents, ids, options, userId);
-        const providedEffectIds = this.effects.filter(effect => ids.includes(effect.flags.swse.providedBy || "") ).map(effect => effect.id)
+        const providedEffectIds = this.effects.filter(effect => ids.includes(effect.flags.sagaedition.providedBy || "") ).map(effect => effect.id)
             this.deleteEmbeddedDocuments("ActiveEffect", providedEffectIds);
     }
 
@@ -1543,7 +1543,7 @@ export class SWSEItem extends Item {
         if (!item) {
             return [];
         }
-        return item.effects?.filter(effect => !effect.flags.swse?.itemModifier) || []
+        return item.effects?.filter(effect => !effect.flags.sagaedition?.itemModifier) || []
     }
 
     async activateMode(mode, type, group, attributes) {
@@ -1700,7 +1700,7 @@ export class SWSEItem extends Item {
             activeEffect.changes = changes;
             activeEffect.img = item.img;
             activeEffect.origin = item.uuid;
-            activeEffect.flags.swse.description = item.system.description;
+            activeEffect.flags.sagaedition.description = item.system.description;
             effectsFromItems.push(activeEffect)
         }
 
@@ -1724,9 +1724,9 @@ export class SWSEItem extends Item {
                     activeEffect.img = effect.img;
                     // v14: origin is a DocumentUUIDField; a bare id is rejected (moved to flags.core.originText).
                     activeEffect.origin = createdEffect.uuid
-                    activeEffect.flags.swse.providedBy = createdEffect.id
-                    activeEffect.flags.swse.description =
-                        effect.flags.swse.description || "";
+                    activeEffect.flags.sagaedition.providedBy = createdEffect.id
+                    activeEffect.flags.sagaedition.description =
+                        effect.flags.sagaedition.description || "";
                     effects.push(activeEffect);
                 })
             }
@@ -1751,13 +1751,13 @@ export class SWSEItem extends Item {
         changes.push(...Object.values(item.system.attributes || {}))
         changes.push(...item.system.changes)
         // deepClone: DEFAULT_MODIFICATION_EFFECT is a shared module constant — mutating it in place
-        // (incl. its nested flags.swse) would corrupt the template for every subsequent mod attach.
+        // (incl. its nested flags.sagaedition) would corrupt the template for every subsequent mod attach.
         let activeEffect = foundry.utils.deepClone(DEFAULT_MODIFICATION_EFFECT);
         activeEffect.name = item.name;
         activeEffect.changes = changes;
         activeEffect.img = item.img;
         activeEffect.origin = item.uuid;
-        activeEffect.flags.swse.description = item.system.description;
+        activeEffect.flags.sagaedition.description = item.system.description;
 
         const createdEffect = await this.createEmbeddedDocuments("ActiveEffect", [activeEffect]);
 
@@ -1771,9 +1771,9 @@ export class SWSEItem extends Item {
                 activeEffect.img = effect.img;
                 // v14: origin is a DocumentUUIDField; a bare id is rejected (moved to flags.core.originText).
                 activeEffect.origin = createdEffect[0].uuid
-                activeEffect.flags.swse.providedBy = createdEffect[0].id
-                activeEffect.flags.swse.description =
-                    effect.flags.swse.description || "";
+                activeEffect.flags.sagaedition.providedBy = createdEffect[0].id
+                activeEffect.flags.sagaedition.description =
+                    effect.flags.sagaedition.description || "";
                 effects.push(activeEffect);
             })
             await this.createEmbeddedDocuments("ActiveEffect", effects);
@@ -1787,7 +1787,7 @@ export class SWSEItem extends Item {
             group: mode.group,
             disabled: true,
             flags: {
-                swse: {
+                sagaedition: {
                     itemMode: true
                 }
             }

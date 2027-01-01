@@ -1,7 +1,7 @@
 import {describeParts, naturalD20, OUTCOMES, shortFormula, signed} from "../roll/roll-parts.mjs";
 
 const renderTemplate = (...args) => foundry.applications.handlebars.renderTemplate(...args);
-const PATH = "systems/swse/templates/chat";
+const PATH = "systems/sagaedition/templates/chat";
 
 /** What the shared roll template needs to show a roll and, when it is opened, what went into it. */
 export function rollView(roll, css = "") {
@@ -33,7 +33,7 @@ const targetView = target => ({
 /** The results that no longer count. Older cards have only one. */
 const discardedOf = context => [context.discarded ?? []].flat();
 
-/** The attack roll: context is the message's own swse flag, see strike.mjs. */
+/** The attack roll: context is the message's own sagaedition flag, see strike.mjs. */
 export function attackCard(context, groups) {
     const natural = naturalD20(groups[0].roll);
     const css = natural === 20 ? "critical-success" : (context.autoMiss ? "critical-failure" : "");
@@ -102,6 +102,6 @@ export function postCard({actor, token, content, rolls = [], flags, messageMode,
         content,
         rolls,
         sound: rolls.length ? sound : null,
-        flags: {swse: {context: flags}}
+        flags: {sagaedition: {context: flags}}
     }, like ? {} : {messageMode: messageMode || game.settings.get("core", "messageMode")});
 }

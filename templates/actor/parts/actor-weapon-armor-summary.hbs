@@ -5,9 +5,9 @@
     </div>
     {{#each actor.armors as |armor id|}}
 
-        {{> 'systems/swse/templates/actor/parts/armor-block.hbs' armor=armor actor=../actor toggles=../actor.system.toggles id=id}}
+        {{> 'systems/sagaedition/templates/actor/parts/armor-block.hbs' armor=armor actor=../actor toggles=../actor.system.toggles id=id}}
     {{/each}}
     {{#each actor.attack.attacks as |attack id|}}
-        {{> 'systems/swse/templates/actor/parts/attack/weapon-block.hbs' attack=attack actor=../actor toggles=../actor.system.toggles id=id}}
+        {{> 'systems/sagaedition/templates/actor/parts/attack/weapon-block.hbs' attack=attack actor=../actor toggles=../actor.system.toggles id=id}}
     {{/each}}
 </div>

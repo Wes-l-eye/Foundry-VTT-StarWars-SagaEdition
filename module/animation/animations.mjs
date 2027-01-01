@@ -15,7 +15,7 @@ import {AREAS, AURA, endingOf, lookOf, pastTarget, powerLook, powerWorks, result
 
 export function registerAnimations() {
     registerSounds();
-    game.settings.register("swse", "attackAnimations", {
+    game.settings.register("sagaedition", "attackAnimations", {
         name: "Show attacks and Force powers on the map",
         hint: "Needs the free modules Sequencer and JB2A. Only for you: switch it off if your computer has trouble with it.",
         scope: "client",
@@ -31,14 +31,14 @@ export function registerAnimations() {
     Hooks.on("canvasReady", () => canvas.scene?.regions.forEach(region => showArea(region)));
 }
 
-const contextOf = message => message?.flags?.swse?.context;
+const contextOf = message => message?.flags?.sagaedition?.context;
 const exists = file => !!file && Sequencer.Database.entryExists(file);
 
-const isOn = () => game.modules.get("sequencer")?.active && canvas.ready && game.settings.get("swse", "attackAnimations");
+const isOn = () => game.modules.get("sequencer")?.active && canvas.ready && game.settings.get("sagaedition", "attackAnimations");
 
 const canPlay = message => canvas.ready && (isOn() || soundIsOn()) && message.visible && message.isContentVisible;
 
-const hasArt = region => isOn() && exists(AREAS[region.flags.swse?.look]?.file);
+const hasArt = region => isOn() && exists(AREAS[region.flags.sagaedition?.look]?.file);
 
 /** With a cloud in it, the region's own stripes only have to hint at its squares. */
 function dimArea(region) {
@@ -48,7 +48,7 @@ function dimArea(region) {
 
 /** An area that stays on the map moves for as long as its region is there. */
 function showArea(region, fade = 0) {
-    const look = AREAS[region.flags.swse?.look];
+    const look = AREAS[region.flags.sagaedition?.look];
     if (!look || region.hidden || region.parent !== canvas.scene || !hasArt(region)) return;
     dimArea(region);
     const token = region.attachment.token ? canvas.tokens.get(region.attachment.token.id) : null;

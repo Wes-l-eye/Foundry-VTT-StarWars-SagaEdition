@@ -350,7 +350,7 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
                     item.name === "Precise Shot" &&
                     itemSystem.supplier.name === "Point-Blank Shot" &&
                     !game.settings.get(
-                        "swse",
+                        "sagaedition",
                         "mergePointBlankShotAndPreciseShot"
                     )
                 ) {

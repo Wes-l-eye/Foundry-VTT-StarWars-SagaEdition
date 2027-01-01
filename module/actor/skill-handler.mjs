@@ -361,7 +361,7 @@ function getHighestSkillAttribute(actor, modifiedSkillAttributes, defaultSkillAt
                 highestAttributeMod = attributeMod;
             }
         } catch (e) {
-            console.warn(`swse: Attribute mod override not valid: "${attribute}". Please check the skillAttribute changes of actor "${actor.name}". Default attribute "${defaultSkillAttribute}" will be used`);
+            console.warn(`sagaedition: Attribute mod override not valid: "${attribute}". Please check the skillAttribute changes of actor "${actor.name}". Default attribute "${defaultSkillAttribute}" will be used`);
         }
     }
 
@@ -410,19 +410,19 @@ export function getAvailableTrainedSkillCount(actor) {
             reduce: "SUM"
         });
         let availableTrainedSkillCount = Math.max(resolveValueArray([classBonus, intBonus, otherSkills, automaticTrainedSkill]), 0);
-        const availableTrainedKnowledgeSkillCount = game.settings.get("swse", "lilLiteralistHomebrewBonusTrainedSkill");
+        const availableTrainedKnowledgeSkillCount = game.settings.get("sagaedition", "lilLiteralistHomebrewBonusTrainedSkill");
         return {availableTrainedSkillCount, availableTrainedKnowledgeSkillCount};
     })
 
 }
 
 function getSkillFocus(characterLevel) {
-    if(characterLevel < 7 && game.settings.get("swse", "skillFocusDelay")){
+    if(characterLevel < 7 && game.settings.get("sagaedition", "skillFocusDelay")){
         return 0;
     }
 
     let skillFocus = 5;
-    let skillFocusCalculationOption = game.settings.get("swse", "skillFocusCalculation");
+    let skillFocusCalculationOption = game.settings.get("sagaedition", "skillFocusCalculation");
     if (skillFocusCalculationOption === "charLevelUp") {
         skillFocus = Math.ceil( characterLevel/2);
     } else if (skillFocusCalculationOption === "charLevelDown") {

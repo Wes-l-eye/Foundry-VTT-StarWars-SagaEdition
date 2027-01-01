@@ -36,7 +36,7 @@ function usedSecondWind(actor) {
     if (!used.length) return null;
     return {
         id: "secondWind", name: "Second Wind", img: SECOND_WIND_ICON, description: "",
-        flags: {swse: {abilityUsed: {per: "day", max, count: used.length, options: []}}},
+        flags: {sagaedition: {abilityUsed: {per: "day", max, count: used.length, options: []}}},
         giveBack: () => returnSecondWind(actor, used.at(-1))
     };
 }
@@ -46,7 +46,7 @@ const badge = used => used.max === null ? `${used.count}×` : (used.max > 1 ? `$
 
 async function draw() {
     let panel = document.getElementById("swse-effects-panel");
-    const actor = game.settings.get("swse", "showEffectsPanel") ? shownActor() : null;
+    const actor = game.settings.get("sagaedition", "showEffectsPanel") ? shownActor() : null;
     const effects = actor?.effects.filter(e => !e.disabled && !e.duration?.expired) ?? [];
     effects.sort((a, b) => !!usedOf(a) - !!usedOf(b));
     const wind = effects.length || actor ? usedSecondWind(actor) : null;

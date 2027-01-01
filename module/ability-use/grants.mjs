@@ -74,15 +74,15 @@ export function effectData(actor, item, request, {spec, choice, lasting, text}, 
         description: option ? `<p>${foundry.utils.escapeHTML(option.text)}</p>`
             : (item.type === "forcePower" ? `<p>${foundry.utils.escapeHTML(text)}</p>` : item.system.description),
         showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
-        flags: {swse: flags}
+        flags: {sagaedition: flags}
     };
 }
 
 /** Show an ongoing ability on somebody. Starting it again only starts its time again. */
 export async function startOngoing(actor, data) {
-    const {ongoing, gives} = data.flags.swse;
-    const same = e => gives ? e.flags?.swse?.ongoing === ongoing || (e.flags?.swse?.gives && e.name === data.name)
-        : e.flags?.swse?.ongoing === ongoing && e.name === data.name;
+    const {ongoing, gives} = data.flags.sagaedition;
+    const same = e => gives ? e.flags?.sagaedition?.ongoing === ongoing || (e.flags?.sagaedition?.gives && e.name === data.name)
+        : e.flags?.sagaedition?.ongoing === ongoing && e.name === data.name;
     const old = actor.effects.filter(same).map(e => e.id);
     if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
     await actor.createEmbeddedDocuments("ActiveEffect", [data]);
@@ -142,7 +142,7 @@ export async function grant(request, tokens) {
         ui.notifications.warn("A GM has to be online to change other people's characters.");
         return carryOut(request, tokens.filter(t => t.actor.isOwner).map(t => t.uuid));
     }
-    return await game.users.activeGM.query("swse.grant", {request, uuids}) ?? [];
+    return await game.users.activeGM.query("sagaedition.grant", {request, uuids}) ?? [];
 }
 
 /* -------------------------------------------- */
@@ -158,7 +158,7 @@ const lost = effects => {
     }));
 };
 
-const given = actor => actor?.effects.filter(e => e.flags?.swse?.from) ?? [];
+const given = actor => actor?.effects.filter(e => e.flags?.sagaedition?.from) ?? [];
 
 /** Everybody on the map and in the sidebar, each once. */
 const everybody = () => new Set([...game.actors, ...game.scenes.contents.flatMap(s => s.tokens.contents)
@@ -171,7 +171,7 @@ function checkDistance(moved) {
     const seen = new Set();
     for (const token of moved.parent.tokens) {
         for (const effect of given(token.actor)) {
-            const {actor, within, sight} = effect.flags.swse.from;
+            const {actor, within, sight} = effect.flags.sagaedition.from;
             if (seen.has(effect) || (!within && !sight) || actor === token.actor.uuid) continue;
             seen.add(effect);
             const source = moved.parent.tokens.find(t => t.actor?.uuid === actor);
@@ -185,12 +185,12 @@ function checkDistance(moved) {
 /** The one who gave it is down. */
 function checkSource(actor) {
     if (!game.users.activeGM?.isSelf || actor?.documentName !== "Actor" || canFight(actor)) return;
-    const gone = [...everybody()].flatMap(given).filter(e => e.flags.swse.from.whileUp && e.flags.swse.from.actor === actor.uuid);
+    const gone = [...everybody()].flatMap(given).filter(e => e.flags.sagaedition.from.whileUp && e.flags.sagaedition.from.actor === actor.uuid);
     if (gone.length) lost(gone);
 }
 
 export function registerGrants() {
-    CONFIG.queries["swse.grant"] = async ({request, uuids}, {user}) => {
+    CONFIG.queries["sagaedition.grant"] = async ({request, uuids}, {user}) => {
         if (!fromUuidSync(request?.actor)?.testUserPermission(user, "OWNER") || !Array.isArray(uuids)) return [];
         return carryOut(request, uuids);
     };

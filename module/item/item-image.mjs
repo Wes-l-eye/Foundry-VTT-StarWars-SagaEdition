@@ -5,16 +5,16 @@ import {iconFor} from "./icon-rules.mjs";
  * Pictures for items that nobody has given one: an item's own (classes, destinies and three species), or the painted
  * icon that fits its name or kind (see icon-rules.mjs).
  */
-const ART_BASE = "systems/swse/icon/art";
+const ART_BASE = "systems/sagaedition/icon/art";
 
 /** These pictures used to be a separate module, so worlds may still point there. */
 const OLD_PACK = /^\/?modules\/swse-icon-pack\/art\//;
 
 /** The plain icons that stand for "no picture chosen", and the ones that stood for a whole kind of item. */
-const PLAIN = /^\/?(icons\/svg\/item-bag\.svg|systems\/swse\/icon\/((feat|talent|species|item)\/default\.png|art\/([\w-]+|\w+\/categories\/[\w-]+)\.webp))$/;
+const PLAIN = /^\/?(icons\/svg\/item-bag\.svg|systems\/sagaedition\/icon\/((feat|talent|species|item)\/default\.png|art\/([\w-]+|\w+\/categories\/[\w-]+)\.webp))$/;
 
 /** Feats used to have small pictures of their own, named after them. */
-const OLD_FEAT = /^\/?systems\/swse\/icon\/feat\/(.+)\.png$/;
+const OLD_FEAT = /^\/?systems\/sagaedition\/icon\/feat\/(.+)\.png$/;
 
 // Every file in icon/art, so nothing is ever pointed at one that isn't there. The ones that stood for a whole kind
 // are only kept for old links to them.

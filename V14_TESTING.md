@@ -7,12 +7,12 @@ It takes about 20 minutes.
 ## 1. Set up
 
 1. Get the branch: `git fetch origin && git checkout v14-finish && git pull`.
-2. Make it the `swse` system Foundry loads. Either copy the repository into
-   `{Foundry user data}/Data/systems/swse`, or replace that folder with a link to the checkout.
-   Back up any existing `systems/swse` folder first.
+2. Make it the `sagaedition` system Foundry loads. Either copy the repository into
+   `{Foundry user data}/Data/systems/sagaedition`, or replace that folder with a link to the checkout.
+   Back up any existing `systems/sagaedition` folder first.
 3. Build the CSS if you changed any `.scss`: `npm ci && npx gulp css` (the compiled `css/swse.css` is committed).
 4. Start Foundry v14 (tested against the 14.371 release notes) and create a world named `swse-v14-test`
-   with the Star Wars: Saga Edition system. Open it as the Gamemaster.
+   with the Star Wars: Saga Edition (v14) system. Open it as the Gamemaster.
 5. Create a scene with a square grid, activate it, and keep it on screen.
 6. Optional: install and enable the Quench module to run the older test suites in `module_test/quench`.
 
@@ -21,13 +21,13 @@ It takes about 20 minutes.
 Open the browser console (F12) in the world and run:
 
 ```js
-const smoke = await import("/systems/swse/module_test/live/v14-smoke.mjs");
+const smoke = await import("/systems/sagaedition/module_test/live/v14-smoke.mjs");
 const results = await smoke.runSmoke();
 ```
 
 It creates a temporary actor, item, effects, token and chat card (all named `zz SWSE v14 smoke ...`), checks them,
 deletes them, and prints a table. Every row should read PASS. Rows marked WARN are console warnings raised during
-the run; list any that mention `systems/swse`. Copy the table (right-click > Copy object on `results`) into the report.
+the run; list any that mention `systems/sagaedition`. Copy the table (right-click > Copy object on `results`) into the report.
 
 What it covers: v14 version and system load, the actor sheet on ApplicationV2, effects created with the old
 `changes` shape landing on `system.changes`, OVERRIDE and "transfer" changes resolving correctly, the condition track,
@@ -89,4 +89,4 @@ Report back with:
 - the smoke-test table;
 - any Quench failures;
 - for each manual check: pass or fail, and for a fail what happened and the console error text;
-- any console warnings that mention `systems/swse`.
+- any console warnings that mention `systems/sagaedition`.

@@ -3,9 +3,9 @@
     <section class="card-roll">
         {{#if attack}}
         <div class="target-row {{#if hit}}failure{{else}}success{{/if}}" data-visibility="gm"><span class="target-name">{{defense}} {{against}}</span><span class="target-result">{{#if hit}}Hit{{else}}Miss{{/if}}<span class="margin"> {{margin}}</span></span></div>
-        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=attack}}
+        {{> 'systems/sagaedition/templates/chat/roll-line.hbs' roll=attack}}
         {{/if}}
-        {{#if damage}}<div class="card-subtitle">Damage</div>{{> 'systems/swse/templates/chat/roll-line.hbs' roll=damage}}{{/if}}
+        {{#if damage}}<div class="card-subtitle">Damage</div>{{> 'systems/sagaedition/templates/chat/roll-line.hbs' roll=damage}}{{/if}}
     </section>
     {{#if notes}}<div class="card-description" data-visibility="gm">{{notes}}</div>{{/if}}
     <div class="card-buttons" data-visibility="gm">

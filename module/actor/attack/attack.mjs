@@ -1191,7 +1191,7 @@ export class Attack {
                 // RegionDocument (or null if cancelled) — no scene document is persisted.
                 const region = await canvas.regions.placeRegion(data, {
                     create: false,
-                    allowRotation: !data.flags?.swse?.disableRotation
+                    allowRotation: !data.flags?.sagaedition?.disableRotation
                 });
                 if (!region) throw new TemplatePlacementCancelled();
                 regions.push(region);
@@ -1607,7 +1607,7 @@ function modifyRollForCriticalHit(attack, damageRoll, conditionalTerms) {
     damageRoll = modifyRollForPreMultiplierBonuses(attack, damageRoll);
 
     const criticalMultiplier = attack.critical;
-    switch (game.settings.get("swse", "criticalHitType")) {
+    switch (game.settings.get("sagaedition", "criticalHitType")) {
         case "Double Dice":
             damageRoll = doubleDiceCrit(damageRoll, criticalMultiplier);
             conditionalTerms = conditionalTerms.map(term => {

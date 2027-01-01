@@ -11,7 +11,7 @@
     <h3>Shared gear</h3>
     {{#if stash}}
     <ul class="party-items">
-        {{#each stash as |item|}}{{> "systems/swse/templates/actor/party/item-row.hbs" item=item canDelete=@root.isGM}}{{/each}}
+        {{#each stash as |item|}}{{> "systems/sagaedition/templates/actor/party/item-row.hbs" item=item canDelete=@root.isGM}}{{/each}}
     </ul>
     {{/if}}
     <p class="party-hint">Drag gear here from a character sheet, a compendium or the lists below. Drag it onto a character to hand it over.</p>
@@ -23,7 +23,7 @@
             <span>{{member.credits}} credits</span></summary>
         {{#if member.gear}}
         <ul class="party-items">
-            {{#each member.gear as |item|}}{{> "systems/swse/templates/actor/party/item-row.hbs" item=item canDelete=false}}{{/each}}
+            {{#each member.gear as |item|}}{{> "systems/sagaedition/templates/actor/party/item-row.hbs" item=item canDelete=false}}{{/each}}
         </ul>
         {{else}}<p class="party-hint">Nothing.</p>{{/if}}
     </details>

@@ -6,7 +6,7 @@ import {allRuleIcons} from "../module/item/icon-rules.mjs";
 import {ATTACK_OPTION_ICONS, paintStatusEffects, STATUS_ICONS} from "../module/common/painted-icons.mjs";
 import {pictureVehicle} from "../module/actor/data/vehicle-picture.mjs";
 
-const ART = "systems/swse/icon/art";
+const ART = "systems/sagaedition/icon/art";
 const BAG = "icons/svg/item-bag.svg";
 
 test("every listed picture exists, and every picture is listed", () => {
@@ -16,7 +16,7 @@ test("every listed picture exists, and every picture is listed", () => {
     for (const file of listed) assert.ok(existsSync(`icon/art/${file}`), file);
 });
 
-const icon = name => `systems/swse/icon/painted/${name}.webp`;
+const icon = name => `systems/sagaedition/icon/painted/${name}.webp`;
 
 test("every painted icon that is named exists, and every one that exists is used", () => {
     const named = new Set([...allRuleIcons(), ...Object.values(STATUS_ICONS), ...Object.values(ATTACK_OPTION_ICONS), "second-wind"]);
@@ -47,17 +47,17 @@ test("starship maneuvers do not get a Force power's picture", () => {
 });
 
 test("a picture somebody chose is kept", () => {
-    for (const img of ["worlds/mine/blaster.webp", "icons/weapons/guns/gun-pistol.webp", "systems/swse/icon/feat/Dodge.png", "modules/other/a.webp", `${ART}/class/jedi.webp`, icon("holocron")]) {
+    for (const img of ["worlds/mine/blaster.webp", "icons/weapons/guns/gun-pistol.webp", "systems/sagaedition/icon/feat/Dodge.png", "modules/other/a.webp", `${ART}/class/jedi.webp`, icon("holocron")]) {
         assert.equal(itemImage({type: "weapon", name: "Blaster", system: {subtype: "Pistols"}, img}), img);
     }
 });
 
 test("the pictures of the older versions are replaced", () => {
-    for (const img of [`${ART}/weapon/categories/pistol.webp`, "modules/swse-icon-pack/art/weapon/categories/pistol.webp", "systems/swse/icon/item/default.png"]) {
+    for (const img of [`${ART}/weapon/categories/pistol.webp`, "modules/swse-icon-pack/art/weapon/categories/pistol.webp", "systems/sagaedition/icon/item/default.png"]) {
         assert.equal(itemImage({type: "weapon", name: "Blaster", system: {subtype: "Pistols"}, img}), icon("blaster-pistol"));
     }
     assert.equal(itemImage({type: "feat", name: "Dodge", img: `${ART}/Feats.webp`}), icon("dodge"));
-    assert.equal(itemImage({type: "feat", name: "K'tara Training", img: "systems/swse/icon/feat/K_tara%20Training.png"}), icon("martial-arts"));
+    assert.equal(itemImage({type: "feat", name: "K'tara Training", img: "systems/sagaedition/icon/feat/K_tara%20Training.png"}), icon("martial-arts"));
 });
 
 test("items of an unknown kind keep the plain icon", () => {

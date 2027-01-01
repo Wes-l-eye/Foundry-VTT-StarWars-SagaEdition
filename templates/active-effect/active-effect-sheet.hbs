@@ -30,7 +30,7 @@
                 </div>
                 <div class="middle-right-sidebar">
                     <div class="flex-col">
-                        {{#if editable}}<prose-mirror name="flags.swse.description" value="{{data.flags.swse.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
+                        {{#if editable}}<prose-mirror name="flags.sagaedition.description" value="{{data.flags.sagaedition.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
                     </div>
                 </div>
             </div>
@@ -38,13 +38,13 @@
 
         <!-- Changes Tab -->
         <section class="tab" data-group="primary" data-tab="effects">
-            {{> 'systems/swse/templates/change/change-list.hbs' changes=data.changes changepath='system.changes' modefield='type' modes=changeTypes}}
+            {{> 'systems/sagaedition/templates/change/change-list.hbs' changes=data.changes changepath='system.changes' modefield='type' modes=changeTypes}}
         </section>
 
         <!-- Links Tab -->
         <section class="tab" data-group="primary" data-tab="links">
             <ol class="item-list">
-                {{#each data.flags.swse.links as |link i|}}
+                {{#each data.flags.sagaedition.links as |link i|}}
                     <li class="flexrow item">
                         <div>{{link.name}}</div>
                         <div>type: {{link.type}}</div>

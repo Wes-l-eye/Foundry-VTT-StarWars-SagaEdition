@@ -32,39 +32,39 @@
                 <div class="tab summary flex-col" data-group="primary" data-tab="summary">
                     <div>
                         <!--summary-->
-                        {{> 'systems/swse/templates/actor/manual/parts/actor-summary.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/manual/parts/actor-summary.hbs'}}
                     </div>
                     <div class="flex flex-row">
                         <div class="flex flex-col">
                             <!--attributes-->
-                            {{> 'systems/swse/templates/actor/manual/parts/actor-ability-scores.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/manual/parts/actor-ability-scores.hbs'}}
                         </div>
                         <div class="flex flex-col flex-grow">
                             <!--health-->
-                            {{> 'systems/swse/templates/actor/manual/parts/actor-health.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/manual/parts/actor-health.hbs'}}
                             <!--Shields-->
-                            {{> 'systems/swse/templates/actor/manual/parts/actor-shields.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/manual/parts/actor-shields.hbs'}}
                         </div>
                         <div class="flex flex-col">
                             <!--portrait-->
-                            {{> 'systems/swse/templates/actor/parts/actor-portrait.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/actor-portrait.hbs'}}
                             <!--condition-->
-                            {{> 'systems/swse/templates/actor/parts/actor-condition.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/actor-condition.hbs'}}
                         </div>
                     </div>
                     <div class="flex flex-row">
                         <div class="flex-grow">
                             <!--defenses-->
-                            {{> 'systems/swse/templates/actor/manual/parts/actor-defenses.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/manual/parts/actor-defenses.hbs'}}
                         </div>
                         <div>
                             <!--darkside-->
-                            {{> 'systems/swse/templates/actor/parts/actor-darkside.hbs'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/actor-darkside.hbs'}}
                         </div>
                     </div>
                     <div class="flex flex-row">
-                        {{> 'systems/swse/templates/actor/parts/actor-weapon-armor-summary.hbs'}}
-                        {{> 'systems/swse/templates/actor/manual/parts/skills/actor-skills.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/parts/actor-weapon-armor-summary.hbs'}}
+                        {{> 'systems/sagaedition/templates/actor/manual/parts/skills/actor-skills.hbs'}}
                     </div>
                 </div>
 
@@ -74,25 +74,25 @@
                     <div class="flex flex-row">
                         <div class="flex flex-col flex-grow">
 
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="talents" bigLabel="Talents" items=actor.talents draggable=false delete="always" description="expandable" createNew='talent' quickCreate='talent'}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" createNew='language' quickCreate='language'}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="species" bigLabel="Species Info" items=actor.speciesList draggable=false delete="always" description="expandable" createNew='species' quickCreate='species'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="talents" bigLabel="Talents" items=actor.talents draggable=false delete="always" description="expandable" createNew='talent' quickCreate='talent'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="languages" bigLabel="Languages" items=actor.languages draggable=false delete="always" description="expandable" createNew='language' quickCreate='language'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="species" bigLabel="Species Info" items=actor.speciesList draggable=false delete="always" description="expandable" createNew='species' quickCreate='species'}}
 
                         </div>
                         <div class="flex flex-col flex-grow">
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="feats" bigLabel="Feats" items=actor.feats draggable=false delete="always" description="expandable" createNew='feat' quickCreate='feat'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="feats" bigLabel="Feats" items=actor.feats draggable=false delete="always" description="expandable" createNew='feat' quickCreate='feat'}}
 
                         </div>
                     </div>
 
                     <div class="flex flex-row">
                         <div class="flex-grow">
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="weapons" bigLabel="Weapons" items=actor.weapons draggable=false delete="always" description="expandable" createNew='weapon' quickCreate='weapon'}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="armors" bigLabel="Armors" items=actor.armors draggable=false delete="always" description="expandable" createNew='armor' quickCreate='armor'}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="equipment" bigLabel="Equipment" items=actor.equipment draggable=false delete="always" description="expandable" createNew='equipment' quickCreate='equipment'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="weapons" bigLabel="Weapons" items=actor.weapons draggable=false delete="always" description="expandable" createNew='weapon' quickCreate='weapon'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="armors" bigLabel="Armors" items=actor.armors draggable=false delete="always" description="expandable" createNew='armor' quickCreate='armor'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="equipment" bigLabel="Equipment" items=actor.equipment draggable=false delete="always" description="expandable" createNew='equipment' quickCreate='equipment'}}
                         </div>
                         <div class="flex-grow">
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="forcePowers" bigLabel="Force Powers" items=actor.powers draggable=false quantity=true usable=true delete="always" description="expandable" createNew='forcePower' quickCreate='forcePower'}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="forcePowers" bigLabel="Force Powers" items=actor.powers draggable=false quantity=true usable=true delete="always" description="expandable" createNew='forcePower' quickCreate='forcePower'}}
                         </div>
                     </div>
                 </div>

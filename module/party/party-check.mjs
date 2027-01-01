@@ -3,7 +3,7 @@ import {postCard} from "../chat/cards.mjs";
 
 const {DialogV2} = foundry.applications.api;
 const {renderTemplate} = foundry.applications.handlebars;
-const contextOf = message => message?.flags?.swse?.context;
+const contextOf = message => message?.flags?.sagaedition?.context;
 
 /** @return {object|undefined} a character's skill by its lower-case name */
 export const findSkill = (actor, key) => Object.values(actor.system.skills ?? {}).find(skill => skillName(skill) === key);
@@ -34,10 +34,10 @@ export async function requestCheck(party, rows, key = "", {dc: knownDC = null, r
         window: {title: "Ask for a check"},
         classes: ["swse", "swse-party-dialog"],
         position: {width: 440},
-        content: await renderTemplate("systems/swse/templates/actor/party/check-dialog.hbs", {
+        content: await renderTemplate("systems/sagaedition/templates/actor/party/check-dialog.hbs", {
             skills: rows.map(row => ({key: row.key, label: row.label, selected: row.key === key})),
             members: party.members.map(({id, name, img}) => ({id, name, img})),
-            showDC: game.settings.get("swse", "showDefensesToPlayers"),
+            showDC: game.settings.get("sagaedition", "showDefensesToPlayers"),
             dc: knownDC, reason
         }),
         ok: {
@@ -69,7 +69,7 @@ export async function requestCheck(party, rows, key = "", {dc: knownDC = null, r
 }
 
 function requestCard(context) {
-    return renderTemplate("systems/swse/templates/chat/check-request-card.hbs", {
+    return renderTemplate("systems/sagaedition/templates/chat/check-request-card.hbs", {
         ...context,
         hasDC: context.dc !== null,
         title: context.skills.map(skill => skill.label).join(" or "),
@@ -138,6 +138,6 @@ export function recordAnswer(message) {
         };
         const next = foundry.utils.deepClone(asked);
         next.results[id] = result;
-        await request.update({content: await requestCard(next), [`flags.swse.context.results.${id}`]: result});
+        await request.update({content: await requestCard(next), [`flags.sagaedition.context.results.${id}`]: result});
     }).catch(error => console.error("SWSE | could not write down the result of a check", error));
 }

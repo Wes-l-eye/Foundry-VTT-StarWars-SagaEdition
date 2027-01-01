@@ -1,5 +1,5 @@
 <div class="swse-card attack">
-    {{> 'systems/swse/templates/chat/card-header.hbs'}}
+    {{> 'systems/sagaedition/templates/chat/card-header.hbs'}}
     {{#each groups}}
     <section class="card-roll">
         {{#each targets}}
@@ -13,7 +13,7 @@
         {{/each}}
         {{#if range}}<div class="roll-range">{{range}}</div>{{/if}}
         {{#each ../discarded}}<div class="roll-discarded" data-tooltip="{{reason}}">{{total}}</div>{{/each}}
-        {{> 'systems/swse/templates/chat/roll-line.hbs' roll=roll}}
+        {{> 'systems/sagaedition/templates/chat/roll-line.hbs' roll=roll}}
     </section>
     {{/each}}
     {{#each rerolls}}<div class="card-rerolled">{{text}}</div>{{/each}}

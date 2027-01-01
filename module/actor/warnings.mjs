@@ -85,7 +85,7 @@ export function warningsFromActor(actor) {
         }
 
 
-        if (game.settings.get("swse", "enableEncumbranceByWeight")) {
+        if (game.settings.get("sagaedition", "enableEncumbranceByWeight")) {
             if (actor.hasHeavyLoad) {
                 warnings.push(`<span title="When carrying a heavy load a character takes a -10 penalty on some checks and the character's speed is reduced to three-quarters normal. A character can move up to three times his or her speed when Running with a Heavy Load.">You're carrying a <b>Heavy Load</b></span>`)
             }
@@ -107,12 +107,12 @@ export function warningsFromActor(actor) {
 export function errorsFromActor(actor) {
     let errors = [];
 
-    const levelEffects = actor.effects.filter(effect => effect.flags?.swse?.isLevel);
+    const levelEffects = actor.effects.filter(effect => effect.flags?.sagaedition?.isLevel);
     if(levelEffects.length > 0){
         errors.push(`<span data-action="remove-leaked-level-effects">CLICK ME!!! You have level Effects on your actor sheet.  You may notice strange behavior if you do not remove them from your "Modes" tab</span>`)
     }
 
-    const weaponFireEffects = actor.effects.filter(effect => effect.flags?.swse?.group === "Fire Mode");
+    const weaponFireEffects = actor.effects.filter(effect => effect.flags?.sagaedition?.group === "Fire Mode");
     if(weaponFireEffects.length > 0){
         errors.push(`<span data-action="remove-fire-mode-effects">CLICK ME!!!  You have Fire Mode Effects on your actor sheet (Single-Shot, Autofire, etc...).  You may notice strange behavior if you do not remove them from your "Modes" tab</span>`)
     }

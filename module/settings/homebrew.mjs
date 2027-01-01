@@ -2,7 +2,7 @@ import {refreshActors} from "./helper-functions.mjs";
 
 export function lilLiteralistHomebrewOptions() {
     //1
-    game.settings.register("swse", "skillFocusDelay", {
+    game.settings.register("sagaedition", "skillFocusDelay", {
         name: "You do not get the benefits of Skill Focus until level 7.",
         hint: "You may take it before then, but the bonus will not apply to any Skill Checks.",
         scope: "world",
@@ -14,7 +14,7 @@ export function lilLiteralistHomebrewOptions() {
     });
 
     //2
-    game.settings.register("swse", "skillFocusCalculation", {
+    game.settings.register("sagaedition", "skillFocusCalculation", {
         name: "Enable homebrew alternate skill focus rules",
         hint: "default is a flat +5 from Skill Focus",
         scope: "world",
@@ -31,7 +31,7 @@ export function lilLiteralistHomebrewOptions() {
     });
 
     //3
-    game.settings.register("swse", "lilLiteralistHomebrewBonusTrainedSkill", {
+    game.settings.register("sagaedition", "lilLiteralistHomebrewBonusTrainedSkill", {
         name: "You gain a bonus Trained Knowledge skill at first level (1 bonus Knowledge skill recommended).",
         hint: "Few Knowledge skills have a direct application in game, this allows characters to be more fleshed out and implements the usage of lesser-used skills.",
         scope: "world",
@@ -43,7 +43,7 @@ export function lilLiteralistHomebrewOptions() {
     });
 
     //4
-    game.settings.register("swse", "homebrewUseLilLiteralistSkills", {
+    game.settings.register("sagaedition", "homebrewUseLilLiteralistSkills", {
         name: "Homebrew: Lil'Literalist's Skill",
         hint: "Climb, Jump, and Swim are all incorporated into a new skill called Athletics, a class skill for Jedi, Scouts, and Soldiers.",
         scope: "world",
@@ -53,7 +53,7 @@ export function lilLiteralistHomebrewOptions() {
     });
 
     //5
-    game.settings.register("swse", "homebrewRanges", {
+    game.settings.register("sagaedition", "homebrewRanges", {
         name: "Homebrew: Ranges",
         hint: "Want to avoid all combat happening at point-blank range?",
         scope: "world",
@@ -68,7 +68,7 @@ export function lilLiteralistHomebrewOptions() {
 }
 
 export function darthauthorHomebrewOptions() {
-    game.settings.register("swse", "homebrewUseDarthauthorSkills", {
+    game.settings.register("sagaedition", "homebrewUseDarthauthorSkills", {
         name: "Homebrew: Darthauthor's Skill",
         hint: "Acrobatics and Jump are now one skill. Climb and Swim are one skill. Gather Information and Persuasion are one skill. Knowledge (Force) is a skill.",
         scope: "world",
@@ -79,7 +79,7 @@ export function darthauthorHomebrewOptions() {
 }
 
 export function commonHomebrewOptions() {
-    game.settings.register("swse", "homebrewAdjustPointBuy", {
+    game.settings.register("sagaedition", "homebrewAdjustPointBuy", {
         name: "Adjust Point Buy",
         hint: "Adjust Point Buy",
         scope: "world",
@@ -87,7 +87,7 @@ export function commonHomebrewOptions() {
         default: 25,
         type: Number,
     })
-    game.settings.register("swse", "homebrewAdjustPointBuyDroid", {
+    game.settings.register("sagaedition", "homebrewAdjustPointBuyDroid", {
         name: "Adjust Droid Point Buy",
         hint: "Adjust Droid Point Buy",
         scope: "world",
@@ -96,7 +96,7 @@ export function commonHomebrewOptions() {
         type: Number,
     })
 
-    game.settings.register("swse", "criticalHitType", {
+    game.settings.register("sagaedition", "criticalHitType", {
         name: "Critical Hit Mode",
         hint: "allows you to select other types of Critical Hits Calculation.",
         scope: "world",
@@ -110,7 +110,7 @@ export function commonHomebrewOptions() {
             "Max Damage": "replaces the roll with max damage"
         }
     });
-    game.settings.register("swse", "disableBackgroundDestinyLimit", {
+    game.settings.register("sagaedition", "disableBackgroundDestinyLimit", {
         name: "Disable Background Destiny Limit",
         hint: "Allows you to select more than one Background or destiny",
         scope: "world",

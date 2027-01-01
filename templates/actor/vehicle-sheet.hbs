@@ -14,7 +14,7 @@
     </details>
     {{/if}}
     <div class="character-main">
-        {{> 'systems/swse/templates/actor/sheet/sidebar.hbs'}}
+        {{> 'systems/sagaedition/templates/actor/sheet/sidebar.hbs'}}
         <div class="character-content">
             <nav class="sheet-tabs tabs icon-tabs" data-group="primary">
                 <span class="tab-title"></span>
@@ -34,13 +34,13 @@
                 <div class="tab summary" data-group="primary" data-tab="summary">
                     <div class="character-grid vehicle-grid">
                         <div>
-                    {{> 'systems/swse/templates/actor/vehicle/vehicle-crew.hbs'}}
-                    {{> 'systems/swse/templates/actor/parts/actor-ability-scores.hbs'}}
-                    {{> 'systems/swse/templates/actor/vehicle/vehicle-template.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/vehicle/vehicle-crew.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/actor-ability-scores.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/vehicle/vehicle-template.hbs'}}
                         </div>
-                    {{> 'systems/swse/templates/actor/vehicle/vehicle-summary.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/vehicle/vehicle-summary.hbs'}}
                     </div>
-                    {{> 'systems/swse/templates/actor/parts/actor-defenses.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/parts/actor-defenses.hbs'}}
                     <div class="labeled-input threshold-misc">
                         <label for="dtMisc">Damage Threshold: misc bonus</label>
                         <input class="input" id="dtMisc" type="number" name="system.defense.damageThreshold.misc" value="{{actor.system.defense.damageThreshold.misc}}" placeholder="0"/>
@@ -48,11 +48,11 @@
                 </div>
 
                 <div class="tab actions" data-group="primary" data-tab="actions">
-                    {{> 'systems/swse/templates/actor/sheet/actions.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/sheet/actions.hbs'}}
                 </div>
 
                 <div class="tab stations" data-group="primary" data-tab="stations">
-                    {{> 'systems/swse/templates/actor/vehicle/vehicle-stations.hbs'}}
+                    {{> 'systems/sagaedition/templates/actor/vehicle/vehicle-stations.hbs'}}
                 </div>
 
                 <div class="tab items" data-group="primary" data-tab="systems">
@@ -63,19 +63,19 @@
                 </div>
                 <div class="grid-2col">
                     <div>
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="uninstalled" label="Uninstalled" items=actor.uninstalled draggable=true delete="always"}}
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="ammunition" label="Ammunition" items=actor.ammunition draggable=true delete="always" quantity=true}}
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="templates" label="Templates" items=actor.templates draggable=true delete="always"}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="uninstalled" label="Uninstalled" items=actor.uninstalled draggable=true delete="always"}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="ammunition" label="Ammunition" items=actor.ammunition draggable=true delete="always" quantity=true}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="templates" label="Templates" items=actor.templates draggable=true delete="always"}}
                     </div>
                     <div>
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="installed" label="Installed Systems" items=actor.installed draggable=true delete="always"}}
-                        {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="pilotInstalled" label="Pilot Weapon Emplacements" items=actor.pilotInstalled draggable=true delete="always"}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="installed" label="Installed Systems" items=actor.installed draggable=true delete="always"}}
+                        {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="pilotInstalled" label="Pilot Weapon Emplacements" items=actor.pilotInstalled draggable=true delete="always"}}
 
                         {{#each vehicleStations as |station|}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container=station.id label=(concat station.name " Weapon Emplacements") items=station.items draggable=true delete="always"}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container=station.id label=(concat station.name " Weapon Emplacements") items=station.items draggable=true delete="always"}}
                         {{/each}}
                         {{#each actor.gunnerPositions as |position id|}}
-                            {{> 'systems/swse/templates/actor/parts/item-list.hbs' container=position.id label=(concat "Gunner Position " position.numericId " Weapon Emplacements") items=position.installed draggable=true delete="always"}}
+                            {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container=position.id label=(concat "Gunner Position " position.numericId " Weapon Emplacements") items=position.installed draggable=true delete="always"}}
                         {{/each}}
                         <div class="subtle item-container new-gunner panel" data-container-id="new-gunner"
                              title="Drag a weapon emplacement here to create a new gunner position">
@@ -86,15 +86,15 @@
                 </div>
 
                 <div class="tab skills" data-group="primary" data-tab="skills">
-                    {{> 'systems/swse/templates/actor/parts/skills/actor-skills.hbs' disableTrained=true disableBonus=true}}
+                    {{> 'systems/sagaedition/templates/actor/parts/skills/actor-skills.hbs' disableTrained=true disableBonus=true}}
                 </div>
 
                 <div class="tab items" data-group="primary" data-tab="cargo">
-                {{> 'systems/swse/templates/actor/parts/item-list.hbs' container="general-equipment" bigLabel="Cargo" items=actor.cargo draggable=false delete="always" createNew="equipment" quantity=true quickCreate="equipment" compendiumPack="swse.items"}}
+                {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' container="general-equipment" bigLabel="Cargo" items=actor.cargo draggable=false delete="always" createNew="equipment" quantity=true quickCreate="equipment" compendiumPack="sagaedition.items"}}
                 </div>
 
                 <div class="tab items" data-group="primary" data-tab="traits">
-                {{> 'systems/swse/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
+                {{> 'systems/sagaedition/templates/actor/parts/item-list.hbs' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields= (arr "Source" "Prerequisites") items=actor.traits draggable=false quantity=false delete="unSupplied" overrideDelete=actor.system.ignorePrerequisites description="expandable" controls='<button type="button" class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
                 </div>
 
                 <div class="tab modes" data-group="primary" data-tab="modes">
@@ -106,7 +106,7 @@
                 </div>
                 <ol class="items-list">
                     {{#each actor.effects as |mode id|}}
-                        {{#unless mode.flags.swse.itemModifier}}
+                        {{#unless mode.flags.sagaedition.itemModifier}}
                             <li class="item flexrow draggable effect{{#if mode.isDisabled}} disabled{{/if}}" data-effect-id="{{mode._id}}" data-uuid="{{mode.uuid}}">
                                 <div class="item-image"><img src="{{mode.img}}" title="{{mode.name}}" width="24" height="24"/>
                                 </div>
@@ -122,7 +122,7 @@
                     {{/each}}
                 </ol>
                     <h2 class="sheet-section">Changes</h2>
-                {{> 'systems/swse/templates/change/change-list.hbs' changes=actor.changes inheritedChanges=actor.inheritedChanges modes=modes changepath='system.changes'}}
+                {{> 'systems/sagaedition/templates/change/change-list.hbs' changes=actor.changes inheritedChanges=actor.inheritedChanges modes=modes changepath='system.changes'}}
                 </div>
 
                 <div class="tab biography" data-group="primary" data-tab="description">
@@ -132,7 +132,7 @@
                 <div class="tab settings" data-group="primary" data-tab="settings">
                 <div class="flexcol">
                     {{#each actor.system.settings as |setting id|}}
-                        {{> 'systems/swse/templates/settings/setting.hbs' setting=setting id=id}}
+                        {{> 'systems/sagaedition/templates/settings/setting.hbs' setting=setting id=id}}
                     {{/each}}
                 </div>
                 </div>

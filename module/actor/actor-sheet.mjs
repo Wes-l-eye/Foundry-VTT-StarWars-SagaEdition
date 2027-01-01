@@ -85,9 +85,9 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
     // One part per actor type template; _configureRenderOptions selects the right one.
     static PARTS = {
-        character: { template: "systems/swse/templates/actor/actor-sheet.hbs" },
-        vehicle:   { template: "systems/swse/templates/actor/vehicle-sheet.hbs" },
-        computer:  { template: "systems/swse/templates/actor/computer-sheet.hbs" },
+        character: { template: "systems/sagaedition/templates/actor/actor-sheet.hbs" },
+        vehicle:   { template: "systems/sagaedition/templates/actor/vehicle-sheet.hbs" },
+        computer:  { template: "systems/sagaedition/templates/actor/computer-sheet.hbs" },
     };
 
     /** @override */
@@ -394,7 +394,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
                     ok: {
                         callback: () => {
                             const effectIds = this.actor.effects
-                                .filter(e => e.flags.swse.isLevel).map(e => e.id);
+                                .filter(e => e.flags.sagaedition.isLevel).map(e => e.id);
                             this.actor.deleteEmbeddedDocuments("ActiveEffect", effectIds);
                         }
                     }
@@ -408,7 +408,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
                     ok: {
                         callback: () => {
                             const effectIds = this.actor.effects
-                                .filter(e => e.flags.swse.group === "Fire Mode").map(e => e.id);
+                                .filter(e => e.flags.sagaedition.group === "Fire Mode").map(e => e.id);
                             this.actor.deleteEmbeddedDocuments("ActiveEffect", effectIds);
                         }
                     }
@@ -523,7 +523,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
     }
 
     updateItemEffectAttribute(value, itemId, level, attributeKey, context = undefined) {
-        if (context === "health" && game.settings.get("swse", "enableNotificationsOnHealthChange")) {
+        if (context === "health" && game.settings.get("sagaedition", "enableNotificationsOnHealthChange")) {
             toChat(`${game.user.name} has changed level ${level} health to ${value}`, this.actor);
         }
         const classObject = this.document.items.get(itemId);
@@ -792,9 +792,9 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
 
     getPointBuyTotal() {
         if (this.actor.isDroid) {
-            return game.settings.get("swse", "homebrewAdjustPointBuyDroid") ?? CONFIG.SWSE.Abilities.droidPointBuyTotal;
+            return game.settings.get("sagaedition", "homebrewAdjustPointBuyDroid") ?? CONFIG.SWSE.Abilities.droidPointBuyTotal;
         }
-        return game.settings.get("swse", "homebrewAdjustPointBuy") ?? CONFIG.SWSE.Abilities.defaultPointBuyTotal;
+        return game.settings.get("sagaedition", "homebrewAdjustPointBuy") ?? CONFIG.SWSE.Abilities.defaultPointBuyTotal;
     }
 
     updateTotal(html) {
@@ -1221,7 +1221,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
 
         const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/dialog/roll-and-standard-array.hbs",
+            "systems/sagaedition/templates/dialog/roll-and-standard-array.hbs",
             {canReRoll, abilities: CONFIG.SWSE.Abilities.droidSkip, isDroid: sheet.actor.isDroid,
              scores, formula: CONFIG.SWSE.Abilities.defaultAbilityRoll});
 
@@ -1275,7 +1275,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
 
         const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/dialog/manual-attributes.hbs",
+            "systems/sagaedition/templates/dialog/manual-attributes.hbs",
             {availablePoints: sheet.getPointBuyTotal(), abilityCost: CONFIG.SWSE.Abilities.abilityCost,
              abilities: combined, isDroid: sheet.actor.isDroid});
 
@@ -1309,7 +1309,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
 
         const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/dialog/level-attribute-bonus.hbs",
+            "systems/sagaedition/templates/dialog/level-attribute-bonus.hbs",
             {abilityCost: CONFIG.SWSE.Abilities.abilityCost, abilities: combined,
              isDroid: sheet.actor.isDroid, availableBonuses});
 
@@ -1347,7 +1347,7 @@ export class SWSEActorSheet extends foundry.applications.api.HandlebarsApplicati
         }
 
         const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/dialog/point-buy.hbs",
+            "systems/sagaedition/templates/dialog/point-buy.hbs",
             {availablePoints: sheet.getPointBuyTotal(), abilityCost: CONFIG.SWSE.Abilities.abilityCost,
              abilities: combined, isDroid: sheet.actor.isDroid});
 

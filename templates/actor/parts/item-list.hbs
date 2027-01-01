@@ -47,7 +47,7 @@
         <ol class="items-list">
             {{#each items as |item id|}}
                 {{#unless item.system.hidden}}
-                    {{> 'systems/swse/templates/actor/parts/item-entry.hbs'  acceptsTemplates=../acceptsTemplates item=item fields=../fields draggable=../draggable quantity=../quantity delete=../delete description=../description overrideDelete=../overrideDelete usable=../usable rollable=../rollable}}
+                    {{> 'systems/sagaedition/templates/actor/parts/item-entry.hbs'  acceptsTemplates=../acceptsTemplates item=item fields=../fields draggable=../draggable quantity=../quantity delete=../delete description=../description overrideDelete=../overrideDelete usable=../usable rollable=../rollable}}
                 {{/unless}}
             {{else}}
                 <li class="item-list-empty">None yet — click <i class="fas fa-folder-plus"></i> to browse or <i class="fas fa-plus"></i> to create.</li>

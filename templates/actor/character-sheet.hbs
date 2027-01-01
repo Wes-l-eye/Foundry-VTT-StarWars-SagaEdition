@@ -32,55 +32,55 @@
                 {{!-- Summary Page --}}
                 <div class="tab summary flex-col" data-group="primary" data-tab="summary">
                     <div class="flex flex-row">
-                        {{> 'swse.actor-ability-scores'}}
-                        {{> 'swse.actor-summary'}}
+                        {{> 'sagaedition.actor-ability-scores'}}
+                        {{> 'sagaedition.actor-summary'}}
                     </div>
                     <div class="flex flex-row">
                         <div class="flex flex-col flex-grow">
                             <!--health-->
-                            {{> 'swse.actor-health'}}
+                            {{> 'sagaedition.actor-health'}}
                         </div>
                         <div class="flex flex-col">
                             <div class="flex-row">
                                 <div class="flex-col">
                                     <!--condition-->
-                                    {{> 'swse.actor-condition'}}
+                                    {{> 'sagaedition.actor-condition'}}
                                 </div>
                                 <!--portrait-->
-                                {{> 'swse.actor-portrait'}}
+                                {{> 'sagaedition.actor-portrait'}}
                             </div>
                             <!--darkside-->
-                            {{> 'swse.actor-darkside'}}
+                            {{> 'sagaedition.actor-darkside'}}
                         </div>
 
                     </div>
                     <div class="flex flex-row">
                         <!--defenses-->
-                        {{> 'swse.actor-defenses'}}
+                        {{> 'sagaedition.actor-defenses'}}
                     </div>
                     <div class="flex flex-row">
-                        {{> 'swse.actor-weapon-armor-summary'}}
-                        {{> 'swse.actor-skills'}}
+                        {{> 'sagaedition.actor-weapon-armor-summary'}}
+                        {{> 'sagaedition.actor-skills'}}
                     </div>
                 </div>
 
                 {{!-- Class Page --}}
                 <div class="tab summary" data-group="primary" data-tab="charClass">
-                    {{> 'swse.actor-classes'}}
+                    {{> 'sagaedition.actor-classes'}}
                 </div>
 
                 {{!-- Beast Page --}}
                 <div class="tab beast" data-group="primary" data-tab="beast">
                     <h2><label class="resource-label">Beast
-                            <a data-action="compendium" data-type="Item" data-pack="swse.beast components"
+                            <a data-action="compendium" data-type="Item" data-pack="sagaedition.beast components"
                                 title="Beast"><i class="fas fa-folder-plus"></i></a></label></h2>
-                    {{> 'swse.item-list' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons
+                    {{> 'sagaedition.item-list' container="natural-weapons" label="Natural Weapons" items=actor.naturalWeapons
                     draggable=false quantity=false delete="always"}}
-                    {{> 'swse.item-list' container="special-senses" label="Special Senses" items=actor.specialSenses
+                    {{> 'sagaedition.item-list' container="special-senses" label="Special Senses" items=actor.specialSenses
                     draggable=false quantity=false delete="always"}}
-                    {{> 'swse.item-list' container="species-types" label="Species Types" items=actor.speciesTypes
+                    {{> 'sagaedition.item-list' container="species-types" label="Species Types" items=actor.speciesTypes
                     draggable=false quantity=false delete="always"}}
-                    {{> 'swse.item-list' container="special-qualities" label="Special Qualities"
+                    {{> 'sagaedition.item-list' container="special-qualities" label="Special Qualities"
                     items=actor.specialQualities draggable=false quantity=false delete="always"}}
 
                 </div>
@@ -96,32 +96,32 @@
                     <div>
                         <h2>
                             <label class="resource-label">Equipment
-                                <a data-action="compendium" data-type="Item" data-pack="swse.armor"
-                                    data-action-target="swse.armor" title="Armor"><i class="fas fa-folder-plus"></i></a>
-                                <a data-action="compendium" data-type="Item" data-pack="swse.weapons"
-                                    data-action-target="swse.weapons" title="Weapons"><i
+                                <a data-action="compendium" data-type="Item" data-pack="sagaedition.armor"
+                                    data-action-target="sagaedition.armor" title="Armor"><i class="fas fa-folder-plus"></i></a>
+                                <a data-action="compendium" data-type="Item" data-pack="sagaedition.weapons"
+                                    data-action-target="sagaedition.weapons" title="Weapons"><i
                                         class="fas fa-folder-plus"></i></a>
-                                <a data-action="compendium" data-type="Item" data-pack="swse.equipment"
-                                    data-action-target="swse.equipment" title="Equipment"><i
+                                <a data-action="compendium" data-type="Item" data-pack="sagaedition.equipment"
+                                    data-action-target="sagaedition.equipment" title="Equipment"><i
                                         class="fas fa-folder-plus"></i></a>
-                                <a data-action="compendium" data-type="Item" data-pack="swse.templates"
-                                    data-action-target="swse.templates" title="Templates"><i
+                                <a data-action="compendium" data-type="Item" data-pack="sagaedition.templates"
+                                    data-action-target="sagaedition.templates" title="Templates"><i
                                         class="fas fa-folder-plus"></i></a></label>
                         </h2>
                     </div>
                     <div title="Strain Capacity: {{actor.strainCapacity}}; Maximum Capacity: {{actor.maximumCapacity}}">
                         {{actor.carriedWeight}}/{{actor.heavyLoad}} kgs</div>
                     <div class="grid-2col">
-                        {{> 'swse.item-list' container="unequipped" label="Unequipped" items=actor.unequipped
+                        {{> 'sagaedition.item-list' container="unequipped" label="Unequipped" items=actor.unequipped
                         draggable=true quantity=true delete="always"}}
-                        {{> 'swse.item-list' container="equipped" label="Equipped" items=actor.equipped draggable=true
+                        {{> 'sagaedition.item-list' container="equipped" label="Equipped" items=actor.equipped draggable=true
                         quantity=true delete="always"}}
                     </div>
 
-                    {{> 'swse.item-list' container="general-equipment" label="General Equipment" items=actor.inventory
+                    {{> 'sagaedition.item-list' container="general-equipment" label="General Equipment" items=actor.inventory
                     quickCreate="equipment" createNew="equipment" draggable=true quantity=true delete="always"}}
 
-                    {{> 'swse.credit-chip'}}
+                    {{> 'sagaedition.credit-chip'}}
 
                 </div>
 
@@ -132,12 +132,12 @@
 
                 {{!-- Owned Feats Tab --}}
                 <div class="tab items" data-group="primary" data-tab="feats">
-                    {{> 'swse.item-list' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields=
+                    {{> 'sagaedition.item-list' bigLabel="Feats" compendiumFilter="-type:feat" container="items-list" fields=
                     (arr "Source" "Prerequisites") items=actor.itemTypes.feat draggable=false quantity=false
                     delete="unSupplied" overrideDelete=system.settings.ignorePrerequisites.value
                     description="expandable" controls='<button class="flex-0" style="flex-basis:180px"
                         data-action="gm-bonus">Add GM Bonus</button>'}}
-                    {{> 'swse.item-list' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list"
+                    {{> 'sagaedition.item-list' bigLabel="Talents" compendiumFilter="-type:talent" container="items-list"
                     fields= (arr "Source" "Prerequisites") items=actor.itemTypes.talent draggable=false quantity=false
                     delete="unSupplied" overrideDelete=system.settings.ignorePrerequisites.value
                     description="expandable"}}
@@ -145,7 +145,7 @@
 
                 {{!-- Owned Traits Tab --}}
                 <div class="tab items" data-group="primary" data-tab="traits">
-                    {{> 'swse.item-list' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields=
+                    {{> 'sagaedition.item-list' bigLabel="Traits" compendiumFilter="-type:trait" container="items-list" fields=
                     (arr "Source" "Prerequisites") items=traits draggable=false quantity=false delete="unSupplied"
                     overrideDelete=system.settings.ignorePrerequisites.value description="expandable" controls='<button
                         class="flex-0" style="flex-basis:180px" data-action="gm-bonus">Add GM Bonus</button>'}}
@@ -153,7 +153,7 @@
 
                 {{!-- Owned Powers Tab --}}
                 <div class="tab items" data-group="primary" data-tab="force">
-                    {{> 'swse.item-list' container="forcePowers" bigLabel="Force Powers" items=actor.itemTypes.powers
+                    {{> 'sagaedition.item-list' container="forcePowers" bigLabel="Force Powers" items=actor.itemTypes.powers
                     draggable=false quantity=true usable=true delete="always" description="expandable"
                     createNew='forcePower' quickCreate='forcePower' compendiumFilter='-type:forcePower'}}
 
@@ -217,22 +217,22 @@
                 </div>
 
                 <div class="tab affiliations" data-group="primary" data-tab="affiliations">
-                    {{> 'swse.item-list' container="affiliations" bigLabel="Affiliations"
+                    {{> 'sagaedition.item-list' container="affiliations" bigLabel="Affiliations"
                     items=actor.itemTypes.affiliation draggable=false delete="always" description="expandable"
                     createNew='affiliation' compendiumFilter='-type:affiliation'}}
-                    {{> 'swse.item-list' container="languages" bigLabel="Languages" items=actor.itemTypes.language
+                    {{> 'sagaedition.item-list' container="languages" bigLabel="Languages" items=actor.itemTypes.language
                     draggable=false delete="always" description="expandable" createNew='language'}}
 
                 </div>
 
                 <div class="tab changes" data-group="primary" data-tab="changes">
-                    {{> 'swse.change-list' changes=actor.changes inheritedChanges=actor.inheritedChanges modes=modes}}
+                    {{> 'sagaedition.change-list' changes=actor.changes inheritedChanges=actor.inheritedChanges modes=modes}}
                 </div>
 
                 <div class="tab settings" data-group="primary" data-tab="settings">
                     <div class="flexcol">
                         {{#each settings}}
-                        {{> 'swse.setting'}}
+                        {{> 'sagaedition.setting'}}
                         {{/each}}
                     </div>
                 </div>
@@ -247,7 +247,7 @@
                     </div>
                     <ol class="items-list">
                         {{#each actor.effects as |mode id|}}
-                        {{#unless mode.flags.swse.itemModifier}}
+                        {{#unless mode.flags.sagaedition.itemModifier}}
                         <li class="item flexrow draggable effect{{#if mode.isDisabled}} disabled{{/if}}"
                             data-effect-id="{{mode._id}}" data-uuid="{{mode.uuid}}">
                             <div class="item-image"><img src="{{mode.img}}" title="{{mode.name}}" width="24"

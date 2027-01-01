@@ -189,7 +189,7 @@ export class AttackDelegate {
             chosen.push(index);
         }
         const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/swse/templates/actor/parts/attack/attack-dialogue.hbs", {
+            "systems/sagaedition/templates/actor/parts/attack/attack-dialogue.hbs", {
                 slots: chosen.map((selected, i) => ({
                     number: i + 1,
                     options: options.map((option, index) => ({index, name: option.name, selected: index === selected}))

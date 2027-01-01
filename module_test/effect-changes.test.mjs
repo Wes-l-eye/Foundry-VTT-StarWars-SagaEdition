@@ -92,7 +92,7 @@ test('toEffectChanges writes v14 change data', () => {
 test('prepareEffectCreateData moves changes to system.changes and does not mutate its input', () => {
     const template = Object.freeze({
         name: "New Level", icon: "icons/svg/item-bag.svg", changes: Object.freeze([{key: "hp", value: "6", mode: 2}]),
-        flags: {swse: {isLevel: true}}
+        flags: {sagaedition: {isLevel: true}}
     });
     const data = prepareEffectCreateData(template);
     expect(data.changes).to.equal(undefined);

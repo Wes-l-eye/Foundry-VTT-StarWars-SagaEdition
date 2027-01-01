@@ -1,3 +1,15 @@
-2026/12/31-16:10:51.181 8d68 Recovering log #10
-2026/12/31-16:10:51.189 8d68 Delete type=0 #10
-2026/12/31-16:10:51.189 8d68 Delete type=3 #8
+2027/01/01-17:37:47.540 717c Recovering log #14
+2027/01/01-17:37:47.545 717c Delete type=0 #14
+2027/01/01-17:37:47.545 717c Delete type=3 #13
+2027/01/01-17:37:47.549 21ec Level-0 table #18: started
+2027/01/01-17:37:47.551 21ec Level-0 table #18: 11741 bytes OK
+2027/01/01-17:37:47.553 21ec Delete type=0 #16
+2027/01/01-17:37:47.553 21ec Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2027/01/01-17:37:47.553 21ec Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!items!yRRW6d0iSyiVHyFb' @ 96 : 1
+2027/01/01-17:37:47.553 21ec Compacting 1@1 + 1@2 files
+2027/01/01-17:37:47.556 21ec Generated table #19@1: 32 keys, 11741 bytes
+2027/01/01-17:37:47.556 21ec Compacted 1@1 + 1@2 files => 11741 bytes
+2027/01/01-17:37:47.557 21ec compacted to: files[ 0 0 1 0 0 0 0 ]
+2027/01/01-17:37:47.558 21ec Delete type=2 #12
+2027/01/01-17:37:47.558 21ec Delete type=2 #18
+2027/01/01-17:37:47.558 21ec Manual compaction at level-1 from '!items!yRRW6d0iSyiVHyFb' @ 96 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)

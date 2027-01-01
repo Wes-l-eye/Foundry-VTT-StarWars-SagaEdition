@@ -1,15 +1,15 @@
 <div class="item-pane">
     <div class="left-sidebar sidebar">
 
-        {{> 'systems/swse/templates/item/parts/ammunition.hbs' ammunition=item.ammunition}}
+        {{> 'systems/sagaedition/templates/item/parts/ammunition.hbs' ammunition=item.ammunition}}
     </div>
     <div class="middle-right-sidebar">
             {{#if editable}}<prose-mirror name="system.description" value="{{item._source.system.description}}" toggled>{{{enriched.description}}}</prose-mirror>{{else}}<div class="editor-content">{{{enriched.description}}}</div>{{/if}}
             {{#each item.effects as |modification id|}}
-                {{#if modification.flags.swse.itemModifier}}
+                {{#if modification.flags.sagaedition.itemModifier}}
                     <div class="panel collapsible-container">
                         <h3 class="collapse-toggle">{{modification.name}}</h3>
-                        <div style="display: none" class="collapsible description">{{{modification.flags.swse.description}}}</div>
+                        <div style="display: none" class="collapsible description">{{{modification.flags.sagaedition.description}}}</div>
                     </div>
                 {{/if}}
             {{/each}}

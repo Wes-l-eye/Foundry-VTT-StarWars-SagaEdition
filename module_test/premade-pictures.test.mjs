@@ -20,6 +20,6 @@ test("premade pictures are WebP files of a sensible size", () => {
 
 test("only premade pictures are cropped on the sheet", () => {
     const css = readFileSync(new URL("../css/swse.css", import.meta.url), "utf8");
-    assert.match(css, /\.sidebar-portrait\[src\*="swse\/icon\/premade\/"\] \{[^}]*object-fit: cover/);
+    assert.match(css, /\.sidebar-portrait\[src\*="\/icon\/premade\/"\] \{[^}]*object-fit: cover/);
     assert.match(css, /\.sidebar-portrait \{[^}]*object-fit: contain/);
 });

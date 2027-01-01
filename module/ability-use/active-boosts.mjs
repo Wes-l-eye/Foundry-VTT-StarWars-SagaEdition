@@ -5,7 +5,7 @@ import {attackNear, skillNear} from "./nearby-boosts.mjs";
 
 const isActive = effect => !effect.disabled && !effect.duration?.expired;
 
-const giving = actor => (actor?.effects ?? []).filter(e => isActive(e) && e.flags?.swse?.gives);
+const giving = actor => (actor?.effects ?? []).filter(e => isActive(e) && e.flags?.sagaedition?.gives);
 
 const uuidsOf = actors => new Set(actors.filter(a => !!a).map(a => a.uuid));
 
@@ -16,7 +16,7 @@ const uuidsOf = actors => new Set(actors.filter(a => !!a).map(a => a.uuid));
 function boostsOf(actor, targets = []) {
     const aimed = uuidsOf(targets);
     return giving(actor).map(effect => {
-        const {gives, against} = effect.flags.swse;
+        const {gives, against} = effect.flags.sagaedition;
         return {id: effect.id, name: effect.name, give: gives, against: against?.name,
             hits: against ? (aimed.size ? aimed.has(against.actor) : null) : undefined};
     });
@@ -42,10 +42,10 @@ export async function useUpBoosts(actor, options, chosen) {
 /** What raises somebody's Reflex Defense against this attacker only. A pilot's Dodge counts for the vehicle. */
 export function guardsAgainst(actor, attackers, denied = false) {
     const from = uuidsOf(attackers);
-    return [actor, actor?.pilot].flatMap(giving).map(effect => ({effect, ...effect.flags.swse}))
+    return [actor, actor?.pilot].flatMap(giving).map(effect => ({effect, ...effect.flags.sagaedition}))
         .filter(({gives, against}) => gives.reflex && against && from.has(against.actor) && !(gives.dodge && denied))
         .map(({effect, gives}) => ({label: effect.name, value: Number(gives.reflex) || 0}));
 }
 
 /** Damage reduction against energy from effects. The best one counts. */
-export const energyResistance = actor => Math.max(0, ...giving(actor).map(e => Number(e.flags.swse.gives.resist) || 0));
+export const energyResistance = actor => Math.max(0, ...giving(actor).map(e => Number(e.flags.sagaedition.gives.resist) || 0));

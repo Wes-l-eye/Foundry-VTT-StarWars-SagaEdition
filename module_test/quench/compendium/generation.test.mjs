@@ -54,7 +54,7 @@ export async function generationTests(quench) {
 
 
                 it("Generate Rancor Correctly", async function() {
-                    let actorData = await getEntityRawData("systems/swse/module_test/resources/rancor.json", "Rancor")
+                    let actorData = await getEntityRawData("systems/sagaedition/module_test/resources/rancor.json", "Rancor")
                     let actor = await processActor(actorData);
                     actor.cacheDisabled = true
 
@@ -104,7 +104,7 @@ export async function generationTests(quench) {
                         assert.includeMembers(actor.items.map(i => i.name), ['Quadanium Plating'])
                     }, {
                         entity: {
-                            path: "systems/swse/module_test/resources/B2-GR-Series_Super_Battle_Droid.json",
+                            path: "systems/sagaedition/module_test/resources/B2-GR-Series_Super_Battle_Droid.json",
                             name: "B2-GR-Series Super Battle Droid"
                         }
                     })
@@ -151,7 +151,7 @@ export async function generationTests(quench) {
                         //assert.equal(actor.system.consumables, "1 week", "consumables duration");
                     }, {
                         entity: {
-                            path: "systems/swse/module_test/resources/T-65B_X-Wing_Starfighter.json",
+                            path: "systems/sagaedition/module_test/resources/T-65B_X-Wing_Starfighter.json",
                             name: "T-65B X-Wing Starfighter"
                         }
                     })
@@ -166,7 +166,7 @@ export async function generationTests(quench) {
             const { describe, it, assert, expect, should } = context;
             describe("Species Verification", ()=>{
                 it("Generate Human Species Correctly", async ()=>{
-                    let itemData = await getEntityRawData("systems/swse/module_test/resources/Human.json", "Human")
+                    let itemData = await getEntityRawData("systems/sagaedition/module_test/resources/Human.json", "Human")
 
                     let item = await processItem(itemData);
 
@@ -186,7 +186,7 @@ export async function getEntityRawData(file, unitName) {
 }
 
 async function testArchiveDroid(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "A9G-Series Archive Droid")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "A9G-Series Archive Droid")
 
     let actor = await processActor(actorData);
 
@@ -209,7 +209,7 @@ async function testArchiveDroid(context) {
     actor.delete()
 }
 async function testAerialSurveyDroid(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "AS23 Aerial Survey Droid")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "AS23 Aerial Survey Droid")
 
     let actor = await processActor(actorData);
 
@@ -232,7 +232,7 @@ async function testAerialSurveyDroid(context) {
     actor.delete()
 }
 async function testASPLaborDroid(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "ASP Labor Droid")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "ASP Labor Droid")
 
     let actor = await processActor(actorData);
 
@@ -256,7 +256,7 @@ async function testASPLaborDroid(context) {
     actor.delete()
 }
 async function testBD3000LuxuryDroid(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "BD-3000 Luxury Droid")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "BD-3000 Luxury Droid")
 
     let actor = await processActor(actorData);
 
@@ -280,7 +280,7 @@ async function testBD3000LuxuryDroid(context) {
 }
 
 async function testEldewnandElsaeSarvool(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "Eldewn and Elsae Sarvool")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "Eldewn and Elsae Sarvool")
 
     let actor = await processActor(actorData);
 
@@ -307,7 +307,7 @@ async function testEldewnandElsaeSarvool(context) {
 }
 
 async function testTeek(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-2.json", "Teek (Character)")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-2.json", "Teek (Character)")
 
     let actor = await processActor(actorData);
 
@@ -334,7 +334,7 @@ async function testTeek(context) {
 }
 
 async function testSpecForceMarine(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\B2-GR-Series_Super_Battle_Droid.json", "SpecForce Marine")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\B2-GR-Series_Super_Battle_Droid.json", "SpecForce Marine")
 
     let actor = await processActor(actorData);
 
@@ -361,7 +361,7 @@ async function testSpecForceMarine(context) {
 }
 
 async function testVeteranImperialOfficer(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-9.json", "Veteran Imperial Officer")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-9.json", "Veteran Imperial Officer")
 
     let actor = await processActor(actorData);
 
@@ -388,7 +388,7 @@ async function testVeteranImperialOfficer(context) {
 }
 
 async function testLeiaOrganaSoloExChiefOfState(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-15.json", "Leia Organa Solo, Ex-Chief of State")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-15.json", "Leia Organa Solo, Ex-Chief of State")
 
     let actor = await processActor(actorData);
 
@@ -430,7 +430,7 @@ function verifyActorImport(file, unitName, context, validationFunction) {
 }
 
 async function testObiWanKenobiJediSpirit(context) {
-    let actorData = await getEntityRawData("systems\\swse\\raw_export\\Units-CL-0.json", "Obi-Wan Kenobi, Jedi Spirit")
+    let actorData = await getEntityRawData("systems\\sagaedition\\raw_export\\Units-CL-0.json", "Obi-Wan Kenobi, Jedi Spirit")
 
     let actor = await processActor(actorData);
 

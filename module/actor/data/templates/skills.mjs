@@ -360,7 +360,7 @@ export class SkillFunctions {
             if (skillFocuses.includes(key)) {
                 let skillFocusBonus = 5;
                 let skillFocusCalculationOption = game.settings.get(
-                    "swse",
+                    "sagaedition",
                     "skillFocusCalculation"
                 );
                 if (skillFocusCalculationOption === "charLevelUp") {
