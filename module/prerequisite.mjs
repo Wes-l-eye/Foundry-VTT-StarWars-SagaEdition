@@ -551,7 +551,8 @@ function meetsPrerequisite(prereq, target, options) {
         }
         return {failureList, successList}
     }
-    return !!options.prerequisiteCache ? options.prerequisiteCache.getCached({
+    // Groups (and, or, not) and ages have no requirement to tell them apart: their answers can't be kept.
+    return !!options.prerequisiteCache && prereq.requirement !== undefined ? options.prerequisiteCache.getCached({
         type: prereq.type,
         requirement: prereq.requirement,
         options: options

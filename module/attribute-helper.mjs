@@ -265,7 +265,23 @@ function getChangesFromLoadedAmmunition(document) {
 }
 
 
+/** What a character's size changes, for characters whose size trait doesn't say so (or who have none). */
+const CHARACTER_SIZE_CHANGES = [
+    {key: "reflexDefenseBonusScalable", value: 0},
+    {key: "characterFightingSpaceScalable", value: "1 square"},
+    {key: "skillBonusScalable", value: "stealth:0"},
+    {key: "damageThresholdSizeModifierScalable", value: 0},
+    {key: "grappleSizeModifierScalable", value: 0}
+];
+
+export function withSizeChanges(entity, changes) {
+    if (!["character", "npc"].includes(entity?.type)) return changes;
+    const present = new Set(changes.map(change => change?.key));
+    return [...changes, ...CHARACTER_SIZE_CHANGES.filter(change => !present.has(change.key))];
+}
+
 function getChangesFromSize(entity, changes) {
+    changes = withSizeChanges(entity, changes);
     const options = {changes: changes};
     let size = getResolvedSize(entity, options)
 
