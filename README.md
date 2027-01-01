@@ -65,6 +65,20 @@ A wall that blocks movement but not sight counts as low: it gives cover, but an 
 behind it shoots over it. Walls that only block sight, such as smoke, give none. For anything the map doesn't show, and for improved cover
 (+10), put the cover icon on the token; the best one counts. A Gamemaster can switch the map part off in the settings.
 
+### Who is near
+
+Some feats and talents always count while somebody is close enough. They are worked out from the map when you roll, and
+show in the window before the roll and on the card. Nobody has to switch them on or off:
+
+- **Attacks**: Comrades in Arms, Separatist Military Training, Sith Reverence, and Forewarn Allies for attacks outside your own
+  turn. Enemies with Savage Reputation or Fearsome take 1 off.
+- **Skills**: every team feat, such as Medical Team or Covert Operatives, has its +3 on the sheet and adds 1 for each ally within
+  12 squares who has it too. Mission Specialist helps untrained allies, and Darkness Dweller makes sneaking harder.
+- **Defense and damage**: Command Cover of Crime Lords and Officers, Strength in Numbers, and Inspire Zeal's extra step down the
+  condition track.
+
+Hidden tokens and anybody who is down don't count. Allies and enemies go by the disposition of their tokens.
+
 ### Attack animations
 
 With two free modules, [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) and
