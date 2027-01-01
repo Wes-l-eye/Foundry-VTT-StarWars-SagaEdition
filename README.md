@@ -74,6 +74,9 @@ What you see follows the roll. A miss flies past or hits the wall behind, and co
 their chat card doesn't tell them: with hidden results a hit looks like a miss, and a hidden attacker stays hidden. Each
 player can switch the animations off in the settings. Starship weapons have none yet.
 
+Attacks and powers also have sounds, which need no module: shots, blades, hits, misses, blasts and the Force. They follow the same
+rules, so they give nothing away either. Each player has an on/off switch and a volume for them in the settings.
+
 ### Smoke, gas and other areas that stay
 
 A smoke or gas grenade leaves its cloud on the map, and Force Storm, Hatred and Force Light leave their area. The system does

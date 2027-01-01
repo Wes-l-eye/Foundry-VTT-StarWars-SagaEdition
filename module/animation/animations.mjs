@@ -1,17 +1,20 @@
 import {COLORS} from "../common/constants.mjs";
 import {cloudOf} from "../area/area-rules.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
+import {attackSounds, powerSounds} from "./heard.mjs";
+import {listen, registerSounds, soundIsOn} from "./sounds.mjs";
 import {AREAS, AURA, endingOf, lookOf, pastTarget, powerLook, powerWorks, resultsOf} from "./looks.mjs";
 
 /**
  * Attacks on the map: shots, swings, blasts and Force powers, played by the Sequencer module with the free JB2A art.
- * Without those two modules nothing here does anything.
+ * Without those two modules there are only the sounds, which are ours.
  *
  * Everybody's own client plays what its copy of the chat card says. So nobody sees more than the card shows them, no
  * message is sent around, and each player can switch it off.
  */
 
 export function registerAnimations() {
+    registerSounds();
     game.settings.register("swse", "attackAnimations", {
         name: "Show attacks and Force powers on the map",
         hint: "Needs the free modules Sequencer and JB2A. Only for you: switch it off if your computer has trouble with it.",
@@ -33,7 +36,7 @@ const exists = file => !!file && Sequencer.Database.entryExists(file);
 
 const isOn = () => game.modules.get("sequencer")?.active && canvas.ready && game.settings.get("swse", "attackAnimations");
 
-const canPlay = message => isOn() && message.visible && message.isContentVisible;
+const canPlay = message => canvas.ready && (isOn() || soundIsOn()) && message.visible && message.isContentVisible;
 
 const hasArt = region => isOn() && exists(AREAS[region.flags.swse?.look]?.file);
 
@@ -95,19 +98,26 @@ async function playAttack(source, context) {
         name: item?.name ?? context.title, group: item?.system?.subtype, damageType: context.damageType,
         melee: context.melee, color: bladeColor(item)
     });
-    if (!look || !(look.rings || exists(look.file))) return;
+    if (!look) return;
     const targets = context.ranges.flatMap(range => range.targets)
         .map(target => ({...target, token: canvas.tokens.get(target.token) ?? tokenFor(target.uuid)}))
-        .filter(target => target.token?.visible);
-    const sequence = new Sequence({moduleName: "SWSE", softFail: true});
+        .filter(target => target.token?.visible).map(target => {
+            const outcome = context.outcomes?.find(o => o.uuid === target.uuid);
+            return {...target, ending: endingOf({...outcome, cover: target.coverIgnored ? 0 : target.cover, known: context.showTargets})};
+        });
     const places = context.ranges.flatMap(range => range.blasts ?? []);
+    const spread = context.area && look.kind === "shot";
+    listen(attackSounds({
+        look, name: item?.name ?? context.title, sourceVisible: source.visible, endings: targets.map(target => target.ending), spray: spread,
+        flights: areasOf(places, targets, 0).map(({x, y}) => Math.hypot(x - source.center.x, y - source.center.y) / canvas.grid.size)
+    }));
+    if (!isOn() || !(look.rings || exists(look.file))) return;
+    const sequence = new Sequence({moduleName: "SWSE", softFail: true});
     if (look.kind === "blast") addBlast(sequence, source, targets, places, {...look, stays: places.length > 0 && !!cloudOf(context.title)});
     // Autofire covers an area, so the shots go everywhere in it.
-    else if (context.area && look.kind === "shot") spray(sequence, source, targets, places, look);
+    else if (spread) spray(sequence, source, targets, places, look);
     else for (const [index, target] of targets.entries()) {
-        const outcome = context.outcomes?.find(o => o.uuid === target.uuid);
-        const ending = endingOf({...outcome, cover: target.coverIgnored ? 0 : target.cover, known: context.showTargets});
-        for (let i = 0; i < (look.count ?? 1); i++) addStrike(sequence, source, target.token, look, ending, index * 120 + i * 60, index + i);
+        for (let i = 0; i < (look.count ?? 1); i++) addStrike(sequence, source, target.token, look, target.ending, index * 120 + i * 60, index + i);
     }
     await sequence.play({local: true});
 }
@@ -235,6 +245,8 @@ async function playPower(source, context) {
     const size = canvas.grid.size;
     const works = powerWorks(context.tiers);
     const targets = works && !onlySelf ? context.targets.map(tokenFor).filter(token => token?.visible && token !== source) : [];
+    listen(powerSounds(context.title, {dark, works, noticed: source.visible || targets.length > 0}));
+    if (!isOn()) return;
     const sequence = new Sequence({moduleName: "SWSE", softFail: true});
     const onSelf = look.self ?? (works && (targets.length || look.burst) ? null : AURA);
     if (source.visible && exists(onSelf)) effect(sequence, onSelf, look).attachTo(source).scaleToObject(1.8).duration(1500).fadeIn(150).fadeOut(300);
