@@ -14,6 +14,8 @@ https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/v14
 
 It has the same id (`swse`) as the original system, so it replaces the original if that is installed. Back up your worlds first.
 
+For modules worth adding, see [Recommended modules](#recommended-modules).
+
 Found a problem? [Open an issue](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/issues).
 
 ### Feats and situations in the attack window
@@ -191,6 +193,40 @@ from a base type before 14.9.4, add the base type again first. Change the Challe
 Droid templates work the same way on droids. To take a template off, delete it from the Templates list: on a vehicle under
 Systems and Weapons, on a character under Feats, Talents and Traits.
 
+### Recommended modules
+
+None of these are needed to play. They are the ones we'd add first, and all of them are free. Tested all together on
+SWSE 14.9.15 in January 2027, with a GM and a player connected.
+
+Search for them by name under **Add-on Modules**, **Install Module**. Install what the last column lists too.
+Only Token Action HUD SWSE isn't in that list; paste this into the Manifest URL box:
+
+```
+https://github.com/Wes-l-eye/token-action-hud-swse/releases/latest/download/module.json
+```
+
+**Start with these**
+
+| Module | What it adds | Also needs |
+| --- | --- | --- |
+| [Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse) | Attacks, skills, gear, talents and Force powers in a menu on the map, so you seldom have to open the sheet. Made for this system. | [Token Action HUD Core](https://github.com/Larkinabout/fvtt-token-action-hud-core), [socketlib](https://github.com/farling42/foundryvtt-socketlib) |
+| [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) and [JB2A, free version](https://foundryvtt.com/packages/JB2A_DnD5e) | Blaster shots, lightsabers, explosions and Force powers on the map. Get both: see [Attack animations](#attack-animations). | socketlib |
+| [Simraki's Radial Effects](https://github.com/Simraki/simraki-radial-effects) | Puts effect icons in a circle around the token, so they no longer cover its picture. | [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) |
+| [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | 3D dice that everybody sees. | |
+
+**Good to have**
+
+| Module | What it adds | Also needs |
+| --- | --- | --- |
+| [Carousel Combat Tracker](https://github.com/theripper93/combat-tracker-dock) | The turn order as a row of portraits at the top of the screen. | |
+| [Health Estimate](https://github.com/mclemente/healthEstimate) | Players see roughly how hurt somebody is, such as "Near Death", without the numbers. | |
+| [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert) | Finds any feat, talent, item or character by name, ready to drag onto a sheet. | |
+| [Prime Performance](https://github.com/Codas/foundryvtt-performance-hacks) | Helps when big maps run slowly. | libWrapper |
+
+**You don't need a module for** asking the party for checks, shared gear and credits, or resting together (the
+[party sheet](#the-party-sheet) does them), [cover](#cover), sounds for attacks, item icons, or opening a sheet in its own
+window, which Foundry v14 does by itself.
+
 ### Made for this system
 
 To install one, choose **Add-on Modules**, then **Install Module** in Foundry, and paste its address into the Manifest URL
@@ -202,17 +238,17 @@ box.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json
   ```
-- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.9.1): a six-book adventure path for levels 1 to
-  20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 90 MB.
+- **[The Sundering Star](https://github.com/Wes-l-eye/sundering-star)** (1.10.0): a six-book adventure path for levels 1 to
+  20, set in the Old Sith Wars, with battle maps, characters, art and original music. The download is about 130 MB.
   ```
   https://raw.githubusercontent.com/Wes-l-eye/sundering-star/main/module.json
   ```
-- **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.6.1): attacks, skills, gear, talents
+- **[Token Action HUD SWSE](https://github.com/Wes-l-eye/token-action-hud-swse)** (1.6.2): attacks, skills, gear, talents
   and Force powers in a menu beside the token.
 
 ### Compatible modules
 
-Tested with SWSE 14.3.0 on Foundry 14.363 in December 2026: each one alone, then all of them together with a GM and a player
+Everything that is known to work, whether we recommend it or not. Tested with SWSE 14.3.0 on Foundry 14.363 in December 2026: each one alone, then all of them together with a GM and a player
 connected. Newer versions will usually work too, but these are the ones that were checked.
 
 | Module | Version | Notes |
