@@ -143,10 +143,14 @@ export function getResolvedSize(entity, options = {}) {
 /**
  * This provides filters based on doc type, flags, etc
  */
-function getLocalChangesFilter(document, flags = []) {
+export function getLocalChangesFilter(document, flags = []) {
     if(flags.includes("REQUESTED_BY_ACTOR")) {
         if(document.type === "weapon"){
             return (c => WEAPON_INCLUSION_LIST.includes(c.key))
+        }
+        // The size of a carried item is its own. Only a change such as "+1" is meant for its owner.
+        if (["equipment", "armor"].includes(document.type)) {
+            return (c => !!c && (c.key !== "size" || /^[+-]/.test(`${c.value}`)))
         }
     }
 
