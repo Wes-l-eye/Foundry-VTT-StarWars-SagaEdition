@@ -167,6 +167,15 @@ The ring around a token tells groups apart: blue for Jedi, red for the dark side
 To use another picture, click the portrait on the sheet and choose a file. Characters you imported before keep the picture
 they have; drag them in again from the compendium to get the new one.
 
+### Size and speed of the premade characters
+
+Their tokens take up the squares their size calls for: 2 for Large, 3 for Huge, 4 for Gargantuan and 6 for Colossal.
+Most creatures have their speed filled in, with flying, swimming, climbing and burrowing where they can. About 65 of the
+rarer ones still show "Stationary 0"; give those a speed trait from the Traits compendium. Characters you imported before
+keep their old token and speed; drag them in again to get the new ones.
+
+Every character now gets what its size changes: Reflex Defense, Stealth, damage threshold and grapple.
+
 ### Starship maneuvers
 
 The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. The sheet shows how many a character may still pick. Drag them onto a character; they are
