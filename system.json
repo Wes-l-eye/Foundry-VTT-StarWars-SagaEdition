@@ -23,6 +23,11 @@
     "css/swse.css"
   ],
   "scripts": [],
+  "documentTypes": {
+    "RegionBehavior": {
+      "hazard": {}
+    }
+  },
   "packs": [
     {
       "name": "affiliations",

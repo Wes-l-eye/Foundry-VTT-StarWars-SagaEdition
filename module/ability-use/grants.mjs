@@ -1,8 +1,9 @@
-import {ENDINGS, fightOf, sayEnded} from "../active-effect/effect-ending.mjs";
+import {sayEnded} from "../active-effect/effect-ending.mjs";
 import {canFight, inSight, others, squaresBetween, tokenOf} from "../actor/nearby.mjs";
 import {hasFeat} from "../actor/attack/attack-options.mjs";
 import {boostOf} from "./boosts.mjs";
 import {lastingOf, plainText} from "./limits.mjs";
+import {timing} from "./timing.mjs";
 
 /**
  * Puts an ability or a Force power that goes on for a while on whoever it affects. Players may only change their own
@@ -43,23 +44,14 @@ export function resolve(actor, item, {option, total, spent} = {}, bearer = actor
     return {spec, choice, lasting: texts.length ? lasting : null, text: texts.join(" "), reached: !!texts.length};
 }
 
+/** The area that a Force power makes, see boosts.mjs and area/area-rules.mjs. */
+export const areaOfPower = (actor, item, request) => resolve(actor, item, request).spec?.area ?? null;
+
 /** The effect that shows on the token. `option` is one of the actions of an ability, see optionsOf. */
 export function effectData(actor, item, request, {spec, choice, lasting, text}, option = null) {
-    const duration = lasting.ending ? {...ENDINGS[lasting.ending]}
-        : {value: Math.max(lasting.rounds + modifier(actor, lasting.ability), 1), units: "rounds", expiry: "turnStart"};
-    const flags = {ongoing: item.uuid};
-    const fight = fightOf(actor);
-    let start;
-    if (fight) {
-        // "Your next turn" is that of whoever uses it, and may still come this round when it is used as a reaction.
-        const own = fight.combatants.find(c => c.actor?.uuid === actor.uuid);
-        start = {...getDocumentClass("ActiveEffect").getEffectStart(fight), combatant: own.id};
-        if (lasting.ending?.startsWith("nextTurn") && own.turnNumber > fight.turn) duration.value = 0;
-    } else if (duration.units === "rounds") {
-        // Foundry ends this on the first turn of a fight that starts later, so only count from there.
-        flags.counts = {...duration};
-        Object.assign(duration, ENDINGS.encounter);
-    }
+    const {counts, start, duration} = timing(actor, lasting.ending ? lasting : {rounds: lasting.rounds + modifier(actor, lasting.ability)});
+    const flags = {ongoing: item.uuid, ...(counts ? {counts} : {})};
+    if (request.place) flags.area = {place: request.place, request: {total: request.total, spent: request.spent}};
     let name = option?.name ?? item.finalName ?? item.name;
     const gives = choice?.give ?? spec?.give;
     if (spec) {

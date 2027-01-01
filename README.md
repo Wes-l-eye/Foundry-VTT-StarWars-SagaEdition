@@ -74,6 +74,21 @@ What you see follows the roll. A miss flies past or hits the wall behind, and co
 their chat card doesn't tell them: with hidden results a hit looks like a miss, and a hidden attacker stays hidden. Each
 player can switch the animations off in the settings. Starship weapons have none yet.
 
+### Smoke, gas and other areas that stay
+
+A smoke or gas grenade leaves its cloud on the map, and Force Storm, Hatred and Force Light leave their area. The system does
+what the area does and takes it away when its time is up or the encounter ends. Walls stop a cloud.
+
+- **Damage** comes at the start of a turn inside, and for Force Storm also on walking in. It is applied at once, and the chat
+  card has a button to undo it. Droids and anybody with a breath mask or a sealed suit are safe from smoke.
+- **Concealment** is counted for every attack into, out of or through a cloud: -2 to hit, or -5 for total concealment. Keen
+  Shot, Blind Shot and Total Concealment count. There are two icons for what the map doesn't show.
+- For Force Storm, click where it should be. The button on its card moves it. Hatred and Force Light move along with their user.
+- To take an area away earlier, right-click its icon next to the sidebar.
+
+GMs can use the same for their own places, such as a room full of smoke or a pool of acid: draw a region and add the
+behavior **SWSE: Hazard or Cloud**.
+
 ### Limited uses and ongoing abilities
 
 Feats, talents and traits that can be used so many times per encounter or per day have a **Use** button, on the Feats tab

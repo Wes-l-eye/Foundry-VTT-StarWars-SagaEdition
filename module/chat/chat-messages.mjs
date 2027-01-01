@@ -117,7 +117,7 @@ async function onAction(event, message) {
         else if (swseAction === "answerRequest") await answerRequest(message, skill);
         else if (swseAction === "undoRest") await undoRest(message);
         else if (swseAction === "showOngoing") await showOngoing(message);
-        else if (swseAction === "usePower") await usePower(contextOf(message));
+        else if (swseAction === "usePower") await usePower(contextOf(message), {ask: true});
         else if (swseAction === "powerPoint") await addToPower(message);
         else if (swseAction === "applyHazard") await applyHazard(message, type);
     } finally {

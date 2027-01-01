@@ -12,6 +12,8 @@
  *   force       costs a Force Point
  *   needs       what the player has to roll first
  *   choices     [{name, text, give, force}] when there is something to choose
+ *   area        what it puts on the map: {label, look, color, does}, with `aura` squares around the user or a place of
+ *               `squares` by `squares`. See area/area-rules.mjs for `does`
  *   give        what it does:
  *     attack, damage, skill   for the window before a roll; damage may have dice
  *     type                    bonuses of the same type don't add up
@@ -107,6 +109,14 @@ const ABILITIES = {
 const plusIn = text => Number(/\+(\d+)/.exec(text)?.[1]) || 0;
 const diceIn = text => Number(/(\d+)d6/.exec(text)?.[1]) || 0;
 
+/** Hatred and Force Light: everybody near who starts a turn there is hurt and weakened. */
+const harmfulAura = ({label, look, color, only, changes, penaltyText}) => ({text, spent}) => ({
+    ending: label === "Hatred" ? "nextTurnEnd" : "nextTurnStart", point: "+1d6 damage", give: {},
+    area: {label, look, color, aura: 6, does: {
+        damage: `${diceIn(text) + (spent ? 1 : 0)}d6`, damageType: "Force", turn: true, only, penalty: {changes, text: penaltyText}
+    }}
+});
+
 /** `point` is what a Force Point adds, for the button on the card. */
 const POWERS = {
     "Battle Strike": ({text, spent}) => ({
@@ -135,6 +145,19 @@ const POWERS = {
     }),
     "Circle of Shelter": ({text}) => ({
         to: "selfAndAllies", within: 1, ending: "nextTurnEnd", give: {changes: [change("reflexDefenseBonus", plusIn(text))]}
+    }),
+    "Cloak": () => ({ending: "nextTurnStart", give: {changes: [change("concealment", 2)]}}),
+    "Hatred": harmfulAura({
+        label: "Hatred", look: "hatred", color: "#a01414", only: "others", changes: allDefenses(-1), penaltyText: "-1 to all defenses"
+    }),
+    "Force Light": harmfulAura({
+        label: "Force Light", look: "light", color: "#ffe08a", only: "darkSide", changes: [change("toHitModifier", -1)], penaltyText: "-1 to hit"
+    }),
+    "Force Storm": ({text, spent}) => ({
+        ending: "nextTurnEnd", point: "+2d6 damage", give: {},
+        area: {label: "Force Storm", look: "storm", color: "#4a78b8", squares: Number(/(\d+) ?x ?\d+/i.exec(text)?.[1]) || 3, does: {
+            conceals: 1, damage: `${diceIn(text) + (spent ? 2 : 0)}d6`, damageType: "Acid", enters: true, turn: true
+        }}
     })
 };
 

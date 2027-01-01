@@ -1,7 +1,7 @@
 import {Attack} from "./attack.mjs";
 import {getPossibleProficiencies, getProficiencyBonus, hasWeaponTalent, isLightsaber, isMelee, isRanged} from "../attack-handler.mjs";
 import {compareSizes, getSize} from "../size.mjs";
-import {hasStatus, isDeniedDexterity} from "../situation.mjs";
+import {darkSideOf, hasStatus, isDeniedDexterity} from "../situation.mjs";
 import {getInheritableAttribute} from "../../attribute-helper.mjs";
 import {canFight, squaresBetween, tokenOf} from "../nearby.mjs";
 import {attackBoosts} from "../../ability-use/active-boosts.mjs";
@@ -204,7 +204,7 @@ export function attackOptions(attack, {remembered, fullAttack = false} = {}) {
             starship: vehicleWeapon, cha: Number(abilities.cha?.mod) || 0,
             classLevel: name => attacker.items.filter(i => i.type === "class" && i.name === name).reduce((sum, i) => sum + (i.system.levelsTaken?.length || 0), 0),
             targetFeats: featNames(victim), targetLevel: Number(victim?.characterLevel) || 0,
-            targetDark: Number(victim?.system?.darkSide?.value ?? victim?.system?.darkside?.value) || 0,
+            targetDark: darkSideOf(victim),
             targetJedi: !!victim?.items?.some?.(i => i.type === "class" && /^Jedi\b/.test(i.name))
         },
         remembered: chosen

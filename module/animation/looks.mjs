@@ -119,7 +119,7 @@ export const AURA = "jb2a.energy_strands.complete.blue.01";
 const POWERS = [
     [/^force lightning|^conduction/i, {stream: "jb2a.chain_lightning.primary.blue", on: "jb2a.static_electricity.03.blue"}],
     [/^lightning burst/i, {burst: "jb2a.static_electricity.02.blue", squares: 5, stream: "jb2a.chain_lightning.primary.blue", on: STATIC}],
-    [/^force storm/i, {burst: "jb2a.call_lightning.low_res.blue", squares: 7, atTargets: true, lasts: 2200, opacity: 0.6, on: STATIC}],
+    [/^force storm/i, {self: AURA, on: STATIC}],
     [/^ionize/i, {self: "jb2a.static_electricity.02.blue", on: "jb2a.static_electricity.03.blue"}],
     [/^repulse/i, {burst: "jb2a.thunderwave.center.blue", squares: 9}],
     [/^force scream/i, {burst: "jb2a.soundwave.01.blue", squares: 9}],
@@ -141,6 +141,16 @@ const POWERS = [
     [/^(force shield|negate energy|energy resistance|resist force|rebuke|barrier|circle of shelter|intercept)/i, {self: "jb2a.shield.01.complete.01.blue"}],
     [/^(cloak|obscure|phase|fold space|shadow fog)/i, {self: "jb2a.misty_step.01.blue"}]
 ];
+
+const CLOUD = "jb2a.template_circle.smoke.001.loop.400px.001.greenpurple";
+/** Areas that stay on the map, by the `look` in their region's flags. `size`: how much bigger than the area the art is; `over`: more on top. */
+export const AREAS = {
+    smoke: {file: CLOUD, colors: {saturate: -1, brightness: 1.3}, tint: "#b8bcc4", opacity: 0.75, size: 1.35},
+    gas: {file: CLOUD, colors: {saturate: -0.45}, opacity: 0.6, size: 1.35},
+    storm: {file: CLOUD, colors: {saturate: -1, brightness: 1.2}, tint: "#5f7fa8", opacity: 0.8, size: 1.7, over: {file: STATIC, opacity: 0.6, size: 1.1}},
+    hatred: {file: "jb2a.template_circle.aura.03.outward.004.loop.combined.blue", colors: {hue: BLUE_TO.red, saturate: 0.8}, opacity: 0.5, size: 1.5},
+    light: {file: "jb2a.markers.light.loop.blue", hue: BLUE_TO.gold, opacity: 0.6, size: 1.5}
+};
 
 /** @return {object} every Force power looks like something; the dark side is red */
 export function powerLook(name = "", {dark = false} = {}) {

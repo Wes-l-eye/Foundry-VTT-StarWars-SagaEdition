@@ -214,6 +214,16 @@ export function initializeStatusEffects(config){
             name: "EFFECT.StatusTotalCover"
         },
         {
+            id: "concealment",
+            name: "EFFECT.StatusConcealment",
+            changes: [{key: "concealment", value:"1"}]
+        },
+        {
+            id: "totalConcealment",
+            name: "EFFECT.StatusTotalConcealment",
+            changes: [{key: "concealment", value:"2"}]
+        },
+        {
             id: "flatFooted",
             name: "EFFECT.StatusFlatFooted"
         }

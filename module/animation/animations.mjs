@@ -1,6 +1,7 @@
 import {COLORS} from "../common/constants.mjs";
+import {cloudOf} from "../area/area-rules.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
-import {AURA, endingOf, lookOf, pastTarget, powerLook, powerWorks, resultsOf} from "./looks.mjs";
+import {AREAS, AURA, endingOf, lookOf, pastTarget, powerLook, powerWorks, resultsOf} from "./looks.mjs";
 
 /**
  * Attacks on the map: shots, swings, blasts and Force powers, played by the Sequencer module with the free JB2A art.
@@ -22,14 +23,43 @@ export function registerAnimations() {
     Hooks.on("createChatMessage", message => {
         if (canPlay(message)) play(message).catch(error => console.error("SWSE | could not show an animation", error));
     });
+    Hooks.on("drawRegion", region => dimArea(region.document));
+    Hooks.on("createRegion", region => showArea(region, 300));
+    Hooks.on("canvasReady", () => canvas.scene?.regions.forEach(region => showArea(region)));
 }
 
 const contextOf = message => message?.flags?.swse?.context;
 const exists = file => !!file && Sequencer.Database.entryExists(file);
 
-function canPlay(message) {
-    return game.modules.get("sequencer")?.active && canvas.ready && game.settings.get("swse", "attackAnimations")
-        && message.visible && message.isContentVisible;
+const isOn = () => game.modules.get("sequencer")?.active && canvas.ready && game.settings.get("swse", "attackAnimations");
+
+const canPlay = message => isOn() && message.visible && message.isContentVisible;
+
+const hasArt = region => isOn() && exists(AREAS[region.flags.swse?.look]?.file);
+
+/** With a cloud in it, the region's own stripes only have to hint at its squares. */
+function dimArea(region) {
+    const stripes = hasArt(region) && canvas.regions._highlights?.children.find(mesh => mesh.region === region.object);
+    if (stripes) stripes.alpha = 0.12;
+}
+
+/** An area that stays on the map moves for as long as its region is there. */
+function showArea(region, fade = 0) {
+    const look = AREAS[region.flags.swse?.look];
+    if (!look || region.hidden || region.parent !== canvas.scene || !hasArt(region)) return;
+    dimArea(region);
+    const token = region.attachment.token ? canvas.tokens.get(region.attachment.token.id) : null;
+    const {width, center} = region.bounds;
+    const sequence = new Sequence({moduleName: "SWSE", softFail: true});
+    for (const layer of [look, look.over]) {
+        if (!layer || !exists(layer.file)) continue;
+        const art = effect(sequence, layer.file, layer).size(width * layer.size).opacity(layer.opacity).fadeIn(fade * 3).fadeOut(600)
+            .duration(24 * 60 * 60 * 1000).tieToDocuments(region).mask(region);
+        if (layer.tint) art.tint(layer.tint);
+        if (token) art.attachTo(token).belowTokens();
+        else art.atLocation({x: center.x, y: center.y});
+    }
+    sequence.play({local: true}).catch(error => console.error("SWSE | could not show an area", error));
 }
 
 async function play(message) {
@@ -71,7 +101,7 @@ async function playAttack(source, context) {
         .filter(target => target.token?.visible);
     const sequence = new Sequence({moduleName: "SWSE", softFail: true});
     const places = context.ranges.flatMap(range => range.blasts ?? []);
-    if (look.kind === "blast") addBlast(sequence, source, targets, places, look);
+    if (look.kind === "blast") addBlast(sequence, source, targets, places, {...look, stays: places.length > 0 && !!cloudOf(context.title)});
     // Autofire covers an area, so the shots go everywhere in it.
     else if (context.area && look.kind === "shot") spray(sequence, source, targets, places, look);
     else for (const [index, target] of targets.entries()) {
@@ -83,11 +113,11 @@ async function playAttack(source, context) {
 }
 
 /** An effect with the color of its look, seen by this player only. */
-function effect(sequence, file, {hue, gray} = {}) {
+function effect(sequence, file, {hue, gray, colors} = {}) {
     const added = sequence.effect().file(file).locally();
     // These flash once. Played on to the end of their time, they would start again.
     if (/impact|explosion|shatter/.test(file)) added.loopOptions({loops: 1});
-    if (hue || gray) added.filter("ColorMatrix", gray ? {saturate: -1, brightness: 1.3} : {hue});
+    if (hue || gray || colors) added.filter("ColorMatrix", colors ? {...colors} : gray ? {saturate: -1, brightness: 1.3} : {hue});
     return added;
 }
 
@@ -183,6 +213,8 @@ function addBlast(sequence, source, targets, places, look) {
             // The bomb is held for a second before it flies.
             effect(sequence, look.throws).atLocation(source).stretchTo(point).startTime(bomb ? 1000 : 0).waitUntilFinished(-200);
         }
+        // The cloud itself is an area on the map.
+        if (look.stays) continue;
         const blast = effect(sequence, look.file, look).atLocation(point).size((area.radius || size * 2) * 2.3);
         if (look.lasts) blast.duration(look.lasts).fadeIn(200).fadeOut(500);
         if (look.opacity) blast.opacity(look.opacity);

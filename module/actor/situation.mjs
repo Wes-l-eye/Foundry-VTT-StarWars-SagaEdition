@@ -10,6 +10,9 @@ export const hasStatus = (actor, ...ids) =>
 const hasUncannyDodge = actor => !!actor?.items?.some?.(i => i.type === "talent" && i.name === "Uncanny Dodge I");
 
 /** Flat-footed and helpless characters lose their Dexterity bonus, and dodge bonuses with it. */
+/** The Dark Side Score is kept in one of two fields, depending on the kind of actor and its age. */
+export const darkSideOf = actor => Math.max(Number(actor?.system?.darkside?.value) || 0, Number(actor?.system?.darkSide?.value) || 0);
+
 export const isDeniedDexterity = actor => hasStatus(actor, "conditionHelpless", "unconscious")
     || (hasStatus(actor, "flatFooted") && !hasUncannyDodge(actor) && !hasUncannyDodge(actor.pilot));
 

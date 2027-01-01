@@ -24,6 +24,7 @@ import {initializePolyglot} from "./module-support/polyglot.mjs";
 
 import {initializeCompendiumButtons} from "./compendium/compendium-web.mjs";
 import {registerChatMessages} from "./chat/chat-messages.mjs";
+import {registerAreas} from "./area/areas.mjs";
 import {registerAnimations} from "./animation/animations.mjs";
 import {isInCombat, rollCheck, rollForcePower} from "./roll/check.mjs";
 import {SWSETokenDocument} from "./token/token-document.mjs";
@@ -73,6 +74,7 @@ Hooks.once('init', async function () {
     registerSystemSettings();
     registerChatMessages();
     registerAnimations();
+    registerAreas();
     registerEffectsPanel();
     registerAbilityUse();
     registerPartySheet();

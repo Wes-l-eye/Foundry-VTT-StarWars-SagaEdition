@@ -23,6 +23,7 @@
     {{#if power.spent}}<div class="ability-back">With a Force Point.</div>{{/if}}
     <div class="card-buttons" data-visibility="owner">
         {{#if power.against}}<button type="button" data-swse-action="usePower">Use on the target</button>{{/if}}
+        {{#if power.place}}<button type="button" data-swse-action="usePower" data-tooltip="Also moves it when it is already there">Put on the map</button>{{/if}}
         {{#if power.others}}<button type="button" data-swse-action="showOngoing" data-tooltip="Puts it on the targeted tokens until it ends, or on the selected ones">Put on targets</button>{{/if}}
         {{#if power.point}}<button type="button" data-swse-action="powerPoint" data-tooltip="Costs a Force Point">Force Point: {{power.point}}</button>{{/if}}
     </div>

@@ -1513,6 +1513,8 @@ class SWSEActor extends Actor {
      * @param options.affectDamageThreshold
      * @param options.halfDamage
      * @param options.effects {{threshold: number, reduction: number, steps: object[]}} from the attacker's talents
+     * @param options.steps {number} down the condition track, whatever the damage
+     * @param options.lines {string[]} what to say first on the card
      * @param options.denied {boolean} the target had no Dexterity bonus against this attack
      * @return {Promise<void>}
      */
@@ -1528,7 +1530,7 @@ class SWSEActor extends Actor {
         // Stun and ion are kinds of energy damage, also for a weapon that only says "Stun".
         if (kind && !damageTypes.includes("Energy")) damageTypes.push("Energy");
 
-        const lines = [];
+        const lines = [...(options.lines ?? [])];
         let shieldChange = 0;
         if (!options.skipShields && !bypassShields(damageTypes)) {
             let shields = this.system.shields;
@@ -1590,8 +1592,8 @@ class SWSEActor extends Actor {
         await this._postDamage({
             damage: totalDamage,
             shields: shieldChange,
-            steps: (options.affectDamageThreshold ? effect.steps : 0) + talents.length,
-            lines,
+            steps: (options.affectDamageThreshold ? effect.steps : 0) + talents.length + (options.steps ?? 0),
+            lines, messageMode: options.messageMode,
             fate: effect.fate ? {id: effect.fate, spared: !!effect.spared} : null
         });
     }
@@ -1617,7 +1619,7 @@ class SWSEActor extends Actor {
      * Carry out damage or healing and say so in chat. Somebody who may not change this actor only posts the message;
      * the GM's client then does the rest (see chat-messages.mjs).
      */
-    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = [], fate = null, revive = false, secondWind, text}) {
+    async _postDamage({damage, shields = 0, steps = 0, healing = false, lines = [], fate = null, revive = false, secondWind, text, messageMode}) {
         let context = {
             type: "damage-result",
             state: "pending",
@@ -1628,7 +1630,7 @@ class SWSEActor extends Actor {
             damage, shields, steps, healing, lines, fate, revive, secondWind, text
         };
         if (this.isOwner) context = await this.resolveDamage(context);
-        return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context});
+        return postCard({actor: this, token: this.token, content: await this.damageCard(context), flags: context, messageMode});
     }
 
     damageCard(context) {

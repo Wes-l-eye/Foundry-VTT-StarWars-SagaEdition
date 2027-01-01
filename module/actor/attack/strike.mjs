@@ -11,6 +11,7 @@ import {defaultChoices, proneTarget, resolveOptions} from "../../roll/feat-optio
 import {attackHitEffects, attackOptions, endTotalDefense, evadesAreas, hasFeat, rememberOptions} from "./attack-options.mjs";
 import {hasStatus, isDeniedDexterity} from "../situation.mjs";
 import {coverOf} from "../cover.mjs";
+import {concealmentOf} from "../concealment.mjs";
 import {tokenOf} from "../nearby.mjs";
 import {guardsAgainst, useUpBoosts} from "../../ability-use/active-boosts.mjs";
 import {capitalShipPenalty, knownSize} from "../size.mjs";
@@ -30,7 +31,8 @@ function isArchaic(actor) {
 
 function targetData(actor, attack, {tokens = [], burst} = {}) {
     const token = tokens.find(t => t.actor === actor) ?? actor.token ?? tokenOf(actor);
-    const cover = coverOf(attack.actor, token, actor, {melee: attack.effectiveRange === "Melee Weapons", burst});
+    const melee = attack.effectiveRange === "Melee Weapons";
+    const cover = coverOf(attack.actor, token, actor, {melee, burst});
     const denied = isDeniedDexterity(actor);
     const guards = guardsAgainst(actor, [attack.actor, attack.parent, attack.operator], denied);
     return {
@@ -42,6 +44,7 @@ function targetData(actor, attack, {tokens = [], burst} = {}) {
         flatFooted: (actor.system.defense?.reflex?.defenseModifiers?.[0]?.total ?? NaN) + cover.extra || undefined,
         cover: cover.bonus,
         totalCover: cover.total,
+        concealed: concealmentOf(attack.actor, token, actor, {melee}),
         safeInCover: hasFeat(actor, "Advantageous Cover"),
         denied,
         prone: hasStatus(actor, "prone"),
@@ -105,6 +108,11 @@ function situate(ranges, {melee, area, proneInRoll, ship}) {
         if (target.prone && !proneInRoll) {
             next.bonus = proneTarget(melee);
             next.conditional.push(`Prone: ${melee ? "+5" : "-5"} to hit`);
+        }
+        // An area attack is aimed at a place, which nothing conceals.
+        if (target.concealed?.note && !area) {
+            if (target.concealed.bonus) next.bonus = (next.bonus ?? 0) + target.concealed.bonus;
+            next.conditional.push(target.concealed.note);
         }
         const tooSmall = capitalShipPenalty({...ship, target: target.size});
         if (tooSmall) {
