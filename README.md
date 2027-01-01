@@ -158,6 +158,15 @@ is kept.
 
 These used to be a separate module, the SWSE Icon Pack. You no longer need it and can uninstall it.
 
+### Pictures for the premade characters
+
+All 2,517 characters, droids and creatures in the compendiums have a painted portrait and a round token. There are 235
+pictures, so characters of the same kind share one, and well-known characters show their type rather than a likeness.
+The ring around a token tells groups apart: blue for Jedi, red for the dark side, grey for armored troops, orange for droids.
+
+To use another picture, click the portrait on the sheet and choose a file. Characters you imported before keep the picture
+they have; drag them in again from the compendium to get the new one.
+
 ### Starship maneuvers
 
 The Starship Maneuvers compendium holds the maneuvers of the Starship Tactics feat. The sheet shows how many a character may still pick. Drag them onto a character; they are

@@ -2188,6 +2188,12 @@
     border: 1px solid var(--sheet-line);
     border-radius: 6px;
   }
+  .swse .character-sheet .sidebar-portrait[src*="swse/icon/premade/"] {
+    -o-object-fit: cover;
+    object-fit: cover;
+    -o-object-position: 50% 22%;
+    object-position: 50% 22%;
+  }
   .swse .character-sheet .sidebar-box {
     padding: 6px 8px;
     background: var(--sheet-panel);

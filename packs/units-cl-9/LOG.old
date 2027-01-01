@@ -1,5 +1,16 @@
-2026/12/31-13:13:31.321 708c Recovering log #24
-2026/12/31-13:13:31.321 708c Level-0 table #26: started
-2026/12/31-13:13:31.324 708c Level-0 table #26: 31124 bytes OK
-2026/12/31-13:13:31.327 708c Delete type=0 #24
-2026/12/31-13:13:31.327 708c Delete type=3 #22
+2026/12/31-23:09:02.956 1410 Recovering log #40
+2026/12/31-23:09:02.961 1410 Delete type=0 #40
+2026/12/31-23:09:02.961 1410 Delete type=3 #39
+2026/12/31-23:09:07.443 3c18 Level-0 table #44: started
+2026/12/31-23:09:07.449 3c18 Level-0 table #44: 400783 bytes OK
+2026/12/31-23:09:07.455 3c18 Delete type=0 #42
+2026/12/31-23:09:07.455 3c18 Manual compaction at level-0 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at (end)
+2026/12/31-23:09:07.455 3c18 Manual compaction at level-1 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at '!actors!zzl1lkSamFzofRXg' @ 11350 : 1
+2026/12/31-23:09:07.455 3c18 Compacting 1@1 + 1@2 files
+2026/12/31-23:09:07.492 3c18 Generated table #45@1: 1153 keys, 2124460 bytes
+2026/12/31-23:09:07.495 3c18 Generated table #46@1: 2 keys, 2805 bytes
+2026/12/31-23:09:07.495 3c18 Compacted 1@1 + 1@2 files => 2127265 bytes
+2026/12/31-23:09:07.501 3c18 compacted to: files[ 0 0 7 0 0 0 0 ]
+2026/12/31-23:09:07.501 3c18 Delete type=2 #34
+2026/12/31-23:09:07.502 3c18 Delete type=2 #44
+2026/12/31-23:09:07.502 3c18 Manual compaction at level-1 from '!actors!zzl1lkSamFzofRXg' @ 11350 : 1 .. '~' @ 0 : 0; will stop at (end)

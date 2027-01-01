@@ -1,3 +1,30 @@
-2026/12/30-12:16:33.750 74e4 Recovering log #17
-2026/12/30-12:16:33.754 74e4 Delete type=0 #17
-2026/12/30-12:16:33.754 74e4 Delete type=3 #16
+2026/12/31-23:09:02.896 1410 Recovering log #25
+2026/12/31-23:09:02.907 1410 Delete type=0 #25
+2026/12/31-23:09:02.907 1410 Delete type=3 #23
+2026/12/31-23:09:05.462 3c18 Level-0 table #29: started
+2026/12/31-23:09:05.478 3c18 Level-0 table #29: 278642 bytes OK
+2026/12/31-23:09:05.480 3c18 Delete type=0 #27
+2026/12/31-23:09:05.480 3c18 Manual compaction at level-0 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at '!actors.items!flwkSCzXijrp3rNU.HqYkuq9S7QZ2eoYS' @ 6951 : 1
+2026/12/31-23:09:05.480 3c18 Compacting 3@0 + 0@1 files
+2026/12/31-23:09:05.497 3c18 Generated table #30@0: 131 keys, 291232 bytes
+2026/12/31-23:09:05.497 3c18 Compacted 3@0 + 0@1 files => 291232 bytes
+2026/12/31-23:09:05.499 3c18 compacted to: files[ 0 1 6 0 0 0 0 ]
+2026/12/31-23:09:05.499 3c18 Delete type=2 #21
+2026/12/31-23:09:05.499 3c18 Delete type=2 #24
+2026/12/31-23:09:05.500 3c18 Delete type=2 #29
+2026/12/31-23:09:05.500 3c18 Manual compaction at level-0 from '!actors.items!flwkSCzXijrp3rNU.HqYkuq9S7QZ2eoYS' @ 6951 : 1 .. '~' @ 0 : 0; will stop at (end)
+2026/12/31-23:09:05.500 3c18 Manual compaction at level-1 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at '!actors.items!wEwHqX9N02YHqlzc.abb6895dd2e2fcf4' @ 6975 : 1
+2026/12/31-23:09:05.500 3c18 Compacting 1@1 + 5@2 files
+2026/12/31-23:09:05.547 3c18 Generated table #31@1: 1334 keys, 2126118 bytes
+2026/12/31-23:09:05.594 3c18 Generated table #32@1: 1365 keys, 2121508 bytes
+2026/12/31-23:09:05.639 3c18 Generated table #33@1: 1421 keys, 2129198 bytes
+2026/12/31-23:09:05.661 3c18 Generated table #34@1: 2392 keys, 936272 bytes
+2026/12/31-23:09:05.661 3c18 Compacted 1@1 + 5@2 files => 7313096 bytes
+2026/12/31-23:09:05.663 3c18 compacted to: files[ 0 0 5 0 0 0 0 ]
+2026/12/31-23:09:05.663 3c18 Delete type=2 #5
+2026/12/31-23:09:05.663 3c18 Delete type=2 #7
+2026/12/31-23:09:05.664 3c18 Delete type=2 #9
+2026/12/31-23:09:05.664 3c18 Delete type=2 #11
+2026/12/31-23:09:05.664 3c18 Delete type=2 #13
+2026/12/31-23:09:05.665 3c18 Delete type=2 #30
+2026/12/31-23:09:05.665 3c18 Manual compaction at level-1 from '!actors.items!wEwHqX9N02YHqlzc.abb6895dd2e2fcf4' @ 6975 : 1 .. '~' @ 0 : 0; will stop at (end)

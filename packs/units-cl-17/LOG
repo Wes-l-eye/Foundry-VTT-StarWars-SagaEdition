@@ -1,27 +1,3 @@
-2026/12/31-17:22:35.488 2174 Recovering log #16
-2026/12/31-17:22:35.488 2174 Level-0 table #18: started
-2026/12/31-17:22:35.491 2174 Level-0 table #18: 6665 bytes OK
-2026/12/31-17:22:35.494 2174 Delete type=0 #16
-2026/12/31-17:22:35.494 2174 Delete type=3 #14
-2026/12/31-17:22:35.496 863c Level-0 table #21: started
-2026/12/31-17:22:35.498 863c Level-0 table #21: 1547 bytes OK
-2026/12/31-17:22:35.499 863c Delete type=0 #19
-2026/12/31-17:22:35.499 863c Manual compaction at level-0 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!vEsRUirOenhcsnWd.Cw2NAtfRLNjFFvzK' @ 3731 : 1
-2026/12/31-17:22:35.499 863c Compacting 3@0 + 0@1 files
-2026/12/31-17:22:35.502 863c Generated table #22@0: 12 keys, 16529 bytes
-2026/12/31-17:22:35.502 863c Compacted 3@0 + 0@1 files => 16529 bytes
-2026/12/31-17:22:35.503 863c compacted to: files[ 0 1 3 0 0 0 0 ]
-2026/12/31-17:22:35.503 863c Delete type=2 #15
-2026/12/31-17:22:35.503 863c Delete type=2 #18
-2026/12/31-17:22:35.503 863c Delete type=2 #21
-2026/12/31-17:22:35.503 863c Manual compaction at level-0 from '!actors.items!vEsRUirOenhcsnWd.Cw2NAtfRLNjFFvzK' @ 3731 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
-2026/12/31-17:22:35.503 863c Manual compaction at level-1 from '\x00' @ 72057594037927935 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at '!actors.items!yJ1RQrdgJEDZvGVa.l4NNzwmVo4o1KSIf' @ 3729 : 1
-2026/12/31-17:22:35.503 863c Compacting 1@1 + 2@2 files
-2026/12/31-17:22:35.535 863c Generated table #23@1: 1230 keys, 2127145 bytes
-2026/12/31-17:22:35.553 863c Generated table #24@1: 770 keys, 1211435 bytes
-2026/12/31-17:22:35.553 863c Compacted 1@1 + 2@2 files => 3338580 bytes
-2026/12/31-17:22:35.554 863c compacted to: files[ 0 0 3 0 0 0 0 ]
-2026/12/31-17:22:35.554 863c Delete type=2 #5
-2026/12/31-17:22:35.554 863c Delete type=2 #7
-2026/12/31-17:22:35.554 863c Delete type=2 #22
-2026/12/31-17:22:35.554 863c Manual compaction at level-1 from '!actors.items!yJ1RQrdgJEDZvGVa.l4NNzwmVo4o1KSIf' @ 3729 : 1 .. '\xef\xbf\xbf' @ 0 : 0; will stop at (end)
+2026/12/31-23:09:12.977 6408 Recovering log #29
+2026/12/31-23:09:12.983 6408 Delete type=0 #29
+2026/12/31-23:09:12.983 6408 Delete type=3 #27
