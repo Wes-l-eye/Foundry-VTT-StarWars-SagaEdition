@@ -175,6 +175,8 @@ rarer ones still show "Stationary 0"; give those a speed trait from the Traits c
 keep their old token and speed; drag them in again to get the new ones.
 
 Every character now gets what its size changes: Reflex Defense, Stealth, damage threshold and grapple.
+A squad counts as one size larger than its members. 27 premades, mostly clone and storm troopers, also got the armor
+they were missing.
 
 ### Starship maneuvers
 
