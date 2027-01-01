@@ -1,3 +1,22 @@
-2026/12/31-23:50:57.201 1fd4 Recovering log #67
-2026/12/31-23:50:57.205 1fd4 Delete type=0 #67
-2026/12/31-23:50:57.205 1fd4 Delete type=3 #65
+2027/01/01-00:11:36.393 8abc Recovering log #74
+2027/01/01-00:11:36.400 8abc Delete type=0 #74
+2027/01/01-00:11:36.400 8abc Delete type=3 #72
+2027/01/01-00:11:51.381 7ed4 Level-0 table #82: started
+2027/01/01-00:11:51.383 7ed4 Level-0 table #82: 12915 bytes OK
+2027/01/01-00:11:51.384 7ed4 Delete type=0 #80
+2027/01/01-00:11:51.384 7ed4 Manual compaction at level-0 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at (end)
+2027/01/01-00:11:51.384 7ed4 Manual compaction at level-1 from '!' @ 72057594037927935 : 1 .. '~' @ 0 : 0; will stop at '!actors.items!hxmUT9L4hCp3vQ7t.wKrCpPaAyE6vcccW' @ 13318 : 1
+2027/01/01-00:11:51.384 7ed4 Compacting 1@1 + 4@2 files
+2027/01/01-00:11:51.411 7ed4 Generated table #83@1: 1187 keys, 2130310 bytes
+2027/01/01-00:11:51.438 7ed4 Generated table #84@1: 1270 keys, 2125036 bytes
+2027/01/01-00:11:51.466 7ed4 Generated table #85@1: 1336 keys, 2122719 bytes
+2027/01/01-00:11:51.494 7ed4 Generated table #86@1: 1326 keys, 2125539 bytes
+2027/01/01-00:11:51.496 7ed4 Generated table #87@1: 7 keys, 5810 bytes
+2027/01/01-00:11:51.496 7ed4 Compacted 1@1 + 4@2 files => 8509414 bytes
+2027/01/01-00:11:51.497 7ed4 compacted to: files[ 0 0 8 0 0 0 0 ]
+2027/01/01-00:11:51.497 7ed4 Delete type=2 #60
+2027/01/01-00:11:51.497 7ed4 Delete type=2 #76
+2027/01/01-00:11:51.498 7ed4 Delete type=2 #77
+2027/01/01-00:11:51.498 7ed4 Delete type=2 #78
+2027/01/01-00:11:51.498 7ed4 Delete type=2 #82
+2027/01/01-00:11:51.498 7ed4 Manual compaction at level-1 from '!actors.items!hxmUT9L4hCp3vQ7t.wKrCpPaAyE6vcccW' @ 13318 : 1 .. '~' @ 0 : 0; will stop at (end)
