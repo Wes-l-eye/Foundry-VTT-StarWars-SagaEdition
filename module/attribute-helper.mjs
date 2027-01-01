@@ -284,10 +284,10 @@ export function withSizeChanges(entity, changes) {
     return [...changes, ...CHARACTER_SIZE_CHANGES.filter(change => !present.has(change.key))];
 }
 
-function getChangesFromSize(entity, changes) {
+function getChangesFromSize(entity, changes, attributeKey) {
     changes = withSizeChanges(entity, changes);
-    const options = {changes: changes};
-    let size = getResolvedSize(entity, options)
+    // The entity's own changes are in the list already: handing them over would count a squad's larger size twice.
+    let size = getResolvedSize(entity, {attributeKey})
 
     if (!isNaN(size)) {
         size = sizeArray[size];
@@ -407,7 +407,7 @@ export function getInheritableAttribute(data = {}) {
     if (data.entity) {
         values.push(...getChangesFromDocuments(data));
         if(shouldAddressScalable(values, changeKey, data)) {
-            values = getChangesFromSize(data.entity, values);
+            values = getChangesFromSize(data.entity, values, changeKey);
         }
     }
     // 1. get values

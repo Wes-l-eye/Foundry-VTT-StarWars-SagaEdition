@@ -582,8 +582,9 @@ export class SWSEItem extends Item {
 
 
         });
+        // Armor that names no maximum, such as a gauntlet, leaves Dexterity alone.
         if (maxDexBonuses.length === 0) {
-            return 0;
+            return undefined;
         }
         return toNumber(maxDexBonuses) - toNumber(this.getStripping("reduceJointProtection"));
     }

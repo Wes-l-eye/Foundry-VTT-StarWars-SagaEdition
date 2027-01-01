@@ -1,5 +1,6 @@
 import {getInheritableAttribute} from "../../../attribute-helper.mjs";
 import {splitPercentages} from "../../../common/percentages.mjs";
+import {hasKnightsArmorMastery, maximumDexterity} from "../../armor-talents.mjs";
 import {coverBonus, isDeniedDexterity, withoutDexterity} from "../../situation.mjs";
 import {equippedItems, resolveValueArray, toNumber} from "../../../common/util.mjs";
 
@@ -421,19 +422,7 @@ export class DefenseFunctions {
     }
 
     _getEquipmentMaxDexBonus(actor) {
-        let equipped = actor.itemTypes.armor.filter(
-            (item) => item.equipped === "equipped"
-        );
-        let bonus = 1000;
-
-        for (let item of equipped) {
-            let maximumDexterityBonus = item.maximumDexterityBonus;
-            if (!isNaN(maximumDexterityBonus)) {
-                bonus = Math.min(bonus, maximumDexterityBonus);
-            }
-        }
-
-        return bonus;
+        return maximumDexterity(actor, actor.itemTypes.armor.filter(item => item.equipped === "equipped"));
     }
 
     _getEquipmentFortBonus(actor) {
@@ -467,7 +456,7 @@ export class DefenseFunctions {
                     attributeKey: "improvedArmoredDefense",
                     reduce: "OR",
                 });
-                if (improvedArmoredDefense) {
+                if (improvedArmoredDefense || hasKnightsArmorMastery(actor)) {
                     return Math.max(
                         armorBonus,
                         heroicLevel + Math.floor(armorBonus / 2)
