@@ -1,6 +1,6 @@
 import {COLORS} from "../common/constants.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
-import {endingOf, lookOf, pastTarget, powerLook} from "./looks.mjs";
+import {AURA, endingOf, lookOf, pastTarget, powerLook, powerWorks, resultsOf} from "./looks.mjs";
 
 /**
  * Attacks on the map: shots, swings, blasts and Force powers, played by the Sequencer module with the free JB2A art.
@@ -34,10 +34,10 @@ function canPlay(message) {
 
 async function play(message) {
     const context = contextOf(message);
-    const isPower = context?.type === "check" && !!context.targets && !!powerLook(context.title);
+    const isPower = context?.type === "check" && !!context.targets;
     if (context?.type !== "attack-roll" && !isPower) return;
     // After a reroll the card is a new one. Only a different result is worth seeing again.
-    if (context.before && sameEnding(context.before, context.outcomes)) return;
+    if (context.before && sameEnding(context.before, resultsOf(context))) return;
     // The dice come first, or the animation gives their result away.
     if (game.dice3d && message.rolls.length) await game.dice3d.waitFor3DAnimationByMessageID(message.id);
     const source = canvas.tokens.get(message.speaker.token) ?? tokenFor(context.actorUuid);
@@ -59,6 +59,8 @@ function bladeColor(item) {
 
 async function playAttack(source, context) {
     const item = fromUuidSync(context.itemUuid ?? "", {strict: false});
+    // Ships and their weapons have no looks of their own yet.
+    if (item?.type === "vehicleSystem") return;
     const look = lookOf({
         name: item?.name ?? context.title, group: item?.system?.subtype, damageType: context.damageType,
         melee: context.melee, color: bladeColor(item)
@@ -68,11 +70,14 @@ async function playAttack(source, context) {
         .map(target => ({...target, token: canvas.tokens.get(target.token) ?? tokenFor(target.uuid)}))
         .filter(target => target.token?.visible);
     const sequence = new Sequence({moduleName: "SWSE", softFail: true});
-    if (look.kind === "blast") await addBlast(sequence, source, targets, context, look);
+    const places = context.ranges.flatMap(range => range.blasts ?? []);
+    if (look.kind === "blast") addBlast(sequence, source, targets, places, look);
+    // Autofire covers an area, so the shots go everywhere in it.
+    else if (context.area && look.kind === "shot") spray(sequence, source, targets, places, look);
     else for (const [index, target] of targets.entries()) {
         const outcome = context.outcomes?.find(o => o.uuid === target.uuid);
         const ending = endingOf({...outcome, cover: target.coverIgnored ? 0 : target.cover, known: context.showTargets});
-        addStrike(sequence, source, target.token, look, ending, index * 120);
+        for (let i = 0; i < (look.count ?? 1); i++) addStrike(sequence, source, target.token, look, ending, index * 120 + i * 60, index + i);
     }
     await sequence.play({local: true});
 }
@@ -80,14 +85,16 @@ async function playAttack(source, context) {
 /** An effect with the color of its look, seen by this player only. */
 function effect(sequence, file, {hue, gray} = {}) {
     const added = sequence.effect().file(file).locally();
+    // These flash once. Played on to the end of their time, they would start again.
+    if (/impact|explosion|shatter/.test(file)) added.loopOptions({loops: 1});
     if (hue || gray) added.filter("ColorMatrix", gray ? {saturate: -1, brightness: 1.3} : {hue});
     return added;
 }
 
-function addStrike(sequence, source, target, look, ending, delay) {
+function addStrike(sequence, source, target, look, ending, delay, turn) {
     const size = canvas.grid.size;
     const melee = look.kind === "melee";
-    const aside = (delay / 120 % 2 ? 1 : -1) * size * 0.45;
+    const aside = (turn % 2 ? 1 : -1) * size * (0.45 + 0.2 * turn);
     let end = target;
     if (ending === "miss") end = stopAtWall(source.center, pastTarget(source.center, target.center, {beyond: size * (melee ? 0.2 : 3), aside}));
     if (ending === "covered") end = coverBefore(source.center, target);
@@ -96,21 +103,23 @@ function addStrike(sequence, source, target, look, ending, delay) {
     if (source.visible) {
         if (look.rings) addRings(sequence, source, end, look, delay);
         else if (melee) addSwing(sequence, source, end, look, delay);
-        else effect(sequence, look.file, look).atLocation(source).stretchTo(end).delay(delay);
+        else if (look.kind === "cone") addFlame(sequence, source, end, look, delay);
+        else {
+            const shot = effect(sequence, look.file, look).atLocation(source).stretchTo(end).delay(delay);
+            if (look.from) shot.startTime(look.from);
+            if (look.lasts) shot.duration(look.lasts).fadeOut(200);
+        }
     }
     if (!lands || !exists(look.impact)) return;
     const spark = ending === "covered" || end.wall ? "jb2a.impact.007.orange" : look.impact;
-    effect(sequence, spark, spark === look.impact ? {...look, hue: look.flashHue ?? look.hue} : {}).atLocation(end).size((look.scale ?? 1) * size * (ending === "hit" ? 1.5 : 1)).delay(delay + (melee ? SWING.lands : look.lands)).duration(900).fadeOut(250);
+    effect(sequence, spark, spark === look.impact ? {...look, hue: look.flashHue ?? look.hue} : {}).atLocation(end).size((look.scale ?? 1) * size * (ending === "hit" ? 1.5 : 1)).delay(delay + look.lands - (look.early ?? 0)).duration(look.lingers ?? 900).fadeOut(250);
 }
-
-// The swing in the art takes its time: this leaves out the start and the end.
-const SWING = {from: 450, to: 1700, lands: 600};
 
 /** A melee weapon keeps its size however close the two stand, and grows with whoever swings it. */
 function addSwing(sequence, source, end, look, delay) {
     const size = Math.max(source.w, source.h, canvas.grid.size);
     effect(sequence, look.file, look).atLocation(source).rotateTowards(end).anchor({x: 0.375, y: 0.5})
-        .size({width: size * 4, height: size * 3}).timeRange(SWING.from, SWING.to).fadeOut(200).delay(delay);
+        .size({width: size * 4, height: size * 3}).timeRange(look.from, look.to).fadeOut(200).delay(delay);
 }
 
 /** Stun shots are rings, which grow on the way. The art has none, so these are drawn. */
@@ -135,32 +144,79 @@ function coverBefore(from, target) {
     return {...pastTarget(from, target.center, {beyond: -Math.max(target.w * 0.75, canvas.grid.size * 0.75), aside: 0}), wall: true};
 }
 
-async function addBlast(sequence, source, targets, context, look) {
+/** Flames reach as far as the target and get wider on the way. */
+function addFlame(sequence, source, end, look, delay) {
+    const to = end.center ?? end;
+    const length = Math.max(Math.hypot(to.x - source.center.x, to.y - source.center.y) * 1.35, canvas.grid.size * 2);
+    effect(sequence, look.file).atLocation(source).rotateTowards(end).anchor({x: 0, y: 0.5}).size(length)
+        .startTime(look.from).duration(look.lasts).fadeOut(400).delay(delay);
+}
+
+/** Where an area attack went: the circles that were placed, or the middle of the chosen targets. */
+function areasOf(places, targets, radius) {
+    if (places.length || !targets.length) return places;
+    const centers = targets.map(target => target.token.center);
+    const middle = axis => centers.reduce((sum, center) => sum + center[axis], 0) / centers.length;
+    return [{x: middle("x"), y: middle("y"), radius}];
+}
+
+function spray(sequence, source, targets, places, look) {
     const size = canvas.grid.size;
-    const places = context.ranges.flatMap(range => range.blasts ?? []);
-    if (!places.length && targets.length) {
-        // Chosen targets instead of a placed circle: it goes off in the middle of them.
-        const centers = targets.map(target => target.token.center);
-        const middle = axis => centers.reduce((sum, center) => sum + center[axis], 0) / centers.length;
-        places.push({x: middle("x"), y: middle("y"), radius: size * 2});
-    }
-    for (const place of places) {
-        const point = {x: place.x, y: place.y};
-        if (source.visible && exists(look.throws)) {
-            effect(sequence, look.throws).atLocation(source).stretchTo(point).startTime(1000).waitUntilFinished(-200);
+    for (const area of areasOf(places, targets, size)) for (let i = 0; i < 8; i++) {
+        const turn = Math.random() * 2 * Math.PI, far = Math.sqrt(Math.random()) * (area.radius || size);
+        const end = stopAtWall(source.center, {x: area.x + Math.cos(turn) * far, y: area.y + Math.sin(turn) * far});
+        const delay = i * 90;
+        if (source.visible) {
+            if (look.rings) addRings(sequence, source, end, look, delay);
+            else effect(sequence, look.file, look).atLocation(source).stretchTo(end).delay(delay);
         }
-        effect(sequence, look.file, look).atLocation(point).size((place.radius || size * 2) * 2.3);
+        if (exists(look.impact)) effect(sequence, look.impact, look).atLocation(end).size(size * 0.8).delay(delay + look.lands).duration(600).fadeOut(200);
     }
 }
 
+function addBlast(sequence, source, targets, places, look) {
+    const size = canvas.grid.size;
+    for (const area of areasOf(places, targets, size * 2)) {
+        const point = {x: area.x, y: area.y};
+        if (source.visible && exists(look.throws)) {
+            const bomb = /throw\.bomb/.test(look.throws);
+            // The bomb is held for a second before it flies.
+            effect(sequence, look.throws).atLocation(source).stretchTo(point).startTime(bomb ? 1000 : 0).waitUntilFinished(-200);
+        }
+        const blast = effect(sequence, look.file, look).atLocation(point).size((area.radius || size * 2) * 2.3);
+        if (look.lasts) blast.duration(look.lasts).fadeIn(200).fadeOut(500);
+        if (look.opacity) blast.opacity(look.opacity);
+        if (look.green) blast.tint("#9fd86b");
+    }
+}
+
+/** What the text of a power says: the dark side shows, and some powers are only for whoever uses them. */
+function readPower(item) {
+    const text = `${item?.system?.description ?? ""}`.replace(/<[^>]*>|&nbsp;/g, " ").replace(/\s+/g, " ");
+    return {dark: /\[[^\]]*dark side/i.test(text), onlySelf: /Targets? ?: ?(self|you)\b(?!,? plus)/i.test(text)};
+}
+
 async function playPower(source, context) {
-    const look = powerLook(context.title);
-    if (!look || !exists(look.file)) return;
-    const targets = (context.targets ?? []).map(tokenFor).filter(token => token?.visible);
+    const item = fromUuidSync(context.itemUuid ?? "", {strict: false});
+    const {dark, onlySelf} = readPower(item);
+    const look = powerLook(context.title, {dark});
+    const size = canvas.grid.size;
+    const works = powerWorks(context.tiers);
+    const targets = works && !onlySelf ? context.targets.map(tokenFor).filter(token => token?.visible && token !== source) : [];
     const sequence = new Sequence({moduleName: "SWSE", softFail: true});
+    const onSelf = look.self ?? (works && (targets.length || look.burst) ? null : AURA);
+    if (source.visible && exists(onSelf)) effect(sequence, onSelf, look).attachTo(source).scaleToObject(1.8).duration(1500).fadeIn(150).fadeOut(300);
+    const place = look.atTargets ? areasOf([], targets.map(token => ({token})), 0)[0] : source;
+    if (works && exists(look.burst) && place && (look.atTargets || source.visible)) {
+        const burst = effect(sequence, look.burst, look).atLocation(look.atTargets ? {x: place.x, y: place.y} : place).size(look.squares * size);
+        if (look.lasts) burst.duration(look.lasts).fadeIn(300).fadeOut(500).opacity(look.opacity);
+    }
     targets.forEach((target, index) => {
-        if (source.visible) effect(sequence, look.file, look).atLocation(source).stretchTo(target).delay(index * 120);
-        if (exists(look.impact)) effect(sequence, look.impact, look).attachTo(target).scaleToObject(1.4).delay(index * 120 + 400).duration(1400).fadeOut(300);
+        const delay = index * 120;
+        if (source.visible && exists(look.stream)) effect(sequence, look.stream, look).atLocation(source).stretchTo(target).delay(delay);
+        if (exists(look.on)) {
+            effect(sequence, look.on, {hue: look.onHue}).attachTo(target).scaleToObject(1.6).delay(delay + (look.stream ? 500 : 300)).duration(1400).fadeIn(100).fadeOut(300);
+        }
     });
     await sequence.play({local: true});
 }

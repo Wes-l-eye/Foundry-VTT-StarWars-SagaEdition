@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bladeTint, endingOf, lookOf, pastTarget, powerLook} from "../module/animation/looks.mjs";
+import {bladeTint, endingOf, lookOf, pastTarget, powerLook, powerWorks} from "../module/animation/looks.mjs";
 
 test("the weapon decides the look", () => {
     const file = options => lookOf(options).file;
@@ -11,8 +11,33 @@ test("the weapon decides the look", () => {
     assert.match(file({name: "Vibroblade", group: "Advanced Melee Weapons", damageType: "Slashing", melee: true}), /sword\.melee/);
     assert.equal(lookOf({name: "Frag Grenade", group: "Grenades", damageType: "Slashing"}).kind, "blast");
     assert.equal(lookOf({name: "Flame Rifle", group: "Rifles", damageType: "Fire"}).kind, "cone");
-    assert.equal(powerLook("Force Lightning").kind, "stream");
-    assert.equal(powerLook("Farseeing"), null);
+});
+
+test("names that could be taken for something else", () => {
+    const shot = (name, damageType = "Energy") => lookOf({name, group: "Rifles", damageType});
+    assert.match(shot("Ascension Gun").file, /lasershot\.red/);
+    assert.match(shot("DEMP 2", "").file, /bullet\.03/);
+    assert.ok(shot("Sonic Rifle", "Energy (Sonic)").rings);
+    assert.match(shot("Bowcaster").file, /lasershot\.green/);
+    assert.ok(shot("Bowcaster", "Stun").rings);
+    assert.match(shot("Energy Bow").file, /arrow/);
+    assert.match(shot("Grenade Launcher").throws, /launch/);
+    assert.equal(lookOf({name: "Land Mine", group: "Mines", damageType: "Energy"}).throws, undefined);
+});
+
+test("melee weapons can be thrown", () => {
+    assert.match(lookOf({name: "Throwing Knife", group: "Simple Melee Weapons"}).file, /dagger\.throw/);
+    const saber = lookOf({name: "Lightsaber", group: "Lightsabers", damageType: "Energy", color: "#00ff00"});
+    assert.match(saber.file, /lasersword\.throw/);
+    assert.equal(saber.hue, -108);
+});
+
+test("every Force power looks like something", () => {
+    assert.match(powerLook("Force Lightning").stream, /chain_lightning/);
+    assert.ok(powerLook("Farseeing").self);
+    assert.ok(powerLook("Ichor Creation", {dark: true}).hue);
+    assert.equal(powerWorks([{dc: 15, reached: false}]), false);
+    assert.equal(powerWorks([]), true);
 });
 
 test("a lightsaber shows the color of its blade", () => {

@@ -63,6 +63,17 @@ A wall that blocks movement but not sight counts as low: it gives cover, but an 
 behind it shoots over it. Walls that only block sight, such as smoke, give none. For anything the map doesn't show, and for improved cover
 (+10), put the cover icon on the token; the best one counts. A Gamemaster can switch the map part off in the settings.
 
+### Attack animations
+
+With two free modules, [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) and
+[JB2A](https://foundryvtt.com/packages/JB2A_DnD5e), attacks and Force powers are shown on the map: blaster shots, lightsabers in the
+color of their crystal, blades, grenades, autofire, flamethrowers and about a hundred powers. There is nothing to set up,
+and without the modules everything works as before.
+
+What you see follows the roll. A miss flies past or hits the wall behind, and cover stops a shot. Players are shown nothing
+their chat card doesn't tell them: with hidden results a hit looks like a miss, and a hidden attacker stays hidden. Each
+player can switch the animations off in the settings. Starship weapons have none yet.
+
 ### Limited uses and ongoing abilities
 
 Feats, talents and traits that can be used so many times per encounter or per day have a **Use** button, on the Feats tab
@@ -179,7 +190,8 @@ connected. Newer versions will usually work too, but these are the ones that wer
 | [Tokenizer](https://github.com/mrprimate/tokenizer) | 5.1.0 | |
 | [Karmic Dice](https://github.com/mclemente/fvtt-karma) | 2.4.1 | Works on SWSE attack rolls. |
 | [Party Resources](https://github.com/davelens/fvtt-party-resources) | 1.9.1 | Handy for shared credits. |
-| [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) | 4.3.3 | Needs socketlib. |
+| [Sequencer](https://github.com/fantasycalendar/FoundryVTT-Sequencer) | 4.3.3 | Needs socketlib. Plays the attack animations. |
+| [JB2A, free version](https://foundryvtt.com/packages/JB2A_DnD5e) | 0.9.5 | The pictures for the attack animations. |
 | [Prime Performance](https://github.com/Codas/foundryvtt-performance-hacks) | 0.12.9 | Needs libWrapper. |
 | [Game-icons.net](https://github.com/datdamnzotz/icons) | 0.0.45 | |
 | [Michael Ghelfi Studios Audio Pack](https://foundryvtt.com/packages/michaelghelfi) | 1.4 | Foundry warns that it was made for an older version, but it works. |

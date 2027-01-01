@@ -1,3 +1,4 @@
+import {resultsOf} from "../animation/looks.mjs";
 import {hasFeat} from "../actor/attack/attack-options.mjs";
 import {isDeniedDexterity} from "../actor/situation.mjs";
 import {damageOf, damageTotal, rebuildAttack, rebuildDamage, rollDamage} from "../actor/attack/strike.mjs";
@@ -247,7 +248,7 @@ function addContextOptions(app, options) {
 async function replaceRoll(message, roll, changes) {
     const context = {...foundry.utils.deepClone(rollContext(message)), ...changes};
     // For the animation: a card that only replaces another shows it again when the result changed.
-    context.before = context.outcomes ?? [];
+    context.before = resultsOf(context);
     const actor = actorFrom(context.actorUuid);
     const built = context.type === "check" ? await buildCheck(roll, context) : await rebuildAttack(context, roll);
     if (!built) {
