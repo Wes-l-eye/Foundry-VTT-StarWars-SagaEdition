@@ -43,8 +43,14 @@ takes everything back. The heart next to Second Wind on the character sheet heal
 When a character has a feat, talent or species trait that allows a reroll, a button for it appears on the chat card after the
 roll. It says which result counts, and what the character must be doing if the ability is only for something special. Uses per
 encounter or day, once per round or turn, and Force Points are counted. Initiative in the combat tracker changes along. The
-buttons are for whoever rolled, on their newest roll, until damage is rolled. For anything else, such as a reroll from an
-ally, right-click the card.
+buttons are for whoever rolled, on their newest roll, until something comes of it.
+
+- **Damage**: abilities such as Unlikely Shot and Assured Attack have their button on the damage card, until it is applied.
+- **Allies**: when an ally on the map has something like Force Warning and is close enough, the button says whose it is.
+- **Enemies**: when you are attacked and have something like Deep-Space Gambit, you get a button on the attacker's card.
+
+A reroll that involves somebody else's character needs a Gamemaster online, who doesn't have to do anything. For anything
+else, right-click the card.
 
 ### Cover
 
