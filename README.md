@@ -12,11 +12,9 @@ In Foundry, choose Install System and paste this into the Manifest URL box:
 https://raw.githubusercontent.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition/v14/system.json
 ```
 
-It installs next to the original SWSE system and never touches it: this one has its own id, `sagaedition`, and shows up as
-**Star Wars: Saga Edition (v14)**. Choose it when you create a world. Worlds made with the original system stay with that
-system; they can't be opened with this one.
-
-Modules made for the original system don't load here. Use the versions listed under [Made for this system](#made-for-this-system).
+It has its own id, `sagaedition`, so it installs beside any other SWSE system you have and never touches it. Choose
+**Star Wars: Saga Edition (v14)** when you create a world, and use the modules listed under
+[Made for this system](#made-for-this-system).
 
 For modules worth adding, see [Recommended modules](#recommended-modules).
 
@@ -309,11 +307,3 @@ Libraries that other modules may ask for also load without problems:
 
 The painted icons in `icon/art` and `icon/painted` were made with Gemini. This is unofficial, free fan work, not made or endorsed by
 Lucasfilm Ltd. or Disney. Star Wars is their trademark.
-
-Based on [kypvalanx's SWSE system](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition), by Andy Lijewski and
-its contributors, who wrote most of what is here. This version is maintained separately, so please don't report its
-problems there.
-
-- For Foundry v13 and older, use [the original](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition).
-- To support the original author: [Patreon](https://www.patreon.com/stagnu) or [Ko-fi](https://ko-fi.com/A0A1BJ400).
-- The original's community is on [Discord](https://discord.gg/tGpxsrH9Em).
