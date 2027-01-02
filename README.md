@@ -139,6 +139,17 @@ numbers yourself. The ones below do it for you.
 The limits and durations are read from each ability's description, so an ability you write yourself works too: say "once
 per encounter" or "until the end of your next turn".
 
+### House rules for skills
+
+Four settings, all off at first. Each can be turned on by itself, and turning it off brings the normal skills back.
+
+- **Athletics:** Climb, Jump and Swim become one skill.
+- **Agility:** Acrobatics and Jump become one skill. Together with Athletics, Jump belongs here.
+- **Diplomacy:** Persuasion and Gather Information become one skill.
+- **Knowledge (Force):** an extra Knowledge skill.
+
+Bonuses for one of the old skills count only there: open the **+** next to the merged skill to roll it.
+
 ### The party sheet
 
 In the Actors sidebar, choose Create Actor, pick **Party**, and drag the characters onto the sheet that opens. Players can
