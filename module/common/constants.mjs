@@ -1,3 +1,5 @@
+import {MERGED_SKILLS, mergedSkillsFor, nameInUse} from "./merged-skills.mjs";
+
 // Change modes for SWSE's *internal* system.changes mechanism (NOT Foundry ActiveEffect.changes).
 // These values are matched against modes stored in pack/world data (the classic 0-5 numeric scheme)
 // and iterated in attribute resolution, so we own them as a stable uppercase-keyed enum.
@@ -652,21 +654,19 @@ export const vehicleSkillDetails = {
     "Mechanics (Engineer)": {position: "Engineer", crewSkill: "Mechanics", uut: false, link: "https://swse.fandom.com/wiki/Mechanics"},
 };
 
-export const allDefaultSkills = [...defaultSkills, ...defaultVehicleSkills];
-    export function getGroupedSkillMap() {
-    if (game.settings.get("sagaedition", "homebrewUseLilLiteralistSkills")) {
-        return HOMEBREW_LILLITERALIST_SKILLS;
-    }
+export const allDefaultSkills = [...defaultSkills, ...defaultVehicleSkills, ...Object.keys(MERGED_SKILLS)];
 
-    if (game.settings.get("sagaedition", "homebrewUseDarthauthorSkills")) {
-        return HOMEBREW_DARTHAUTHOR_SKILLS;
-    }
-    return undefined;
+/** @return {Map<string, object>|undefined} the skills that house rules have merged, see merged-skills.mjs */
+export function getGroupedSkillMap() {
+    return mergedSkillsFor(setting => game.settings.get("sagaedition", setting));
 }
+
+/** @return {string} the skill this table uses for this one, such as "Athletics" for "Climb" */
+export const skillInUse = name => nameInUse(name, getGroupedSkillMap());
 
 export function skills(actorType = "character") {
     let skills = actorType === "character" ? [...defaultSkills] : [...defaultVehicleSkills];
-    let groupedSkillMap = getGroupedSkillMap();
+    let groupedSkillMap = actorType === "character" ? getGroupedSkillMap() : undefined;
 
     if (groupedSkillMap) {
         const grouped = [];
@@ -1068,47 +1068,4 @@ export const CLASSES_BY_STARTING_FEAT = {
     "Weapon Proficiency (Advanced Melee Weapons)": ["Nonheroic"]
 }
 
-export const HOMEBREW_DARTHAUTHOR_SKILLS = new Map([
-    [
-        "Athletics",
-        {
-            grouped: ["Climb", "Swim"],
-            classes: ["Scout", "Soldier", "Force Prodigy"],
-            ability: "str",
-            uut: true
-        }
-    ],
-    [
-        "Agility",
-        {
-            grouped: ["Jump", "Acrobatics"],
-            classes: ["Scout", "Soldier", "Jedi", "Scoundrel", "Force Prodigy"],
-            ability: "dex",
-            uut: true
-        }
-    ],
-    [
-        "Diplomacy",
-        {
-            grouped: ["Gather Information", "Persuasion"],
-            classes: ["Noble", "Scoundrel", "Technician"],
-            ability: "cha",
-            uut: true
-        }
-    ],
-    [
-        "Knowledge (Force)",
-        {
-            classes: ["Jedi", "Noble", "Scoundrel", "Scout", "Soldier", "Technician", "Force Prodigy"],
-            ability: "int",
-            uut: false
-        }
-    ]
-]);
-export const HOMEBREW_LILLITERALIST_SKILLS = new Map([["Athletics", {
-    grouped: ["Jump", "Climb", "Swim"],
-    classes: ["Scout", "Soldier", "Jedi"],
-    ability: "str",
-    uut: true
-}]]);
 export const UNINHERITABLE_AMMO_CHANGES = ['actsAs'];

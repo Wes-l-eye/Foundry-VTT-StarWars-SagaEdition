@@ -1,12 +1,17 @@
 import {rollCheck} from "../roll/check.mjs";
 import {postCard} from "../chat/cards.mjs";
+import {partName} from "../common/merged-skills.mjs";
 
 const {DialogV2} = foundry.applications.api;
 const {renderTemplate} = foundry.applications.handlebars;
 const contextOf = message => message?.flags?.sagaedition?.context;
 
-/** @return {object|undefined} a character's skill by its lower-case name */
-export const findSkill = (actor, key) => Object.values(actor.system.skills ?? {}).find(skill => skillName(skill) === key);
+/** @return {object|undefined} a character's skill by its lower-case name, also one that is part of a merged skill */
+export const findSkill = (actor, key) => {
+    const skills = Object.values(actor.system.skills ?? {});
+    return skills.find(skill => skillName(skill) === key)
+        ?? skills.flatMap(skill => skill?.situationalSkills ?? []).find(skill => partName(skillName(skill)) === key);
+};
 const skillName = skill => `${skill.label ?? ""}`.toLowerCase();
 
 /** Roll one member's skill, the same way as on their own sheet. */

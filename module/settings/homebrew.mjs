@@ -43,16 +43,6 @@ export function lilLiteralistHomebrewOptions() {
     });
 
     //4
-    game.settings.register("sagaedition", "homebrewUseLilLiteralistSkills", {
-        name: "Homebrew: Lil'Literalist's Skill",
-        hint: "Climb, Jump, and Swim are all incorporated into a new skill called Athletics, a class skill for Jedi, Scouts, and Soldiers.",
-        scope: "world",
-        config: true,
-        default: false,
-        type: Boolean
-    });
-
-    //5
     game.settings.register("sagaedition", "homebrewRanges", {
         name: "Homebrew: Ranges",
         hint: "Want to avoid all combat happening at point-blank range?",
@@ -67,15 +57,36 @@ export function lilLiteralistHomebrewOptions() {
     });
 }
 
-export function darthauthorHomebrewOptions() {
-    game.settings.register("sagaedition", "homebrewUseDarthauthorSkills", {
-        name: "Homebrew: Darthauthor's Skill",
-        hint: "Acrobatics and Jump are now one skill. Climb and Swim are one skill. Gather Information and Persuasion are one skill. Knowledge (Force) is a skill.",
-        scope: "world",
-        config: true,
-        default: false,
-        type: Boolean
-    });
+const MERGES = {
+    mergeAthletics: ["House rule: Athletics", "Climb, Jump and Swim become one skill, Athletics (Strength)."],
+    mergeAgility: ["House rule: Agility", "Acrobatics and Jump become one skill, Agility (Dexterity). Together with Athletics, Jump belongs to Agility."],
+    mergeDiplomacy: ["House rule: Diplomacy", "Persuasion and Gather Information become one skill, Diplomacy (Charisma)."],
+    knowledgeForce: ["House rule: Knowledge (Force)", "Adds the skill Knowledge (Force). Every heroic class can train it."]
+};
+
+/** The two settings that used to merge skills, in fixed sets, and what they turn on now. */
+const OLD_SETS = {
+    homebrewUseDarthauthorSkills: ["mergeAthletics", "mergeAgility", "mergeDiplomacy", "knowledgeForce"],
+    homebrewUseLilLiteralistSkills: ["mergeAthletics"]
+};
+
+export function mergedSkillOptions() {
+    for (const [key, [name, hint]] of Object.entries(MERGES)) {
+        game.settings.register("sagaedition", key, {name, hint, scope: "world", config: true, default: false, type: Boolean, requiresReload: true});
+    }
+    for (const key of Object.keys(OLD_SETS)) {
+        game.settings.register("sagaedition", key, {scope: "world", config: false, default: false, type: Boolean});
+    }
+}
+
+/** A world that used one of the old settings gets the new ones. */
+export async function replaceOldSkillSettings() {
+    if (!game.users.activeGM?.isSelf) return;
+    const used = Object.keys(OLD_SETS).filter(key => game.settings.get("sagaedition", key));
+    if (!used.length) return;
+    for (const key of new Set(used.flatMap(old => OLD_SETS[old]))) await game.settings.set("sagaedition", key, true);
+    for (const key of used) await game.settings.set("sagaedition", key, false);
+    await foundry.applications.settings.SettingsConfig.reloadConfirm({world: true});
 }
 
 export function commonHomebrewOptions() {

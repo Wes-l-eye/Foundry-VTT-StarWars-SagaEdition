@@ -2,6 +2,7 @@ import {darkSideOf} from "../actor/situation.mjs";
 import {inSight, others, squaresBetween, tokenOf} from "../actor/nearby.mjs";
 import {commandCover, extraReduction, nearbyAttack, nearbySkill, zealous} from "./nearby-rules.mjs";
 import {skillName} from "./reroll-rules.mjs";
+import {findSkill} from "../party/party-check.mjs";
 
 /** Looks at the open map for everything in nearby-rules.mjs. Without a token on it, nobody is near. */
 
@@ -48,7 +49,7 @@ export function skillNear(actor, title) {
     const near = around(actor, {enemies: true});
     if (!near) return [];
     const skill = skillName(title);
-    const data = Object.entries(actor.system?.skills ?? {}).find(([key, value]) => [key, value?.label].some(name => skillName(name) === skill))?.[1];
+    const data = Object.entries(actor.system?.skills ?? {}).find(([key, value]) => [key, value?.label].some(name => skillName(name) === skill))?.[1] ?? findSkill(actor, skill);
     return nearbySkill(skill, {...near, trained: !!data?.trained});
 }
 

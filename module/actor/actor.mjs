@@ -29,7 +29,7 @@ import {
 import {formatPrerequisites, meetsPrerequisites} from "../prerequisite.mjs";
 import {generateArmorBlock} from "./defense.mjs";
 import {SWSEItem} from "../item/item.mjs";
-import {CLASSES_BY_STARTING_FEAT, COLORS, sizeArray, skills} from "../common/constants.mjs";
+import {CLASSES_BY_STARTING_FEAT, COLORS, sizeArray, skillInUse, skills} from "../common/constants.mjs";
 import {getInheritableAttribute, getResolvedSize} from "../attribute-helper.mjs";
 import {activateChoices} from "../choice/choice.mjs";
 import {errorsFromActor, warningsFromActor} from "./warnings.mjs";
@@ -1990,7 +1990,7 @@ class SWSEActor extends Actor {
         return this.getCached("skillsTrainedByItems", () => new Set([...this.items]
             .flatMap(item => Object.values(item.system?.changes ?? {}))
             .filter(change => change?.key === "automaticTrainedSkill" && change.value)
-            .map(change => `${change.value}`.toLowerCase())));
+            .map(change => skillInUse(`${change.value}`).toLowerCase())));
     }
 
     get skills() {
@@ -2839,10 +2839,11 @@ class SWSEActor extends Actor {
     _explodeFeatNames(feats) {
         let explode = [];
         const skils = skills();
+        const focused = this.focusSkills.map(skill => skillInUse(skill).toLowerCase());
         for (let feat of feats) {
             if ("Skill Focus" === feat) {
                 skils.forEach(skill => {
-                    if (skill && !this.focusSkills.includes(skill.toLowerCase())) {
+                    if (skill && !focused.includes(skill.toLowerCase())) {
                         explode.push(`${feat} (${skill})`);
                     }
                 })

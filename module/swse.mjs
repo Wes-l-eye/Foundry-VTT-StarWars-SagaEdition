@@ -8,6 +8,7 @@ import {SWSENpcSheet} from "./actor/npc-sheet.mjs";
 import {SWSEItem} from "./item/item.mjs";
 import {SWSEItemSheet} from "./item/item-sheet.mjs";
 import {registerSystemSettings} from "./settings/core.mjs";
+import {replaceOldSkillSettings} from "./settings/homebrew.mjs";
 import {registerHandlebarsHelpers} from "./common/helpers.mjs";
 import {clearEmptyCompendiums, deleteEmptyCompendiums, generateCompendiums} from "./compendium/generation.mjs";
 import {SWSECompendiumBrowser} from "./compendium/compendium-browser.mjs";
@@ -255,6 +256,7 @@ Hooks.on("ready", async function () {
     // Vehicles may have been prepared before their crew; recalculate them now that every actor is loaded.
     game.actors.forEach(actor => actor.refreshCrewedVehicles());
     replaceOldPackImages();
+    replaceOldSkillSettings();
 
 
     let startTime = new Date();

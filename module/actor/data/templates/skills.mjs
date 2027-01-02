@@ -14,6 +14,7 @@ import {resolveValueArray, toNumber} from "../../../common/util.mjs";
 import {generateArmorCheckPenalties} from "../../armor-check-penalty.mjs";
 import {titleCase} from "../../../common/helpers.mjs";
 import {DEFAULT_SKILL} from "../../../common/classDefaults.mjs";
+import {MERGED_SKILLS, settleSkills} from "../../../common/merged-skills.mjs";
 import * as options from "../../../common/constants.mjs";
 
 const fields = foundry.data.fields;
@@ -49,15 +50,17 @@ export class SkillFields {
             delete source.darkSideScore;
         }
     }
-    static #_skillProperties(ability, skill) {
+    static #_skillProperties(ability, skill, {merged = false} = {}) {
         return new fields.SchemaField({
             ability: new fields.StringField({
                 initial: ability,
                 blank: false,
                 label: "Related Ability",
             }),
+            // Of a merged skill it is unknown until somebody ticks or unticks it: see settleSkills.
             trained: new fields.BooleanField({
-                initial: false,
+                initial: merged ? null : false,
+                nullable: merged,
                 label: "Trained",
             }),
             manualBonus: new fields.NumberField({
@@ -108,6 +111,8 @@ export class SkillFields {
             "Treat Injury": this.#_skillProperties("wis", "Treat Injury"),
             "Use Computer": this.#_skillProperties("int", "Use Computer"),
             "Use the Force": this.#_skillProperties("cha", "Use the Force"),
+            ...Object.fromEntries(Object.entries(MERGED_SKILLS)
+                .map(([name, {ability}]) => [name, this.#_skillProperties(ability, name, {merged: true})])),
         };
     }
 
@@ -209,6 +214,11 @@ export class SkillFunctions {
         return classSkills;
     }
 
+    /** Leaves only the skills that this table uses. Before anything asks what a character is trained in. */
+    _settleSkills() {
+        this.skills = settleSkills(this.skills, getGroupedSkillMap());
+    }
+
     _prepareSkillDerivedData(options = {}) {
         let actor = this.parent;
         let system = this;
@@ -271,6 +281,8 @@ export class SkillFunctions {
                     break;
                 }
             }
+            // A bonus on a part of a merged skill goes in that skill's list.
+            isSub ||= [...groupedSkillMap?.values() ?? []].some(({grouped = []}) => grouped.some(part => distinctSkillBonus.toLowerCase().startsWith(part.toLowerCase())));
             if(!isSub && !isAttribute){
                 nonSituationalSkills.push(distinctSkillBonus)
             }
@@ -286,12 +298,17 @@ export class SkillFunctions {
             let abilityMod = system.abilities[skill.ability]?.mod;
             let notes = [];
 
-            skill.isClass = this.isClassSkill(key, actor, classSkills);
+            // What counts for a skill counts for the merged skill it is part of. Flat bonuses don't: they stay with the part.
+            const parts = customSkill?.grouped ?? [];
+            const names = [key, ...parts.map(part => part.toLowerCase())];
+
+            skill.isClass = names.some(name => this.isClassSkill(name, actor, classSkills))
+                || actor.itemTypes.class.some(c => customSkill?.classes?.includes(c.name));
             if (key === "use the force" && !skill.isClass) {
                 skill.hide = true;
             }
 
-            let situationalSkillNames = customSkill?.grouped || []
+            let situationalSkillNames = [];
 
             let bonuses = [];
 
@@ -308,7 +325,7 @@ export class SkillFunctions {
             });
             skill.abilityBonus = abilityMod;
 
-            if (automaticTrainedSkill.includes(key)) {
+            if (names.some(name => automaticTrainedSkill.includes(name))) {
                 skill.trained = true;
                 skill.locked = true;
                 if (!skill.isClass) {
@@ -324,7 +341,7 @@ export class SkillFunctions {
 
             //UntrainedBonus or 0 - Untrained only
             let untrainedSkillBonus =
-                !skill.trained && untrainedSkillBonuses.includes(key) ? 2 : 0; //<<<TODO add support for other untrained bonuses
+                !skill.trained && names.some(name => untrainedSkillBonuses.includes(name)) ? 2 : 0; //<<<TODO add support for other untrained bonuses
             bonuses.push({
                 value: untrainedSkillBonus,
                 description: `Untrained Skill Bonus: ${untrainedSkillBonus}`,
@@ -361,7 +378,7 @@ export class SkillFunctions {
             }
 
             //Skill Focus bonus - Skill Focus only
-            if (skillFocuses.includes(key)) {
+            if (names.some(name => skillFocuses.includes(name))) {
                 let skillFocusBonus = 5;
                 let skillFocusCalculationOption = game.settings.get(
                     "sagaedition",
@@ -418,12 +435,14 @@ export class SkillFunctions {
             //END Skill adjustments
 
             //Rerolls
-            system._addSkillRerollNotes(reRollSkills, key, notes, skill);
+            system._addSkillRerollNotes(reRollSkills, names, notes, skill);
 
             //Final skill calculations
             let nonZeroBonuses = bonuses.filter((bonus) => bonus.value !== 0);
 
             this.configureSkill(skill, nonZeroBonuses, actor, resSkill, abilityMod);
+
+            for (const part of parts) skill.situationalSkills.push(...this._partOfSkill(part, skill, nonZeroBonuses, skillBonusAttr, resSkill, abilityMod));
 
             for (const situationalSkillName of situationalSkillNames) {
                 const modifiedSkill = JSON.parse(JSON.stringify(skill));
@@ -460,6 +479,37 @@ export class SkillFunctions {
         //Remaining Skills
         system._prepareRemainingSkills();
         system.skills = builtSkills;
+    }
+
+    /**
+     * One part of a merged skill, with the bonuses for that part only, and its own special uses. It keeps its variable, so
+     * that macros and adventures that ask for a Climb check find it.
+     */
+    _partOfSkill(part, whole, wholeBonuses, skillBonuses, wholeName, abilityMod) {
+        const actor = this.parent;
+        const nameOf = bonus => bonus.split(":")[0].trim();
+        const only = name => this.resolveBonusesAndHandleModifiers(skillBonuses.filter(bonus => nameOf(bonus).toLowerCase() === name.toLowerCase()))
+            .map(value => ({value: toNumber(value), description: `${name.titleCase()}: ${value}`}));
+        const row = (label, bonuses, variable) => {
+            const {parts, grouped, situationalSkills, ...skill} = whole;
+            const made = {...skill, isClass: false};
+            this.configureSkill(made, bonuses.filter(b => b.value), actor, label, abilityMod);
+            if (variable) {
+                for (const map of [actor.resolvedVariables, actor.resolvedModifiers, actor.resolvedLabels]) {
+                    map.set(variable, map.get(made.variable));
+                    map.delete(made.variable);
+                }
+                made.variable = variable;
+            }
+            return made;
+        };
+        const manual = Number((whole.parts?.[part] ?? this.skills[part])?.manualBonus) || 0;
+        const bonuses = [...wholeBonuses, ...only(part), {value: manual, description: `${part}, Manual Bonus: ${manual}`}];
+        const uses = skillBonuses.map(nameOf).filter(name => name.toLowerCase().startsWith(`${part.toLowerCase()} (`)).distinct();
+        return [
+            row(`${wholeName} (${part})`, bonuses, `@${actor.cleanSkillName(part)}`),
+            ...uses.map(use => row(`${wholeName} ${use.slice(part.length + 1)}`, [...bonuses, ...only(use)]))
+        ];
     }
 
     /** Station skills of a vehicle: the crew member's skill plus what the vehicle itself adds. */
@@ -627,10 +677,10 @@ export class SkillFunctions {
         actor.resolvedNotes.set(variable, notes);
     }
 
-    _addSkillRerollNotes(reRollSkills, key, notes, skill) {
+    _addSkillRerollNotes(reRollSkills, names, notes, skill) {
         let applicableRerolls = reRollSkills.filter(
             (reroll) =>
-                reroll.value.toLowerCase() === key ||
+                names.includes(reroll.value.toLowerCase()) ||
                 reroll.value.toLowerCase() === "any"
         );
         for (let reroll of applicableRerolls) {

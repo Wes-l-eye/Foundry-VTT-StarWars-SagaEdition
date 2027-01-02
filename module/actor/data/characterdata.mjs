@@ -71,6 +71,12 @@ export class CharacterDataModel extends SystemDataModel.mixin(...characterFuncti
         };
     }
 
+    /** @override */
+    prepareBaseData() {
+        super.prepareBaseData();
+        this._settleSkills();
+    }
+
     /**
      * @override
      * This is the final place to manipulate a document's data in a way that is generally

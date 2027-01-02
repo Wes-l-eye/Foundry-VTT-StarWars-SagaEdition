@@ -2,6 +2,8 @@ import {boostOptions} from "./boosts.mjs";
 import {itemBonuses} from "./item-rolls.mjs";
 import {attackNear, skillNear} from "./nearby-boosts.mjs";
 import {skillName} from "./reroll-rules.mjs";
+import {partName} from "../common/merged-skills.mjs";
+import {findSkill} from "../party/party-check.mjs";
 
 /** What is going on for a character right now, for the windows before a roll. See boosts.mjs for what it gives. */
 
@@ -37,7 +39,7 @@ export const attackBoosts = (actor, targets, {melee, unarmed, first = true}) =>
 export function skillBoosts(actor, title) {
     const name = `${title ?? ""}`.trim().toLowerCase();
     const isSkill = name === "use the force"
-        || Object.values(actor.system?.skills ?? {}).some(skill => `${skill?.label ?? ""}`.trim().toLowerCase() === name);
+        || !!findSkill(actor, name) || !!findSkill(actor, partName(name));
     return isSkill ? boostOptions([...boostsOf(actor), ...skillNear(actor, title), ...fromItems(actor, skillName(title))], {kind: "skill"}) : [];
 }
 

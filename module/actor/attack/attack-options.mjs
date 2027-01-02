@@ -9,6 +9,7 @@ import {zealousAlly} from "../../ability-use/nearby-boosts.mjs";
 import {ENDINGS} from "../../active-effect/effect-ending.mjs";
 import {featOptions, hitEffects} from "../../roll/feat-options.mjs";
 import {splitTerms} from "../../roll/roll-parts.mjs";
+import {skillInUse} from "../../common/constants.mjs";
 import {ATTACK_OPTION_ICONS, painted} from "../../common/painted-icons.mjs";
 
 const FLAG = "attackOption";
@@ -41,7 +42,8 @@ export const featNames = actor => (actor?.items ?? []).filter(i => ["feat", "tal
 
 export const hasFeat = (actor, name) => featNames(actor).some(n => n.trim().toLowerCase() === name.toLowerCase());
 
-function isTrained(actor, name) {
+function isTrained(actor, skill) {
+    const name = skillInUse(skill).toLowerCase();
     return Object.entries(actor?.system?.skills ?? {}).some(([key, skill]) => key.toLowerCase() === name && !!skill?.trained);
 }
 

@@ -6,7 +6,7 @@ import {
     resolveValueArray,
     toNumber
 } from "./common/util.mjs";
-import {sizeArray, weaponGroup} from "./common/constants.mjs";
+import {sizeArray, skillInUse, weaponGroup} from "./common/constants.mjs";
 import {getInheritableAttribute, getResolvedSize} from "./attribute-helper.mjs";
 import SWSEActor from "./actor/actor.mjs";
 import {SWSEItem} from "./item/item.mjs";
@@ -82,7 +82,7 @@ function meetsPrerequisite(prereq, target, options) {
                 }
                 break;
             case 'TRAINED SKILL':
-                if (target.trainedSkills.filter(skill => skill.label.toLowerCase() === prereq.requirement.toLowerCase()).length === 1) {
+                if (target.trainedSkills.filter(skill => skill.label.toLowerCase() === skillInUse(prereq.requirement).toLowerCase()).length === 1) {
                     successList.push({prereq, count: 1});
                     break;
                 }
@@ -103,9 +103,11 @@ function meetsPrerequisite(prereq, target, options) {
                         .filter(item => item.type === "feat"
                             && possibleFeats.includes(SWSEItem.buildItemName(item)));
                 } else {
+                    // Skill Focus in a merged skill counts for the skills it replaces.
+                    const names = [prereq.requirement, prereq.requirement.replace(/^(Skill Focus) \((.+)\)$/i, (all, feat, skill) => `${feat} (${skillInUse(skill)})`)];
                     filteredFeats = resolvedItems
                         .filter(item => item.type === "feat"
-                            && SWSEItem.buildItemName(item) === prereq.requirement);
+                            && names.includes(SWSEItem.buildItemName(item)));
                 }
 
                 if (filteredFeats.length > 0) {

@@ -40,10 +40,10 @@
 {{/unless}}
 {{#unless disableBonus}}
     <td>
-        <div class="small labeled-input">
+        {{#unless isPart}}<div class="small labeled-input">
             <input class="input" name="system.skills.{{skillId}}.manualBonus" type="number"
                    value="{{skill.manualBonus}}" placeholder="0"/>
-        </div>
+        </div>{{/unless}}
     </td>
 {{/unless}}
 </tr>
@@ -51,7 +51,7 @@
     {{#if (lookup toggles (concat @root.actor._id "-" skillId))}}
         {{#each skill.situationalSkills as |skill id|}}
             {{#unless skill.hide}}
-                {{> 'systems/sagaedition/templates/actor/parts/skills/skill-row.hbs' skill=skill}}
+                {{> 'systems/sagaedition/templates/actor/parts/skills/skill-row.hbs' skill=skill skillId=skill.label isPart=true}}
             {{/unless}}
         {{/each}}
     {{/if}}

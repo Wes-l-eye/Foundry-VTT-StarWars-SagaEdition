@@ -1,4 +1,4 @@
-import {COLORS, GM_BONUSES, lightsaberForms, skills} from "../common/constants.mjs";
+import {COLORS, GM_BONUSES, lightsaberForms, skillInUse, skills} from "../common/constants.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {fullJoin, innerJoin} from "../common/util.mjs";
 import {initializeUniqueSelection, uniqueSelection} from "../common/listeners.mjs";
@@ -299,7 +299,7 @@ export async function explodeOptions(options, actor) {
                     entity: actor,
                     attributeKey: "skillFocus",
                     reduce: "VALUES"
-                });
+                }).map(skill => skillInUse(skill));
                 for (let skill of skills()) {
                     if (!focussedSkills.includes(skill)) {
                         resolvedOptions.push({
@@ -317,7 +317,7 @@ export async function explodeOptions(options, actor) {
                     entity: actor,
                     attributeKey: "skillFocus",
                     reduce: "VALUES_TO_LOWERCASE"
-                });
+                }).map(skill => skillInUse(skill).toLowerCase());
                 for (let skill of actor.trainedSkills) {
                     let attributeKey = skill.label;
                     if (!skillFocuses.includes(attributeKey.toLowerCase())) {
@@ -336,7 +336,7 @@ export async function explodeOptions(options, actor) {
                     entity: actor,
                     attributeKey: "exceptionalSkill",
                     reduce: "VALUES_TO_LOWERCASE"
-                });
+                }).map(skill => skillInUse(skill).toLowerCase());
                 for (let skill of actor.trainedSkills) {
                     let attributeKey = skill.label;
                     if (!exceptionalSkillFocuses.includes(attributeKey.toLowerCase())) {

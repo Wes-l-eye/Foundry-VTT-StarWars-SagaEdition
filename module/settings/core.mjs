@@ -1,5 +1,5 @@
 import {refreshCards} from "../chat/chat-messages.mjs";
-import {commonHomebrewOptions, darthauthorHomebrewOptions, lilLiteralistHomebrewOptions} from "./homebrew.mjs";
+import {commonHomebrewOptions, lilLiteralistHomebrewOptions, mergedSkillOptions} from "./homebrew.mjs";
 import {registerCSSColor} from "./helper-functions.mjs";
 
 
@@ -31,7 +31,7 @@ export function registerSystemSettings() {
 
     commonHomebrewOptions();
     lilLiteralistHomebrewOptions();
-    darthauthorHomebrewOptions();
+    mergedSkillOptions();
 }
 
 

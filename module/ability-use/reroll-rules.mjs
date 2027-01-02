@@ -12,6 +12,7 @@
  *   force    costs a Force Point
  *   failed   only after a failure, natural: only after this number on the die
  */
+import {isPartOf, partName} from "../common/merged-skills.mjs";
 
 const again = (on, more = {}) => ({on: [on].flat(), keep: "new", ...more});
 const better = (on, more = {}) => ({on: [on].flat(), keep: "better", ...more});
@@ -191,11 +192,12 @@ const lookUp = (table, name) => {
     return table[full] ?? table[full.replace(/ \((?:near-human|[^()]* talent tree)\)$/, "")];
 };
 
-/** @return {string} the plain name of a skill: "K. (Tactics)" and "Pilot (Copilot)" are how a sheet shows them */
-export const skillName = title => clean(title).replace(/^k\. ?(?=\()/, "knowledge ")
-    .replace(/ \((?:pilot|copilot|commander|system operator|systems operator|engineer)\)$/, "");
+/** @return {string} the plain name of a skill: "K. (Tactics)", "Pilot (Copilot)" and "Athletics (Climb)" are how a sheet shows them */
+export const skillName = title => partName(clean(title).replace(/^k\. ?(?=\()/, "knowledge ")
+    .replace(/ \((?:pilot|copilot|commander|system operator|systems operator|engineer)\)$/, ""));
 
-const covers = (on, skill) => on === skill || (on === "knowledge" && skill.startsWith("knowledge"));
+/** A merged skill may be used for any of its parts, so what helps with a part is offered, and says what it is for. */
+const covers = (on, skill) => on === skill || (on === "knowledge" && skill.startsWith("knowledge")) || isPartOf(on, skill);
 
 /**
  * What a character may use to roll again.
@@ -246,7 +248,9 @@ export function rerollsFor(items, roll, {table = REROLLS, own = items} = {}) {
             if (entry.afterForcePoint && !roll.forcePoint) return;
             if (entry.needs && !has(entry.needs)) return;
             if (entry.ongoing && !item.active) return;
-            offers.push({...entry, key, item: item.id, name: item.name, through: through?.item.name ?? null,
+            const parts = attack || through ? [] : entry.on.filter(on => isPartOf(on, roll.skill));
+            const when = [parts.length ? `for ${parts.map(part => part.replace(/\b[a-z]/g, c => c.toUpperCase())).join(" or ")}` : "", entry.when].filter(w => !!w).join(", ");
+            offers.push({...entry, ...(when ? {when} : {}), key, item: item.id, name: item.name, through: through?.item.name ?? null,
                 keep: alwaysBetter ? "better" : entry.keep});
         });
     }
