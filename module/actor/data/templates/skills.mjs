@@ -389,6 +389,7 @@ export class SkillFunctions {
                 } else if (skillFocusCalculationOption === "charLevelDown") {
                     skillFocusBonus = Math.floor(system.level.value / 2);
                 }
+                if (system.level.value < 7 && game.settings.get("sagaedition", "skillFocusDelay")) skillFocusBonus = 0;
                 bonuses.push({
                     value: skillFocusBonus,
                     description: `Skill Focus Bonus: ${skillFocusBonus}`,
