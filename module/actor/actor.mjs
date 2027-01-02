@@ -1970,14 +1970,27 @@ class SWSEActor extends Actor {
 
     get trainedSkills() {
         return this.getCached("trainedSkills", () => {
-            return this.skills.filter(skill => skill && skill.trained);
+            const given = this.skillsTrainedByItems;
+            return this.skills.filter(skill => skill && (skill.trained || given.has(skill.label.toLowerCase())));
         })
     }
 
     get untrainedSkills() {
         return this.getCached("untrainedSkills", () => {
-            return this.skills.filter(skill => skill && !skill.trained);
+            const given = this.skillsTrainedByItems;
+            return this.skills.filter(skill => skill && !skill.trained && !given.has(skill.label.toLowerCase()));
         })
+    }
+
+    /**
+     * The skills that a trait trains by itself, in lower case. Read straight from the items: prerequisites ask for the
+     * trained skills before the skills are worked out, and inherited attributes ask for the prerequisites.
+     */
+    get skillsTrainedByItems() {
+        return this.getCached("skillsTrainedByItems", () => new Set([...this.items]
+            .flatMap(item => Object.values(item.system?.changes ?? {}))
+            .filter(change => change?.key === "automaticTrainedSkill" && change.value)
+            .map(change => `${change.value}`.toLowerCase())));
     }
 
     get skills() {

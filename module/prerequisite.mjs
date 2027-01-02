@@ -82,7 +82,7 @@ function meetsPrerequisite(prereq, target, options) {
                 }
                 break;
             case 'TRAINED SKILL':
-                if (target.trainedSkills.filter(skill => skill.label.toLowerCase() === prereq.requirement.toLowerCase() && skill.trained).length === 1) {
+                if (target.trainedSkills.filter(skill => skill.label.toLowerCase() === prereq.requirement.toLowerCase()).length === 1) {
                     successList.push({prereq, count: 1});
                     break;
                 }

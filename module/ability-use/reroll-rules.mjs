@@ -199,8 +199,8 @@ const covers = (on, skill) => on === skill || (on === "knowledge" && skill.start
 
 /**
  * What a character may use to roll again.
- * @param items {{id: string, name: string, type: string, choices?: string[], active?: boolean}[]} what the character
- *     has. `active` is whether it was started and still goes on
+ * @param items {{id: string, name: string, type: string, choices?: string[], active?: boolean, rerolls?: object[]}[]} what
+ *     the character has. `active` is whether it was started and still goes on, `rerolls` what the item says itself
  * @param roll.skill {string|null} the plain name of the skill, or of the ability for an ability check, or "damage". Null for an attack
  * @param roll.isSkill {boolean}
  * @param roll.ability {string} such as "str", what the skill goes by
@@ -229,7 +229,8 @@ export function rerollsFor(items, roll, {table = REROLLS, own = items} = {}) {
 
     const offers = [];
     for (const item of items) {
-        [lookUp(table, item.name) ?? []].flat().forEach((entry, index) => {
+        const entries = [lookUp(table, item.name) ?? [], table === REROLLS ? item.rerolls ?? [] : []].flat();
+        entries.forEach((entry, index) => {
             const key = entry.separate ? `${item.id}.${index}` : item.id;
             if (roll.used?.includes(key) || (entry.type && entry.type !== item.type)) return;
             let through = null;

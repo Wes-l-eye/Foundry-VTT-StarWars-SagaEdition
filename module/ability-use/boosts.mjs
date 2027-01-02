@@ -208,7 +208,7 @@ export function boostOptions(boosts, roll) {
         const more = bonus - (bonus > 0 ? Math.max(0, ...fits.filter(o => o === b || sameType(o, b)).map(o => o.onSheet ?? 0)) : 0);
         const beyond = bonus > 0 ? Math.max(more, 0) : bonus;
         return {
-            id: `boost-${b.id}`, label: b.name, boost: b.id, usedUp: !!b.give.next, shots: 1, checked: b.hits !== null,
+            id: `boost-${b.id}`, label: b.name, boost: b.id, usedUp: !!b.give.next, shots: 1, checked: b.hits !== null && !b.ask,
             note: [b.note ?? "", damage ? `+${damage} damage` : "", b.type ? `${b.type} bonus` : "", b.hits === null ? `against ${b.against}` : ""]
                 .filter(s => !!s).join(", "),
             attack: beyond ? [{label: b.name, value: `${beyond > 0 ? "+" : ""}${beyond}`}] : [],

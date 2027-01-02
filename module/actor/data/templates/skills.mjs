@@ -37,6 +37,10 @@ export class SkillFields {
             delete source.skills[key];
         }
 
+        // These two started out with the wrong ability, which no sheet lets anybody choose.
+        for (const [name, wrong, right] of [["Endurance", "str", "con"], ["Gather Information", "int", "cha"]]) {
+            if (source.skills?.[name]?.ability === wrong) source.skills[name].ability = right;
+        }
 
         if(false){
             source.darkside = {
@@ -82,8 +86,8 @@ export class SkillFields {
             Acrobatics: this.#_skillProperties("dex", "Acrobatics"),
             Climb: this.#_skillProperties("str", "Climb"),
             Deception: this.#_skillProperties("cha", "Deception"),
-            Endurance: this.#_skillProperties("str", "Endurance"),
-            "Gather Information": this.#_skillProperties("int", "Gather Information"),
+            Endurance: this.#_skillProperties("con", "Endurance"),
+            "Gather Information": this.#_skillProperties("cha", "Gather Information"),
             Initiative: this.#_skillProperties("dex", "Initiative"),
             Jump: this.#_skillProperties("str", "Jump"),
             "Knowledge (Bureaucracy)": this.#_skillProperties("int", "Knowledge (Bureaucracy)"),

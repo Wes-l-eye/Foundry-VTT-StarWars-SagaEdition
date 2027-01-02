@@ -1,5 +1,7 @@
 import {boostOptions} from "./boosts.mjs";
+import {itemBonuses} from "./item-rolls.mjs";
 import {attackNear, skillNear} from "./nearby-boosts.mjs";
+import {skillName} from "./reroll-rules.mjs";
 
 /** What is going on for a character right now, for the windows before a roll. See boosts.mjs for what it gives. */
 
@@ -22,15 +24,21 @@ function boostsOf(actor, targets = []) {
     });
 }
 
+/** What the character's own abilities say about rolls, see item-rolls.mjs. `skill` is null for an attack. */
+function fromItems(actor, skill) {
+    const items = (actor?.items ?? []).filter(i => ["feat", "talent", "trait"].includes(i.type));
+    return itemBonuses(items, skill, item => actor.effects.some(e => isActive(e) && e.flags?.sagaedition?.ongoing === item.uuid));
+}
+
 export const attackBoosts = (actor, targets, {melee, unarmed, first = true}) =>
-    boostOptions([...boostsOf(actor, targets.map(t => t.actor)), ...attackNear(actor, targets, {first})], {kind: "attack", melee, unarmed});
+    boostOptions([...boostsOf(actor, targets.map(t => t.actor)), ...attackNear(actor, targets, {first}), ...fromItems(actor, null)], {kind: "attack", melee, unarmed});
 
 /** Bonuses on skill checks. Anything else that is rolled gets none. */
 export function skillBoosts(actor, title) {
     const name = `${title ?? ""}`.trim().toLowerCase();
     const isSkill = name === "use the force"
         || Object.values(actor.system?.skills ?? {}).some(skill => `${skill?.label ?? ""}`.trim().toLowerCase() === name);
-    return isSkill ? boostOptions([...boostsOf(actor), ...skillNear(actor, title)], {kind: "skill"}) : [];
+    return isSkill ? boostOptions([...boostsOf(actor), ...skillNear(actor, title), ...fromItems(actor, skillName(title))], {kind: "skill"}) : [];
 }
 
 /** Some bonuses are for one roll only. */

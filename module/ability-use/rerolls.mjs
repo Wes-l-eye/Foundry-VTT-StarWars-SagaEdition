@@ -6,6 +6,7 @@ import {findSkill} from "../party/party-check.mjs";
 import {diceIn, naturalD20} from "../roll/roll-parts.mjs";
 import {markUsed, usesOf} from "./ability-use.mjs";
 import {effectData, startOngoing} from "./grants.mjs";
+import {itemRerolls} from "./item-rolls.mjs";
 import {plainText} from "./limits.mjs";
 import {AGAINST_ENEMIES, FOR_ALLIES, keepText, rerollsFor, skillName} from "./reroll-rules.mjs";
 
@@ -102,7 +103,7 @@ function describeCheck(context, actor, total, user) {
 }
 
 const itemsOf = actor => actor.items.filter(i => ["feat", "talent", "trait"].includes(i.type)).map(i => ({
-    id: i.id, name: i.name, type: i.type,
+    id: i.id, name: i.name, type: i.type, rerolls: itemRerolls(i),
     choices: [...Object.values(i.system.selectedChoices ?? {}), /\((.*)\)$/.exec(i.finalName ?? "")?.[1]].filter(c => !!c).map(c => `${c}`),
     active: actor.effects.some(e => !e.disabled && e.flags?.sagaedition?.ongoing === i.uuid)
 }));
